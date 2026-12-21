@@ -346,5 +346,24 @@ body.tv #stage { padding-bottom: 3vh; }
 .v-kaart b { font-size: 1.05rem; }
 
 /* titel op de voorpagina ademt: de animatie zit op een omhulsel, zodat ook Safari hem blijft tekenen */
-.logo-adem { animation: logo-adem 2.8s ease-in-out infinite; transform-origin: center; will-change: transform; }
-@keyframes logo-adem { 0%, 100% { transform: scale(.96) rotate(.6deg); } 50% { transform: scale(1.1) rotate(-1.5deg); } }
+.logo-adem { transform-origin: center; }
+
+/* voorpagina: welkom in handschrift */
+.welkom { font-family: "Caveat", "Bradley Hand", cursive; font-weight: 700; font-size: 3.6em; line-height: .8; color: #fff; transform: rotate(-4deg); margin-bottom: -.1em; text-shadow: 0 .06em .3em rgba(0, 0, 0, .5); }
+.lobby-left { gap: 2.2vh; }
+/* antwoordscherm: tijdlijn van links naar rechts, zonder tegels */
+.zo-rij { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.2vw; align-content: center; position: relative; }
+.zo { display: grid; gap: 1.1em; align-content: start; animation: slide .6s cubic-bezier(.2, 1.2, .4, 1) both; animation-delay: calc(var(--n) * .45s); }
+.zo-maand { font-family: var(--font-display); font-size: 2.3em; color: var(--teal); text-transform: capitalize; display: flex; align-items: center; gap: .45em; padding-bottom: .45em; border-bottom: .09em solid rgba(255, 255, 255, .22); position: relative; }
+.zo-maand span { font-size: .6em; color: #2b1d00; background: var(--gold); width: 1.7em; height: 1.7em; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.zo-maand::after { content: ""; position: absolute; left: 0; bottom: -.24em; width: .4em; height: .4em; border-radius: 50%; background: var(--gold); }
+.zo:not(:last-child) .zo-maand { margin-right: -2.2vw; }
+.zo-beeld { position: relative; }
+.zo-beeld img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: 1.1em; box-shadow: 0 .8em 2.2em rgba(0, 0, 0, .5); }
+.zo:nth-child(odd) .zo-beeld { transform: rotate(-1.2deg); }
+.zo:nth-child(even) .zo-beeld { transform: rotate(1.2deg); }
+.zo-emo { position: absolute; right: -.25em; bottom: -.35em; font-size: 2.6em; line-height: 1; filter: drop-shadow(0 .08em .15em rgba(0, 0, 0, .5)); }
+.zo-groot { display: block; font-size: 7em; line-height: 1.2; text-align: center; }
+.zo-tekst { display: grid; gap: .3em; }
+.zo-tekst em { font-style: normal; font-weight: 800; font-size: .95em; color: var(--gold); letter-spacing: .04em; text-transform: uppercase; }
+.zo-tekst b { font-weight: 800; font-size: 1.3em; line-height: 1.25; text-wrap: pretty; }

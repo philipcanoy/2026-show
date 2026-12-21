@@ -213,6 +213,7 @@
     if (state.phase === 'lobby') {
       return `<section class="lobby">
         <div class="lobby-left">
+          <p class="welkom">Welkom bij</p>
           <div class="logo-adem"><h1 class="logo">${esc(S.titel)}</h1></div>
           ${S.gif ? `<img class="lobby-gif" src="${esc(S.gif)}" alt="">` : ''}
         </div>
@@ -242,18 +243,19 @@
       if (src && !isReveal) {
         return `<div class="rij-kaart knip" style="--n:${i}"><img src="${src}" alt="${esc(e.titel)}"><span class="rij-emo">${e.emoji}</span></div>`;
       }
-      const beeld = src
-        ? `<span class="rij-beeld"><img class="rij-foto" src="${src}" alt=""><span class="rij-emo">${e.emoji}</span></span>`
-        : `<span class="rij-emo">${e.emoji}</span>`;
-      return `<div class="rij-kaart ${isReveal ? 'open' : ''} ${src ? 'met-foto' : ''}" style="--n:${i}">
-        ${isReveal ? `<span class="rij-nr">${i + 1}</span>` : ''}
-        ${beeld}<span class="rij-tekst">${e.bron ? `<em>${esc(e.bron)}</em>` : ''}<b>${esc(e.titel)}</b></span>
-        ${isReveal ? `<i>${MAANDEN[e.maand]}</i>` : ''}</div>`;
+      if (isReveal) {
+        return `<div class="zo" style="--n:${i}">
+          <p class="zo-maand"><span>${i + 1}</span>${MAANDEN[e.maand]}</p>
+          <div class="zo-beeld">${src ? `<img src="${src}" alt="">` : `<span class="zo-groot">${e.emoji}</span>`}${src ? `<span class="zo-emo">${e.emoji}</span>` : ''}</div>
+          <p class="zo-tekst">${e.bron ? `<em>${esc(e.bron)}</em>` : ''}<b>${esc(e.titel)}</b></p>
+        </div>`;
+      }
+      return `<div class="rij-kaart" style="--n:${i}"><span class="rij-emo">${e.emoji}</span><span class="rij-tekst">${e.bron ? `<em>${esc(e.bron)}</em>` : ''}<b>${esc(e.titel)}</b></span></div>`;
     };
     return `<section class="rij">
       <p class="kicker">Rij ${state.q} van ${total()}</p>
       <h1 class="rij-vraag">${isReveal ? 'Zo was de volgorde' : 'Wat gebeurde het eerst, wat het laatst?'}</h1>
-      <div class="rij-kaarten ${isReveal ? 'lijst' : ''}">${(isReveal ? state.juist : state.kaarten).map(kaart).join('')}</div>
+      <div class="${isReveal ? 'zo-rij' : 'rij-kaarten'}">${(isReveal ? state.juist : state.kaarten).map(kaart).join('')}</div>
       ${isReveal ? '<div id="result" class="result"></div>'
     : '<div class="status"><div id="timer" class="timer"></div><div class="answered"><b id="acount"></b><div id="alist" class="alist"></div></div></div>'}
     </section>`;
@@ -336,6 +338,19 @@
     if (el) { el.textContent = Math.max(0, rem); el.classList.toggle('low', rem <= 5); }
     if (rem <= 0) reveal();
   }, 200);
+
+  // De titel op de voorpagina ademt. Dit loopt via het script en niet via css,
+  // omdat Safari de css-animatie op volledig scherm stilzet.
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    (function adem(t) {
+      const el = document.querySelector('.logo-adem');
+      if (el) {
+        const f = (1 - Math.cos((t / 2800) * 2 * Math.PI)) / 2;
+        el.style.transform = `scale(${(0.96 + 0.14 * f).toFixed(4)}) rotate(${(0.6 - 2.1 * f).toFixed(3)}deg)`;
+      }
+      requestAnimationFrame(adem);
+    })(0);
+  }
 
   // ---------- bediening ----------
   $('#btn-next').onclick = (e) => { e.currentTarget.blur(); next(); };
