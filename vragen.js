@@ -20,5 +20,7 @@ window.TIJDLIJN = [
   { id: 'antonelli',maand: 11, dag: 1,  emoji: '🏎️', titel: 'Kimi Antonelli wordt de jongste wereldkampioen Formule 1 ooit' },
   { id: 'midterms', maand: 11, dag: 3,  emoji: '🇺🇸', titel: 'Democraten winnen de Amerikaanse tussentijdse verkiezingen' },
   { id: 'gta',      maand: 11, dag: 19, emoji: '🎮', titel: 'GTA VI komt eindelijk uit en breekt alle verkooprecords' },
+  { id: 'keijzer',  maand: 12, dag: 7,  emoji: '🙋‍♀️', titel: 'Mona Keijzer presenteert haar eigen partij: Vooruit CVN' },
+  { id: 'euro',     maand: 12, dag: 14, emoji: '💶', titel: 'De nieuwe eurobiljetten worden onthuld: met vogels en rivieren' },
   { id: 'dune',     maand: 12, dag: 16, emoji: '🏜️', titel: 'Dune: Part Three gaat in première in de bioscoop' }
 ];
