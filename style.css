@@ -225,8 +225,6 @@ body.phone { font-size: 17px; }
 .tk { position: relative; overflow: hidden; display: grid; place-items: center; margin: -3vh -4vw -1vh; }
 .tk-beams i { position: absolute; bottom: -12%; left: var(--x); width: 7vw; height: 135%; margin-left: -3.5vw; background: linear-gradient(to top, rgba(255, 176, 46, .6), rgba(255, 176, 46, .12) 60%, transparent 90%); transform-origin: bottom center; transform: rotate(var(--r)); filter: blur(.5vw); mix-blend-mode: screen; animation: tk-sway 3.6s var(--d) ease-in-out infinite alternate; }
 @keyframes tk-sway { to { transform: rotate(calc(var(--r) * -.5)); } }
-.tk-kicker { position: absolute; top: 7vh; left: 0; right: 0; text-align: center; font-family: var(--font-accent); font-style: italic; font-size: 2.2em; color: var(--gold); animation: rise .6s 1.2s both; z-index: 3; }
-.tk-kicker::before { content: ''; position: absolute; inset: -.35em 50% -.35em 50%; margin: 0 -9.5em; background: rgba(18, 14, 46, .88); border-radius: 2em; z-index: -1; }
 .tk-stack { position: relative; margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 8.6vw; line-height: 1; white-space: nowrap; transform: rotate(-5deg) skewX(-8deg); animation: tk-in .75s cubic-bezier(.16, 1.1, .3, 1) both; }
 @keyframes tk-in { from { transform: translateX(120vw) rotate(-5deg) skewX(-38deg); } 70% { transform: translateX(-2vw) rotate(-5deg) skewX(2deg); } }
 .tk-main { position: relative; z-index: 2; display: block; color: #fff; text-shadow: 0 .06em 0 rgba(0, 0, 0, .45), 0 0 .5em rgba(255, 209, 102, .55); animation: tk-punch .45s .75s both; }
@@ -289,3 +287,30 @@ body.phone { font-size: 17px; }
 .tk.uit .tk-kicker { animation: tk-doof .3s forwards; }
 .tk.uit .tk-beams { transition: opacity .6s .3s; opacity: 0; }
 @keyframes tk-doof { to { opacity: 0; transform: translateY(-1em); } }
+
+/* rondelabel: klein, schuin, rechtsboven */
+.tk-kicker { position: absolute; top: 5vh; right: 4vw; margin: 0; display: grid; justify-items: end; gap: .5em; z-index: 3; transform: rotate(3deg); animation: tk-label .5s 1.3s cubic-bezier(.2, 1.5, .4, 1) both; }
+.tk-kicker b { font-family: var(--font-display); font-weight: 400; font-size: 1.9em; line-height: 1; color: #2b1d00; background: var(--gold); padding: .28em .6em .22em; border-radius: .45em; box-shadow: .12em .14em 0 rgba(0, 0, 0, .45); }
+.tk-kicker span { font-family: var(--font-ui); font-weight: 800; font-size: 1.05em; letter-spacing: .14em; text-transform: uppercase; color: #fff; background: rgba(18, 14, 46, .8); padding: .35em .8em; border-radius: 2em; }
+@keyframes tk-label { from { opacity: 0; transform: rotate(14deg) scale(.4); } }
+.tk.uit .tk-kicker { animation: tk-doof .3s forwards; }
+
+/* telefoon: slepen */
+.v-kaart { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; transition: box-shadow .15s; }
+.v-greep { font-size: 1.3rem; opacity: .45; padding: 0 .35rem; letter-spacing: -.1em; }
+.v-lijst.vast .v-greep { visibility: hidden; }
+.v-kaart.drag { transition: none; }
+
+/* telefoon: uitleg met voorbeeld */
+.demo-t { min-height: 3.9em; font-weight: 700; font-size: 1.02rem; line-height: 1.3; margin: .2rem 0 .1rem; }
+.demo { list-style: none; margin: 0; padding: 0; position: relative; height: 16.1rem; }
+.demo .v-kaart { position: absolute; left: 0; right: 0; top: calc(var(--p) * 4.1rem); height: 3.7rem; min-height: 0; grid-template-columns: auto 1fr auto; cursor: default; transition: top .65s cubic-bezier(.3, 1.2, .4, 1), transform .25s, box-shadow .25s, background .4s; }
+.demo .v-kaart b { font-size: .88rem; }
+.demo .v-kaart i { font-style: normal; font-weight: 800; font-size: .8rem; text-transform: capitalize; opacity: 0; transition: opacity .4s; padding-right: .4rem; }
+.demo .v-kaart.pak { z-index: 4; transform: scale(1.04) rotate(-1.5deg); box-shadow: 0 .8rem 1.6rem rgba(0, 0, 0, .55); }
+.demo .v-kaart.pak::after { content: '👆'; position: absolute; right: 1.2rem; bottom: -1.1rem; font-size: 2rem; }
+.demo.goed .v-kaart { background: var(--teal); }
+.demo.goed .v-kaart i { opacity: 1; }
+.demo-knop { pointer-events: none; transition: transform .2s, filter .2s; }
+.demo-knop.druk { transform: scale(.95); filter: brightness(.85); }
+.demo .v-kaart i { color: #2b1d00; }

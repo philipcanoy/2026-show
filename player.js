@@ -102,7 +102,7 @@
     const e = EV[id];
     return `<li class="v-kaart" data-id="${esc(id)}">
       <span class="v-emo">${e.emoji}</span><span class="v-tekst">${e.bron ? `<em>${esc(e.bron)}</em>` : ''}<b>${esc(e.titel)}</b></span>
-      <span class="v-pijlen"><button class="v-op" aria-label="omhoog">▲</button><button class="v-neer" aria-label="omlaag">▼</button></span></li>`;
+      <span class="v-greep" aria-hidden="true">☰</span></li>`;
   };
   function questionHTML() {
     return `<p class="s-vraag">Zet ze op volgorde</p>
@@ -111,7 +111,46 @@
       <p class="v-rand">⬇ Het meest recent</p>
       <div class="pbar"><i id="pbar"></i></div>
       <button class="primary" id="klaar">Klaar!</button>
-      <p class="hint">Sleep een kaart of gebruik de pijltjes</p>`;
+      <p class="hint">Hou een kaart vast met je duim en sleep hem naar zijn plek</p>`;
+  }
+
+  // Voorbeeld voor de uitleg: vier feiten uit 2025, in de goede volgorde genummerd 0 t/m 3.
+  const DEMO = [
+    { emoji: '🇺🇸', titel: 'Trump wordt opnieuw beëdigd als president', maand: 'januari' },
+    { emoji: '⛪', titel: 'Leo XIV wordt de nieuwe paus', maand: 'mei' },
+    { emoji: '🗳️', titel: 'D66 wint de Tweede Kamerverkiezingen', maand: 'oktober' },
+    { emoji: '🏎️', titel: 'Lando Norris wordt wereldkampioen Formule 1', maand: 'december' }
+  ];
+  const DEMO_STAPPEN = [
+    { orde: [2, 0, 3, 1], tekst: 'Je krijgt steeds vier nieuwsfeiten, door elkaar.' },
+    { orde: [2, 0, 3, 1], pak: 0, tekst: 'Hou een kaart vast met je duim…' },
+    { orde: [0, 2, 3, 1], pak: 0, tekst: '…en sleep hem naar zijn plek. Wat het eerst gebeurde, komt bovenaan.' },
+    { orde: [0, 2, 3, 1], pak: 1, tekst: 'Zo zet je ze alle vier op volgorde.' },
+    { orde: [0, 1, 2, 3], pak: 1, tekst: 'Het meest recente nieuws staat helemaal onderaan.' },
+    { orde: [0, 1, 2, 3], druk: true, tekst: 'Tevreden? Druk op Klaar! Hoe sneller, hoe meer punten.' },
+    { orde: [0, 1, 2, 3], goed: true, tekst: '🎉 Alles goed! Januari bovenaan, december onderaan.' },
+    { orde: [0, 1, 2, 3], goed: true, tekst: '🎉 Alles goed! Januari bovenaan, december onderaan.' }
+  ];
+  let demoTimer = null;
+  function demo() {
+    clearInterval(demoTimer);
+    let n = 0;
+    const stap = () => {
+      const lijst = document.querySelector('#demo');
+      if (!lijst) return clearInterval(demoTimer);
+      const s = DEMO_STAPPEN[n % DEMO_STAPPEN.length];
+      n++;
+      document.querySelector('#demo-t').textContent = s.tekst;
+      lijst.classList.toggle('goed', !!s.goed);
+      document.querySelector('#demo-k').classList.toggle('druk', !!s.druk);
+      [...lijst.children].forEach((li) => {
+        const d = Number(li.dataset.d);
+        li.style.setProperty('--p', s.orde.indexOf(d));
+        li.classList.toggle('pak', s.pak === d);
+      });
+    };
+    stap();
+    demoTimer = setInterval(stap, 2400);
   }
 
   function laadOrde() {
@@ -179,6 +218,16 @@
         return `<li class="${r ? (ok ? 'ok' : 'fout') : ''}"><span>${e.emoji}</span><b>${esc(e.titel)}</b><i>${MAANDEN[e.maand]}</i></li>`;
       }).join('')}</ol>`;
     }
+    if (state.phase === 'intro') {
+      return `<p class="s-vraag">Zo werkt het</p>
+        <p class="demo-t" id="demo-t"></p>
+        <p class="v-rand">⬆ Het eerst gebeurd</p>
+        <ol class="demo" id="demo">${DEMO.map((d, i) => `<li class="v-kaart" data-d="${i}">
+          <span class="v-emo">${d.emoji}</span><b>${d.titel}</b><i>${d.maand}</i></li>`).join('')}</ol>
+        <p class="v-rand">⬇ Het meest recent</p>
+        <button class="primary demo-knop" id="demo-k">Klaar!</button>
+        <p class="hint">Dit is een voorbeeld met nieuws uit 2025</p>`;
+    }
     if (state.phase === 'intro' || state.phase === 'titel') return '<div class="big">📅</div><h2>Op een rij!</h2><p class="sub">Kijk naar de tv voor de uitleg. Zo meteen zet je hier vier nieuwsfeiten op volgorde.</p>';
     return `<div class="big wave">👋</div><h2>Je bent binnen, ${esc(me.naam)}!</h2><p class="sub">Kijk naar de tv. De show begint zo.</p>`;
   }
@@ -221,13 +270,16 @@
   function teken() {
     const key = [state.spel, state.phase, state.q, !!state.showScores].join('|');
     const live = state.phase === 'question' && !state.showScores;
-    if (live && key === viewKey) return;        // tijdens een vraag niet opnieuw opbouwen
+    const uitleg = state.phase === 'intro' && !state.showScores;
+    if ((live || uitleg) && key === viewKey) return;        // tijdens een vraag of de uitleg niet opnieuw opbouwen
     const fresh = key !== viewKey;
     viewKey = key;
     if (live) laadOrde();
     app.innerHTML = `<header class="me">${avatarHTML(me, 'sm')}<span>${esc(me.naam)}</span><b>${myScore()}</b></header>
       <section class="view ${fresh ? 'in' : ''}">${body()}</section>`;
     clearInterval(tick);
+    clearInterval(demoTimer);
+    if (uitleg) demo();
     if (fresh && !state.showScores) {
       const r = state.results && state.results[pid];
       if (state.phase === 'reveal' && r && r.ok) Vuurwerk.knal(3);
@@ -247,11 +299,6 @@
   }
 
   app.addEventListener('click', (e) => {
-    const pijl = e.target.closest('.v-op, .v-neer');
-    if (pijl) {
-      if (verplaats(pijl.closest('.v-kaart').dataset.id, pijl.classList.contains('v-op') ? -1 : 1)) stuur();
-      return;
-    }
     if (e.target.closest('#klaar') && !vast && !dicht) {
       vast = true;
       stuur();
@@ -263,7 +310,7 @@
   // Slepen: de kaart volgt je vinger en wisselt van plek zodra hij een buurkaart half voorbij is.
   app.addEventListener('pointerdown', (e) => {
     const k = e.target.closest('.v-kaart');
-    if (!k || e.target.closest('button') || vast || dicht || state.phase !== 'question') return;
+    if (!k || k.closest('.demo') || vast || dicht || state.phase !== 'question') return;
     sleep = { y: e.clientY, k, id: k.dataset.id, bewogen: false };
     k.classList.add('drag');
     try { k.setPointerCapture(e.pointerId); } catch (err) { /* niet erg */ }
@@ -271,15 +318,25 @@
   app.addEventListener('pointermove', (e) => {
     if (!sleep) return;
     const k = sleep.k;
-    const stap = k.offsetHeight + parseFloat(getComputedStyle(k.parentNode).rowGap || 0);
+    const gat = parseFloat(getComputedStyle(k.parentNode).rowGap || 0);
     let dy = e.clientY - sleep.y;
-    while (Math.abs(dy) > stap / 2 && verplaats(sleep.id, dy > 0 ? 1 : -1)) {
-      sleep.y += dy > 0 ? stap : -stap;
+    for (let i = 0; i < 4; i++) {
+      // wissel zodra je de buurkaart voor de helft voorbij bent
+      const buur = dy > 0 ? k.nextElementSibling : k.previousElementSibling;
+      if (!buur || Math.abs(dy) < (buur.offsetHeight + gat) / 2) break;
+      const kTop = k.offsetTop, bTop = buur.offsetTop;
+      if (!verplaats(sleep.id, dy > 0 ? 1 : -1)) break;
+      sleep.y += k.offsetTop - kTop;          // de kaart blijft onder je duim
       sleep.bewogen = true;
+      if (buur.animate) buur.animate([{ transform: `translateY(${bTop - buur.offsetTop}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+      if (navigator.vibrate) navigator.vibrate(8);
       dy = e.clientY - sleep.y;
     }
     k.style.transform = `translateY(${dy}px) scale(1.03)`;
   });
+  // iPhone: voorkom dat de pagina meescrolt of tekst selecteert tijdens het slepen
+  app.addEventListener('touchmove', (e) => { if (sleep) e.preventDefault(); }, { passive: false });
+  app.addEventListener('contextmenu', (e) => { if (e.target.closest('.v-kaart')) e.preventDefault(); });
   const los = () => {
     if (!sleep) return;
     sleep.k.classList.remove('drag');

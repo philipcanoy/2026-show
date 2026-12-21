@@ -201,7 +201,7 @@
       `<i style="--x:${x}%;--r:${r}deg;--d:${i * 0.4}s"></i>`).join('');
     return `<section class="tk">
       <div class="tk-beams">${stralen}</div>
-      <p class="tk-kicker">${esc(kicker)}</p>
+      <p class="tk-kicker"><b>${esc(kicker.split(" · ")[0])}</b><span>${esc(kicker.split(" · ")[1] || "")}</span></p>
       <h1 class="tk-stack">${echo}<span class="tk-main">${t}</span></h1>
     </section>`;
   }
