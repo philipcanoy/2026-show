@@ -52,7 +52,7 @@ window.Geluid = (function () {
     Object.keys(BESTANDEN).forEach((naam) => {
       fetch(BESTANDEN[naam] + '?v=' + (window.V || '')).then((r) => r.arrayBuffer())
         .then((ab) => new Promise((ok, mis) => ctx.decodeAudioData(ab, ok, mis)))
-        .then((buf) => { buffers[naam] = buf; }).catch(() => {});
+        .then((buf) => { if (!lokaal[naam]) buffers[naam] = buf; }).catch(() => {});
     });
     return true;
   }

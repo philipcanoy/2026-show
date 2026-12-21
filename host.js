@@ -19,7 +19,7 @@
   if (!state) {
     room = newCode();
     localStorage.setItem('show-host-room', room);
-    state = { phase: 'lobby', v: window.V };
+    state = { phase: 'welkom', v: window.V };
     await DB.set(`rooms/${room}/state`, state);
   }
   // Een kamer die nog halverwege een ronde van een oudere versie zit, gaat terug naar de lobby.
@@ -154,6 +154,7 @@
   function next() {
     if (state.showScores && state.phase !== 'end') { state.showScores = false; save(); return; }
     switch (state.phase) {
+      case 'welkom': state.phase = 'lobby'; return save();
       case 'lobby': return startRound();
       case 'titel': {
         // titelkaart klapt eerst in en schuift weg, daarna pas de uitleg
@@ -220,6 +221,12 @@
     const cur = state.current && EV[state.current];
     if (state.phase === 'end') return scoreHTML('🎆 Eindstand');
     if (state.showScores) return scoreHTML('🏆 Scorebord');
+    if (state.phase === 'welkom') {
+      return `<section class="welkom-scherm">
+        <p class="welkom">Welkom bij</p>
+        <div class="logo-adem"><h1 class="logo">${esc(S.titel)}</h1></div>
+      </section>`;
+    }
     if (state.phase === 'lobby') {
       return `<section class="lobby">
         <div class="lobby-left">
@@ -305,7 +312,7 @@
         <div class="alist">${punten.map((p) => `<span class="win">${avatarHTML(p, 'sm')}<i>+${res[p.id].pts}</i></span>`).join('')}</div>
         ${n < list.length ? `<p class="hint">${list.length - n} zonder antwoord</p>` : ''}`;
     }
-    const labels = { lobby: 'Start de show ▶', titel: 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', question: 'Onthul volgorde ▶',
+    const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', question: 'Onthul volgorde ▶',
       reveal: state.q < total() ? 'Volgende rij ▶' : 'Eindstand ▶', end: 'Afgelopen' };
     $('#btn-next').textContent = state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
     $('#btn-next').disabled = state.phase === 'end';
@@ -321,7 +328,7 @@
       if (key !== lastFx) {
         lastFx = key;
         geluidBij();
-        Vuurwerk.niveau(state.phase === 'end' ? 3 : ['lobby', 'titel', 'intro', 'aftel'].includes(state.phase) || state.showScores ? 1 : 0);
+        Vuurwerk.niveau(state.phase === 'end' ? 3 : state.phase === 'welkom' ? 2 : ['lobby', 'titel', 'intro', 'aftel'].includes(state.phase) || state.showScores ? 1 : 0);
         if (state.phase === 'titel') Vuurwerk.knal(5);
         const res = state.results || {};
         if (state.phase === 'reveal' && !state.showScores && Object.keys(res).some((p) => res[p].ok)) Vuurwerk.knal(4);
@@ -336,7 +343,7 @@
   let muziekVanaf = 0, faseKey = '', stondOpScores = false;
   function gewenst() {
     if (Date.now() < muziekVanaf) return null;
-    if (state.showScores || ['lobby', 'titel', 'end'].includes(state.phase)) return 'eigen';
+    if (state.showScores || ['welkom', 'lobby', 'titel', 'end'].includes(state.phase)) return 'eigen';
     if (state.phase === 'question') return state.deadline - Date.now() <= 10000 ? 'spanning' : 'quiz';
     return null;
   }
@@ -348,23 +355,23 @@
     const fk = [state.spel, state.phase, state.q].join('|');
     const scores = !!state.showScores && state.phase !== 'end';
     // Scorebord en eindstand: het zelfgekozen scorebordgeluid, als dat er is
-    const bord = scores || state.phase === 'end';
+    const bord = scores;
     if (bord && !stondOpScores && faseKey !== '' && Geluid.heeft('scorebord')) { Geluid.cue('scorebord'); stilte(Geluid.duur('scorebord') + 0.3); }
     if (!bord && stondOpScores) { Geluid.stop('scorebord'); muziekVanaf = 0; }
     stondOpScores = bord;
     if (fk === faseKey) return;
+    if (state.phase !== 'end') Geluid.stop('eindstand');
     const eerste = faseKey === '';           // pagina net geladen: geen geluid voor een stand die er al was
     faseKey = fk;
     if (eerste || scores) return;
     if (state.phase === 'question') {
       // na het aftellen klinkt het aftelgeluid nog even uit; anders begint de quizmuziek meteen
-      if (state.q === 1 && AFTEL && Geluid.inst.aftellen) stilte(1.5);
-    } else if (state.phase === 'reveal') {
-      const res = state.results || {};
-      const iemandGoed = Object.keys(res).some((p) => res[p].ok);
-      Geluid.cue(iemandGoed ? 'goed' : 'fout', 0.35);
-      if (Object.keys(res).some((p) => res[p].pts)) Geluid.cue('score', iemandGoed ? 1.7 : 2.6);
-    } else if (state.phase === 'end' && !Geluid.heeft('scorebord')) { Geluid.cue('winnaar'); stilte(7.5); }
+      if (state.q === 1 && AFTEL && Geluid.inst.aftellen) stilte(Math.min(6, Math.max(1.5, Geluid.duur('aftel') - (AFTEL + 1) + 0.2)));
+    } else if (state.phase === 'reveal') Geluid.cue('goed', 0.35);      // altijd hetzelfde vrolijke geluid
+    else if (state.phase === 'end') {
+      if (Geluid.heeft('eindstand')) { Geluid.cue('eindstand'); stilte(Geluid.duur('eindstand') + 0.3); }
+      else { Geluid.cue('winnaar'); stilte(7.5); }
+    }
   }
 
   // ---------- aftellen ----------
@@ -390,7 +397,7 @@
       ${go ? '' : '<svg class="af-klok" viewBox="0 0 100 100"><circle class="spoor" cx="50" cy="50" r="46"/><circle class="loop" cx="50" cy="50" r="46"/></svg>'}
       <b class="af-n ${go ? 'go' : ''}">${go ? 'GO!' : n - i}</b>`;
     // Met vijf tellen klinkt het opgenomen aftelgeluid: één keer starten, de tikken zitten er al in.
-    const opname = n === 5 && Geluid.heeft('aftel');
+    const opname = Geluid.heeft('aftel') && (n === 5 || Geluid.gekozen('aftel'));
     if (opname) { if (i === 0) Geluid.cue('aftel'); } else if (go) Geluid.cue('go'); else Geluid.cue('tel', 0, { i, n });
     if (go) Vuurwerk.knal(10);
   }, 30);
@@ -420,14 +427,20 @@
   // De titel op de voorpagina ademt. Dit loopt via het script en niet via css,
   // omdat Safari de css-animatie op volledig scherm stilzet.
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    (function adem(t) {
+    setInterval(() => {
+      const t = performance.now();
       const el = document.querySelector('.logo-adem');
       if (el) {
+        // op het titelscherm komt de titel eerst binnenvallen, daarna ademt hij
+        if (!el.dataset.t0) el.dataset.t0 = t;
+        const x = Math.min(1, (t - el.dataset.t0) / 900), groot = !!el.closest('.welkom-scherm');
+        const c1 = 1.70158, c3 = c1 + 1, e = groot ? 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2) : 1;
         const f = (1 - Math.cos((t / 2800) * 2 * Math.PI)) / 2;
-        el.style.transform = `scale(${(0.96 + 0.14 * f).toFixed(4)}) rotate(${(0.6 - 2.1 * f).toFixed(3)}deg)`;
+        el.style.transform = `scale(${((0.96 + 0.14 * f) * (0.15 + 0.85 * e)).toFixed(4)}) rotate(${(0.6 - 2.1 * f).toFixed(3)}deg)`;
+        const w = groot && el.previousElementSibling;
+        if (w) w.style.transform = `translateX(${((x - 1) * (x - 1) * -40).toFixed(2)}vw) rotate(${(-4 - (1 - x) * 10).toFixed(2)}deg)`;
       }
-      requestAnimationFrame(adem);
-    })(0);
+    }, 33);
   }
 
   // ---------- bediening ----------
@@ -449,7 +462,7 @@
     } else if (keuze === 'nieuw') {
       // telefoons die nog op de oude code zitten, gaan vanzelf mee naar de nieuwe
       const nieuw = newCode();
-      await DB.set(`rooms/${nieuw}/state`, { phase: 'lobby', v: window.V });
+      await DB.set(`rooms/${nieuw}/state`, { phase: 'welkom', v: window.V });
       await DB.set(base + '/state', { phase: 'lobby', naar: nieuw, v: window.V });
       localStorage.setItem('show-host-room', nieuw);
       location.reload();
@@ -493,18 +506,27 @@
   const skiezer = document.createElement('input');
   skiezer.type = 'file'; skiezer.accept = 'audio/*'; skiezer.hidden = true;
   document.body.appendChild(skiezer);
+  const EIGEN = { scorebord: 'Geluid bij het scorebord', aftel: 'Eigen aftelgeluid (in plaats van het standaardgeluid)', eindstand: 'Geluid bij de eindstand' };
+  const namen = {};
   opslag().then((d) => {
-    const q = d.transaction('f').objectStore('f').get('scorebord');
-    q.onsuccess = () => { if (q.result) Geluid.laad('scorebord', q.result); };
+    Object.keys(EIGEN).forEach((naam) => {
+      const q = d.transaction('f').objectStore('f').get(naam);
+      q.onsuccess = () => { if (q.result) { namen[naam] = q.result.name; Geluid.laad(naam, q.result); } };
+    });
   }).catch(() => {});
   skiezer.onchange = () => {
-    const f = skiezer.files[0];
-    if (!f) return;
-    Geluid.laad('scorebord', f);
-    opslag().then((d) => d.transaction('f', 'readwrite').objectStore('f').put(f, 'scorebord')).catch(() => {});
-    melding('Scorebordgeluid geladen: ' + f.name);
-    const st = $('#g-score'); if (st) st.textContent = 'Geladen: ' + f.name;
+    const f = skiezer.files[0], naam = skiezer.dataset.naam;
+    if (!f || !EIGEN[naam]) return;
+    namen[naam] = f.name;
+    Geluid.laad(naam, f);
+    opslag().then((d) => d.transaction('f', 'readwrite').objectStore('f').put(f, naam)).catch(() => {});
+    melding('Geladen: ' + f.name);
+    const st = $('#g-' + naam); if (st) st.textContent = f.name;
+    skiezer.value = '';
   };
+  function wisEigen(naam) {
+    opslag().then((d) => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').delete(naam); t.oncomplete = () => location.reload(); }).catch(() => {});
+  }
   // Foto's bij de nieuwsfeiten: net als de muziek alleen in deze browser
   // bewaard en nergens naartoe geüpload. Bestandsnaam = id van het feit.
   const fkiezer = $('#fotos-file'), fknop = $('#btn-fotos');
@@ -534,7 +556,7 @@
   };
   fknop.onclick = (e) => { e.currentTarget.blur(); fkiezer.click(); };
   function toggleScores() {
-    if (['end', 'question', 'aftel'].includes(state.phase)) return;
+    if (['welkom', 'end', 'question', 'aftel'].includes(state.phase)) return;
     state.showScores = !state.showScores; save();
   }
   function fullscreen() {
@@ -550,7 +572,7 @@
     melding(Geluid.inst.dempen ? '🔇 Geluid uit' : '🔊 Geluid aan');
   }
   dknop.onclick = (e) => { e.currentTarget.blur(); dempen(); };
-  const CUE_NAMEN = { aftel: 'Aftelgeluid', scorebord: 'Scorebord', ronde: 'Nieuwe ronde', sting: 'Ronde-start', vraag: 'Vraag verschijnt', goed: 'Goed', fout: 'Fout', score: 'Score',
+  const CUE_NAMEN = { aftel: 'Aftelgeluid', scorebord: 'Scorebord', eindstand: 'Eindstand', ronde: 'Nieuwe ronde', sting: 'Ronde-start', vraag: 'Vraag verschijnt', goed: 'Goed', fout: 'Fout', score: 'Score',
     tussenstand: 'Tussenstand', finale: 'Finale', winnaar: 'Winnaar', tel: 'Tel (gemaakt)', go: 'GO! (gemaakt)' };
   function geluidspaneel() {
     if ($('.modal')) return;
@@ -564,10 +586,11 @@
         <input type="range" min="0" max="100" data-v="volFx" value="${Math.round(g.volFx * 100)}"></label>
       <label class="g-rij"><input type="checkbox" data-k="aftellen" ${g.aftellen ? 'checked' : ''}><span>Aftellen voor een ronde (${AFTEL} seconden)</span></label>
       <label class="g-rij"><input type="checkbox" data-k="dempen" ${g.dempen ? 'checked' : ''}><span>Alles dempen</span></label>
-      <p class="g-kop">Geluid bij het scorebord</p>
-      <div class="g-rij g-bestand"><button class="ghost" data-kies>Kies bestand…</button><span id="g-score">${Geluid.gekozen('scorebord') ? 'Er is een geluid geladen' : 'Nog geen geluid gekozen'}</span></div>
+      ${Object.keys(EIGEN).map((naam) => `<p class="g-kop">${EIGEN[naam]}</p>
+      <div class="g-rij g-bestand"><button class="ghost" data-kies="${naam}">Kies bestand…</button><span id="g-${naam}">${Geluid.gekozen(naam) ? esc(namen[naam] || 'Geladen') : 'Niets gekozen'}</span>
+        ${Geluid.gekozen(naam) ? `<button class="ghost" data-wis="${naam}">Weghalen</button>` : ''}</div>`).join('')}
       <p class="g-kop">Geluidstest</p>
-      <div class="g-test">${(Geluid.gekozen('scorebord') ? ['scorebord'] : []).concat(Geluid.cues).map((c) => `<button class="ghost" data-cue="${c}">${CUE_NAMEN[c] || c}</button>`).join('')}
+      <div class="g-test">${['scorebord', 'eindstand'].filter((c) => Geluid.gekozen(c)).concat(Geluid.cues).map((c) => `<button class="ghost" data-cue="${c}">${CUE_NAMEN[c] || c}</button>`).join('')}
         <button class="ghost" data-track="quiz">Quizmuziek</button><button class="ghost" data-track="spanning">Laatste 10 seconden</button></div>
       <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
     document.body.appendChild(d);
@@ -585,7 +608,8 @@
       if (e.target === d || (b && 'sluit' in b.dataset)) return sluit();
       if (!b) return;
       b.blur();
-      if ('kies' in b.dataset) return skiezer.click();
+      if (b.dataset.kies) { skiezer.dataset.naam = b.dataset.kies; return skiezer.click(); }
+      if (b.dataset.wis) return wisEigen(b.dataset.wis);
       if (b.dataset.cue) Geluid.cue(b.dataset.cue, 0, { i: 4, n: 5 });
       if (b.dataset.track) { proef = proef === b.dataset.track ? null : b.dataset.track; Geluid.muziek(proef || gewenst()); }
     });
@@ -610,6 +634,10 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (k === ' ' || k === 'arrowright' || k === 'enter' || k === 'h') { e.preventDefault(); next(); }
+    else if (k === 'z') {            // wisselt tussen het titelscherm en de lobby
+      if (state.phase === 'welkom') { state.phase = 'lobby'; save(); }
+      else if (state.phase === 'lobby') { state = { phase: 'welkom', scores: state.scores || {} }; save(); }
+    }
     else if (k === 'a') $('#btn-new').click();
     else if (k === 's') toggleMuziek(e);
     else if (k === 'd') fkiezer.click();
@@ -622,7 +650,7 @@
   });
   if (!sessionStorage.getItem('show-tip')) {
     sessionStorage.setItem('show-tip', '1');
-    setTimeout(() => melding('H = verder · K = link kopiëren · L = geluid · M = dempen · J = alle sneltoetsen', 7000), 800);
+    setTimeout(() => melding('Z = naar de lobby · H = verder · K = link kopiëren · L = geluid · J = alle sneltoetsen', 7000), 800);
   }
   stage.addEventListener('click', async (e) => {
     const chip = e.target.closest('.chip');

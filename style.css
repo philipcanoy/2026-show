@@ -433,3 +433,12 @@ body.tv #stage { padding-bottom: 3vh; }
 .af-stap::before { content: ""; grid-area: 1 / 1; width: 70vh; height: 70vh; border-radius: 50%; background: radial-gradient(circle, var(--kleur), transparent 68%); opacity: .35; z-index: 1; }
 .g-bestand { grid-template-columns: auto 1fr; font-weight: 500; cursor: default; }
 .g-bestand .ghost { background: var(--panel2); font-size: .9em; }
+/* titelscherm voor de lobby */
+.welkom-scherm { display: grid; place-content: center; justify-items: center; gap: 1vh; text-align: center; }
+.welkom-scherm .logo { font-size: min(21vh, 11.5vw); line-height: .98; }
+.welkom-scherm .welkom { font-size: min(13vh, 7vw); justify-self: start; margin-left: 4vw; }
+@keyframes welkom-in { from { opacity: 0; transform: translate(-12vw, 2vh) rotate(-14deg); } to { opacity: 1; transform: rotate(-4deg); } }
+@keyframes welkom-logo { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
+/* 'Welkom bij' in de lobby wat meer naar links */
+.lobby .welkom { justify-self: start; margin-left: 6%; }
+.g-bestand { grid-template-columns: auto 1fr auto; }
