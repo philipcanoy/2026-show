@@ -90,7 +90,7 @@
   }
 
   // ---------- spelen ----------
-  const ansKey = () => `show-ans-${room}-${state.q}`;
+  const ansKey = () => `show-ans-${room}-${state.spel || 0}-${state.q}`;
   const myScore = () => (state.scores && state.scores[pid]) || 0;
 
   function questionHTML() {
@@ -144,7 +144,7 @@
 
   function render() {
     if (!joined) return;
-    const key = [state.phase, state.q, !!state.showScores].join('|');
+    const key = [state.spel, state.phase, state.q, !!state.showScores].join('|');
     const live = state.phase === 'question' && !state.showScores;
     if (live && key === viewKey) return;        // tijdens een vraag niet opnieuw opbouwen
     const fresh = key !== viewKey;

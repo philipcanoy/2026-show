@@ -37,8 +37,34 @@
 
   function startRound() {
     const order = window.TIJDLIJN.map((e) => e.id).sort(() => Math.random() - 0.5);
-    state = { phase: 'intro', order, q: 0, timeline: [order[0]], scores: state.scores || {} };
+    DB.set(base + '/answers', null);
+    state = { phase: 'intro', spel: Date.now(), order, q: 0, timeline: [order[0]], scores: state.scores || {} };
     save();
+  }
+
+  // Eigen venster in de pagina; pop-ups van de browser worden niet overal getoond.
+  function dialoog(tekst, knoppen, invoer) {
+    return new Promise((ok) => {
+      const d = document.createElement('div');
+      d.className = 'modal';
+      d.innerHTML = `<div class="modal-box"><p>${esc(tekst)}</p>
+        ${invoer != null ? `<input id="modal-in" type="number" value="${esc(invoer)}">` : ''}
+        <div class="modal-btns">${knoppen.map((k, i) =>
+    `<button class="${k.primair ? 'primary' : 'ghost'}" data-i="${i}">${esc(k.label)}</button>`).join('')}</div></div>`;
+      document.body.appendChild(d);
+      const inp = d.querySelector('#modal-in');
+      if (inp) { inp.focus(); inp.select(); } else d.querySelector('button.primary, button').focus();
+      const klaar = (v) => { d.remove(); ok(v); };
+      d.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (b) { const k = knoppen[b.dataset.i]; klaar(inp && k.waarde ? Number(inp.value) || 0 : k.waarde); }
+        else if (e.target === d) klaar(null);
+      });
+      d.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') klaar(null);
+        else if (e.key === 'Enter' && inp) klaar(Number(inp.value) || 0);
+      });
+    });
   }
 
   function ask(q) {
@@ -214,7 +240,7 @@
   }
 
   function render() {
-    const key = [state.phase, state.q, !!state.showScores].join('|');
+    const key = [state.spel, state.phase, state.q, !!state.showScores].join('|');
     const isScores = state.phase === 'end' || state.showScores;
     if (key !== screenKey || isScores) {
       screenKey = key;
@@ -254,10 +280,22 @@
   $('#btn-next').onclick = (e) => { e.currentTarget.blur(); next(); };
   $('#btn-scores').onclick = (e) => { e.currentTarget.blur(); toggleScores(); };
   $('#btn-full').onclick = (e) => { e.currentTarget.blur(); fullscreen(); };
-  $('#btn-new').onclick = () => {
-    if (!confirm('Nieuwe show starten? Iedereen moet dan opnieuw scannen en alle punten vervallen.')) return;
-    localStorage.removeItem('show-host-room');
-    location.reload();
+  $('#btn-new').onclick = async (e) => {
+    e.currentTarget.blur();
+    const keuze = await dialoog('Wat wil je doen?', [
+      { label: 'Annuleer', waarde: null },
+      { label: 'Helemaal nieuwe show (nieuwe code)', waarde: 'nieuw' },
+      { label: 'Terug naar de lobby', waarde: 'lobby', primair: true }
+    ]);
+    if (keuze === 'lobby') {
+      // zelfde code en spelers, punten op nul
+      DB.set(base + '/answers', null);
+      state = { phase: 'lobby' };
+      save();
+    } else if (keuze === 'nieuw') {
+      localStorage.removeItem('show-host-room');
+      location.reload();
+    }
   };
   // Muziek: de presentator kiest een bestand van zijn eigen computer. Het
   // wordt alleen in deze browser bewaard en nergens naartoe geüpload.
@@ -300,24 +338,28 @@
     else document.documentElement.requestFullscreen().catch(() => {});
   }
   document.addEventListener('keydown', (e) => {
-    if (e.target.matches('input, textarea')) return;
+    if (e.target.matches('input, textarea') || document.querySelector('.modal')) return;
     if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); next(); }
     else if (e.key === 's' || e.key === 'S') toggleScores();
     else if (e.key === 'f' || e.key === 'F') fullscreen();
     else if (e.key === 'm' || e.key === 'M') toggleMuziek();
   });
-  stage.addEventListener('click', (e) => {
+  stage.addEventListener('click', async (e) => {
     const chip = e.target.closest('.chip');
     if (chip) {
-      const p = players[chip.dataset.pid];
-      if (p && confirm(`${p.naam} uit de show verwijderen?`)) DB.set(`${base}/players/${chip.dataset.pid}`, null);
+      const pid = chip.dataset.pid, p = players[pid];
+      if (!p) return;
+      const ja = await dialoog(`${p.naam} uit de show verwijderen?`,
+        [{ label: 'Annuleer', waarde: null }, { label: 'Verwijder', waarde: true, primair: true }]);
+      if (ja) DB.set(`${base}/players/${pid}`, null);
       return;
     }
     const row = e.target.closest('.score-row');
     if (row) {
       const p = players[row.dataset.pid];
       if (!p) return;
-      const n = parseInt(prompt(`Punten voor ${p.naam} (gebruik een min om af te pakken):`, '50'), 10);
+      const n = await dialoog(`Punten voor ${p.naam}. Gebruik een min om punten af te pakken.`,
+        [{ label: 'Annuleer', waarde: null }, { label: 'Toepassen', waarde: true, primair: true }], 50);
       if (!n) return;
       const scores = state.scores || {};
       scores[row.dataset.pid] = (scores[row.dataset.pid] || 0) + n;
