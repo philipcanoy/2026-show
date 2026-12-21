@@ -442,3 +442,14 @@ body.tv #stage { padding-bottom: 3vh; }
 /* 'Welkom bij' in de lobby wat meer naar links */
 .lobby .welkom { justify-self: start; margin-left: 6%; }
 .g-bestand { grid-template-columns: auto 1fr auto; }
+/* menu onder de A-toets */
+.modal-box.menu { text-align: left; min-width: min(92vw, 34em); gap: .9em; }
+.modal-box.menu h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.5em; }
+.menu-lijst { display: grid; grid-template-columns: 1fr 1fr; gap: .45em; }
+.menu-lijst .ghost { display: grid; grid-template-columns: 1.9em 1fr; gap: .6em; align-items: center; text-align: left; background: var(--panel2); color: #fff; border-radius: .9em; padding: .6em .8em; font-size: .85em; }
+.menu-lijst .ghost:hover { background: var(--line); }
+.menu-lijst kbd { font-family: var(--font-display); background: var(--gold); color: #2b1d00; border-radius: .45em; height: 1.9em; display: grid; place-items: center; }
+.menu-lijst kbd:empty { background: none; }
+.menu-status { font-size: .72em; color: var(--muted, #b9b3d6); line-height: 1.6; }
+.menu-status span { margin-right: .9em; white-space: nowrap; }
+.menu-status .ja { color: #7be0a0; } .menu-status .nee { color: #ff9a9a; }

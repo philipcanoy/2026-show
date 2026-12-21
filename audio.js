@@ -19,7 +19,8 @@ window.Geluid = (function () {
   const BESTANDEN = { aftel: 'aftel.wav' };      // aftel.wav: vijf tikken en een lange toon, precies een seconde uit elkaar
   const buffers = {}, lokaal = {}, spelend = {};
   const ontcijfer = (naam, blob) => blob.arrayBuffer().then((ab) => new Promise((ok, mis) => ctx.decodeAudioData(ab, ok, mis)))
-    .then((buf) => { buffers[naam] = buf; luisteraars.forEach((f) => f()); }).catch(() => {});
+    .then((buf) => { buffers[naam] = buf; luisteraars.forEach((f) => f()); })
+    .catch(() => { delete lokaal[naam]; window.dispatchEvent(new CustomEvent('geluidfout', { detail: naam })); });
 
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 

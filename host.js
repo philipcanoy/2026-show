@@ -152,6 +152,7 @@
   }
 
   function next() {
+    if (state.titelscherm) { state.titelscherm = false; save(); return; }
     if (state.showScores && state.phase !== 'end') { state.showScores = false; save(); return; }
     switch (state.phase) {
       case 'welkom': state.phase = 'lobby'; return save();
@@ -219,14 +220,14 @@
 
   function skeleton() {
     const cur = state.current && EV[state.current];
-    if (state.phase === 'end') return scoreHTML('🎆 Eindstand');
-    if (state.showScores) return scoreHTML('🏆 Scorebord');
-    if (state.phase === 'welkom') {
+    if (state.phase === 'welkom' || state.titelscherm) {
       return `<section class="welkom-scherm">
         <p class="welkom">Welkom bij</p>
         <div class="logo-adem"><h1 class="logo">${esc(S.titel)}</h1></div>
       </section>`;
     }
+    if (state.phase === 'end') return scoreHTML('🎆 Eindstand');
+    if (state.showScores) return scoreHTML('🏆 Scorebord');
     if (state.phase === 'lobby') {
       return `<section class="lobby">
         <div class="lobby-left">
@@ -314,13 +315,13 @@
     }
     const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', question: 'Onthul volgorde ▶',
       reveal: state.q < total() ? 'Volgende rij ▶' : 'Eindstand ▶', end: 'Afgelopen' };
-    $('#btn-next').textContent = state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
+    $('#btn-next').textContent = state.titelscherm ? 'Verder ▶' : state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
     $('#btn-next').disabled = state.phase === 'end';
   }
 
   function render() {
-    const key = [state.spel, state.phase, state.q, !!state.showScores].join('|');
-    const isScores = state.phase === 'end' || state.showScores;
+    const key = [state.spel, state.phase, state.q, !!state.showScores, !!state.titelscherm].join('|');
+    const isScores = (state.phase === 'end' || state.showScores) && !state.titelscherm;
     if (key !== screenKey || isScores) {
       screenKey = key;
       stage.innerHTML = skeleton();
@@ -328,7 +329,7 @@
       if (key !== lastFx) {
         lastFx = key;
         geluidBij();
-        Vuurwerk.niveau(state.phase === 'end' ? 3 : state.phase === 'welkom' ? 2 : ['lobby', 'titel', 'intro', 'aftel'].includes(state.phase) || state.showScores ? 1 : 0);
+        Vuurwerk.niveau(state.titelscherm || state.phase === 'welkom' ? 2 : state.phase === 'end' ? 3 : ['lobby', 'titel', 'intro', 'aftel'].includes(state.phase) || state.showScores ? 1 : 0);
         if (state.phase === 'titel') Vuurwerk.knal(5);
         const res = state.results || {};
         if (state.phase === 'reveal' && !state.showScores && Object.keys(res).some((p) => res[p].ok)) Vuurwerk.knal(4);
@@ -342,6 +343,7 @@
   // Welke achtergrondmuziek hoort bij de stand van het spel? En welk los geluid bij een wissel?
   let muziekVanaf = 0, faseKey = '', stondOpScores = false;
   function gewenst() {
+    if (state.titelscherm) return 'eigen';
     if (Date.now() < muziekVanaf) return null;
     if (state.showScores || ['welkom', 'lobby', 'titel', 'end'].includes(state.phase)) return 'eigen';
     if (state.phase === 'question') return state.deadline - Date.now() <= 10000 ? 'spanning' : 'quiz';
@@ -447,27 +449,63 @@
   $('#btn-next').onclick = (e) => { e.currentTarget.blur(); next(); };
   $('#btn-scores').onclick = (e) => { e.currentTarget.blur(); toggleScores(); };
   $('#btn-full').onclick = (e) => { e.currentTarget.blur(); fullscreen(); };
-  $('#btn-new').onclick = async (e) => {
-    e.currentTarget.blur();
-    const keuze = await dialoog('Wat wil je doen?', [
-      { label: 'Annuleer', waarde: null },
-      { label: 'Helemaal nieuwe show (nieuwe code)', waarde: 'nieuw' },
-      { label: 'Terug naar de lobby', waarde: 'lobby', primair: true }
-    ]);
-    if (keuze === 'lobby') {
-      // zelfde code en spelers, punten op nul
-      DB.set(base + '/answers', null);
-      state = { phase: 'lobby' };
-      save();
-    } else if (keuze === 'nieuw') {
-      // telefoons die nog op de oude code zitten, gaan vanzelf mee naar de nieuwe
-      const nieuw = newCode();
-      await DB.set(`rooms/${nieuw}/state`, { phase: 'welkom', v: window.V });
-      await DB.set(base + '/state', { phase: 'lobby', naar: nieuw, v: window.V });
-      localStorage.setItem('show-host-room', nieuw);
-      location.reload();
-    }
-  };
+  async function naarLobby() {
+    if (!await dialoog('Terug naar de lobby? De punten gaan op nul, de spelers blijven.', [{ label: 'Annuleer', waarde: null }, { label: 'Ja, naar de lobby', waarde: true, primair: true }])) return;
+    DB.set(base + '/answers', null);
+    state = { phase: 'lobby' };
+    save();
+  }
+  async function nieuweShow() {
+    if (!await dialoog('Helemaal nieuwe show met een nieuwe code?', [{ label: 'Annuleer', waarde: null }, { label: 'Ja, nieuwe show', waarde: true, primair: true }])) return;
+    // telefoons die nog op de oude code zitten, gaan vanzelf mee naar de nieuwe
+    const nieuw = newCode();
+    await DB.set(`rooms/${nieuw}/state`, { phase: 'welkom', v: window.V });
+    await DB.set(base + '/state', { phase: 'lobby', naar: nieuw, v: window.V });
+    localStorage.setItem('show-host-room', nieuw);
+    location.reload();
+  }
+  // Titelscherm: voor de lobby, en verder op elk rustig moment (pauze) erover te leggen.
+  function titelscherm() {
+    if (state.phase === 'welkom') { state.phase = 'lobby'; return save(); }
+    if (['question', 'aftel'].includes(state.phase)) return melding('Tijdens een vraag kan het titelscherm niet');
+    state.titelscherm = !state.titelscherm; save();
+  }
+  // Menu (A): alle knoppen bij elkaar. De letters werken ook zonder het menu.
+  function menu() {
+    if ($('.modal')) return;
+    const items = [
+      ['h', '▶ Verder', next], ['z', state.titelscherm || state.phase === 'welkom' ? '🎬 Titelscherm weg' : '🎬 Titelscherm (pauze)', titelscherm],
+      ['g', '🏆 Scorebord', toggleScores], ['k', `🔗 Link kopiëren (code ${room})`, kopieerLink],
+      ['s', Geluid.speeltEigen() ? '🎵 Eigen muziek uit' : '🎵 Eigen muziek aan', () => toggleMuziek()], ['', '🎵 Ander muzieknummer kiezen…', () => kiezer.click()],
+      ['l', '🎚 Geluid en eigen geluiden…', geluidspaneel], ['m', Geluid.inst.dempen ? '🔊 Geluid weer aan' : '🔇 Alles dempen', dempen],
+      ['d', "🖼 Foto's laden…", () => fkiezer.click()], ['f', '⛶ Volledig scherm', fullscreen],
+      ['', '↩ Terug naar de lobby (punten op nul)', naarLobby], ['', '✨ Helemaal nieuwe show (nieuwe code)', nieuweShow]
+    ];
+    const d = document.createElement('div');
+    d.className = 'modal';
+    const st = (ok, t) => `<span class="${ok ? 'ja' : 'nee'}">${ok ? '✓' : '✗'} ${t}</span>`;
+    const status = st(heeftMuziek, 'eigen muziek') + st(Geluid.gekozen('aftel'), 'aftelgeluid') + st(Geluid.gekozen('scorebord'), 'scorebord') + st(Geluid.gekozen('eindstand'), 'eindstand');
+    d.innerHTML = `<div class="modal-box menu"><h2>Menu</h2>
+      <div class="menu-lijst">${items.map(([k, label], i) => `<button class="ghost" data-i="${i}"><kbd>${k ? k.toUpperCase() : ''}</kbd><span>${esc(label)}</span></button>`).join('')}</div>
+      <p class="menu-status">Eigen geluiden in deze browser: ${status}<br>Kiezen doe je met L. Wat niet gekozen is, hoor je niet.</p>
+      <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
+    document.body.appendChild(d);
+    const sluit = () => { d.remove(); document.removeEventListener('keydown', toets, true); };
+    const doe = (i) => { sluit(); items[i][2](); };
+    const toets = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase(), i = items.findIndex((it) => it[0] === k);
+      e.stopPropagation(); e.preventDefault();
+      if (k === 'escape' || k === 'a') sluit(); else if (i >= 0) doe(i);
+    };
+    document.addEventListener('keydown', toets, true);
+    d.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (e.target === d || (b && 'sluit' in b.dataset)) return sluit();
+      if (b) doe(Number(b.dataset.i));
+    });
+  }
+  $('#btn-new').onclick = (e) => { e.currentTarget.blur(); menu(); };
   // Muziek: de presentator kiest een bestand van zijn eigen computer. Het
   // wordt alleen in deze browser bewaard en nergens naartoe geüpload.
   const muziek = new Audio();
@@ -488,7 +526,7 @@
   Geluid.bij(() => mknop.classList.toggle('on', Geluid.speeltEigen()));
   opslag().then((d) => {
     const q = d.transaction('f').objectStore('f').get('muziek');
-    q.onsuccess = () => { if (q.result) zetMuziek(q.result); };
+    q.onsuccess = () => { if (q.result) { zetMuziek(q.result); speel(); } };
   }).catch(() => {});
   kiezer.onchange = () => {
     const f = kiezer.files[0];
@@ -524,6 +562,7 @@
     const st = $('#g-' + naam); if (st) st.textContent = f.name;
     skiezer.value = '';
   };
+  window.addEventListener('geluidfout', (e) => melding('Dit bestand kan de browser niet afspelen (' + (EIGEN[e.detail] || e.detail) + '). Probeer een mp3.'));
   function wisEigen(naam) {
     opslag().then((d) => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').delete(naam); t.oncomplete = () => location.reload(); }).catch(() => {});
   }
@@ -556,7 +595,7 @@
   };
   fknop.onclick = (e) => { e.currentTarget.blur(); fkiezer.click(); };
   function toggleScores() {
-    if (['welkom', 'end', 'question', 'aftel'].includes(state.phase)) return;
+    if (state.titelscherm || ['welkom', 'end', 'question', 'aftel'].includes(state.phase)) return;
     state.showScores = !state.showScores; save();
   }
   function fullscreen() {
@@ -634,11 +673,8 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (k === ' ' || k === 'arrowright' || k === 'enter' || k === 'h') { e.preventDefault(); next(); }
-    else if (k === 'z') {            // wisselt tussen het titelscherm en de lobby
-      if (state.phase === 'welkom') { state.phase = 'lobby'; save(); }
-      else if (state.phase === 'lobby') { state = { phase: 'welkom', scores: state.scores || {} }; save(); }
-    }
-    else if (k === 'a') $('#btn-new').click();
+    else if (k === 'z') titelscherm();
+    else if (k === 'a') menu();
     else if (k === 's') toggleMuziek(e);
     else if (k === 'd') fkiezer.click();
     else if (k === 'f') fullscreen();
@@ -650,7 +686,7 @@
   });
   if (!sessionStorage.getItem('show-tip')) {
     sessionStorage.setItem('show-tip', '1');
-    setTimeout(() => melding('Z = naar de lobby · H = verder · K = link kopiëren · L = geluid · J = alle sneltoetsen', 7000), 800);
+    setTimeout(() => melding('A = menu met alle knoppen · Z = naar de lobby · H = verder', 7000), 800);
   }
   stage.addEventListener('click', async (e) => {
     const chip = e.target.closest('.chip');

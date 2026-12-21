@@ -195,6 +195,7 @@
   function body() {
     const rank = ranglijst(players, state.scores);
     const pos = rank.findIndex((p) => p.id === pid) + 1;
+    if (state.titelscherm) return '<div class="big">🥂</div><h2>Even pauze</h2><p class="sub">We gaan zo weer verder. Kijk naar de tv.</p>';
     if (state.phase === 'end' || state.showScores) {
       return `<div class="big">${state.phase === 'end' ? '🎉' : '🏆'}</div>
         <h2>Je staat op plek ${pos} van ${rank.length}</h2>
@@ -267,9 +268,9 @@
   }
 
   function teken() {
-    const key = [state.spel, state.phase, state.q, !!state.showScores].join('|');
+    const key = [state.spel, state.phase, state.q, !!state.showScores, !!state.titelscherm].join('|');
     const live = state.phase === 'question' && !state.showScores;
-    const uitleg = (state.phase === 'intro' || state.phase === 'titel') && !state.showScores;
+    const uitleg = (state.phase === 'intro' || state.phase === 'titel') && !state.showScores && !state.titelscherm;
     if ((live || uitleg || state.phase === 'aftel') && key === viewKey) return;        // tijdens een vraag of de uitleg niet opnieuw opbouwen
     const fresh = key !== viewKey;
     viewKey = key;
@@ -293,7 +294,7 @@
       stap();
       tick = setInterval(stap, 40);
     }
-    if (fresh && !state.showScores) {
+    if (fresh && !state.showScores && !state.titelscherm) {
       const r = state.results && state.results[pid];
       if (state.phase === 'reveal' && r && r.ok) Vuurwerk.knal(3);
       if (state.phase === 'end') Vuurwerk.knal(6);
