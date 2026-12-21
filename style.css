@@ -314,3 +314,10 @@ body.phone { font-size: 17px; }
 .demo-knop { pointer-events: none; transition: transform .2s, filter .2s; }
 .demo-knop.druk { transform: scale(.95); filter: brightness(.85); }
 .demo .v-kaart i { color: #2b1d00; }
+
+/* lobby zonder QR-code: groot logo, code en kopieerknop */
+.lobby-left { gap: 3vh; }
+.lobby .logo { font-size: 5.6em; line-height: 1; }
+.lobby .kicker { font-size: 1.9em; }
+.lobby .code { font-size: 2.2em; }
+.lobby #kopieer { font-size: 1.15em; padding: .7em 1.3em; }

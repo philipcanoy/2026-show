@@ -215,9 +215,9 @@
         <div class="lobby-left">
           <p class="kicker">🎆 Oud &amp; Nieuw 🥂</p>
           <h1 class="logo">${esc(S.titel)}</h1>
-          <p class="sub">Scan de code met je telefoon en doe mee</p>
-          <div class="qr" id="qr"></div>
+          <p class="sub">Doe mee op je telefoon</p>
           <p class="code">Code <b>${room}</b></p>
+          <button class="primary" id="kopieer">🔗 Kopieer de link voor de groepsapp</button>
           <p class="url"><a href="${esc(joinURL)}" target="_blank" rel="noopener">${esc(joinURL.replace(/^https?:\/\//, ''))}</a></p>
         </div>
         <div class="lobby-right">
@@ -442,6 +442,12 @@
     else if (e.key === 'm' || e.key === 'M') toggleMuziek();
   });
   stage.addEventListener('click', async (e) => {
+    const kop = e.target.closest('#kopieer');
+    if (kop) {
+      const klaar = (ok) => { kop.textContent = ok ? '✓ Gekopieerd, plak hem in de groepsapp' : 'Kopiëren lukt niet, klik op de link eronder'; setTimeout(() => { kop.textContent = '🔗 Kopieer de link voor de groepsapp'; }, 2500); };
+      try { navigator.clipboard.writeText(joinURL).then(() => klaar(true), () => klaar(false)); } catch (err) { klaar(false); }
+      return;
+    }
     const chip = e.target.closest('.chip');
     if (chip) {
       const pid = chip.dataset.pid, p = players[pid];
