@@ -202,7 +202,7 @@
         <p class="score-big">${myScore()} punten</p>
         <div class="mini">${rank.slice(0, 3).map((p, i) => `<div>${['🥇', '🥈', '🥉'][i]} ${esc(p.naam)} <b>${p.score}</b></div>`).join('')}</div>`;
     }
-    if (state.phase === 'aftel') return '<p class="s-vraag">Daar gaan we!</p><div class="p-aftel" id="p-aftel"></div><p class="sub">Kijk naar de tv</p>';
+    if (state.phase === 'aftel') return '<p class="s-vraag">' + (state.aftelNaar > 1 ? 'Volgende rij!' : 'Daar gaan we!') + '</p><div class="p-aftel" id="p-aftel"></div><p class="sub">Kijk naar de tv</p>';
     if (state.phase === 'question') return questionHTML();
     if (state.phase === 'reveal') {
       const r = state.results && state.results[pid];

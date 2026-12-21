@@ -104,9 +104,13 @@
 
   // Aftellen voor de eerste vraag van een ronde. De vraag en zijn klok beginnen pas na GO!
   const AFTEL = S.aftellen == null ? 5 : S.aftellen;
-  function aftellen() {
-    if (!AFTEL || !Geluid.inst.aftellen) return ask(1);
-    state.phase = 'aftel'; state.aftel = AFTEL; state.aftelStart = Date.now(); state.showScores = false;
+  // Voor de eerste vraag van een ronde tellen we lang af (5), voor elke volgende kort (3).
+  const AFTEL_KORT = S.aftellenKort == null ? 3 : S.aftellenKort;
+  function aftellen(q) {
+    q = q || 1;
+    const n = q === 1 ? AFTEL : AFTEL_KORT;
+    if (!n || !Geluid.inst.aftellen) return ask(q);
+    state.phase = 'aftel'; state.aftel = n; state.aftelNaar = q; state.aftelStart = Date.now(); state.showScores = false;
     save();
   }
 
@@ -170,7 +174,7 @@
       case 'aftel': return;        // tijdens het aftellen valt er niets te klikken
       case 'question': return reveal();
       case 'reveal':
-        if (state.q < total()) return ask(state.q + 1);
+        if (state.q < total()) return aftellen(state.q + 1);
         state.phase = 'end'; state.showScores = false; return save();
     }
   }
@@ -186,9 +190,33 @@
     }).join('');
   }
 
+  // Eindstand als erepodium: eerst nummer 3, dan 2, dan de winnaar. De animatie loopt op
+  // de klok, zodat hij niet opnieuw begint als het scherm tussendoor opnieuw wordt opgebouwd.
+  let podiumStart = 0;
+  function podiumHTML(list) {
+    if (!podiumStart) podiumStart = Date.now();
+    const t = ((Date.now() - podiumStart) / 1000).toFixed(2);
+    const plek = (i) => {
+      const p = list[i];
+      if (!p) return `<div class="pod p${i + 1} leeg"></div>`;
+      return `<div class="pod p${i + 1} score-row-pod" data-pid="${esc(p.id)}">
+        <div class="pod-wie">${i === 0 ? '<span class="pod-kroon">👑</span>' : ''}${avatarHTML(p)}
+          <span class="pod-naam">${esc(p.naam)}</span><span class="pod-pts">${p.score} punten</span></div>
+        <div class="pod-blok"><b>${i + 1}</b></div></div>`;
+    };
+    const rest = list.slice(3);
+    return `<section class="scores eind" style="--t:-${t}s">
+      <h1>🎆 Eindstand</h1>
+      <div class="podium">${plek(1)}${plek(0)}${plek(2)}</div>
+      ${rest.length ? `<div class="pod-rest">${rest.map((p, i) => `<div class="score-row" data-pid="${esc(p.id)}">
+        <span class="rank">${i + 4}</span>${avatarHTML(p)}<span class="nm">${esc(p.naam)}</span><span class="pts">${p.score}</span></div>`).join('')}</div>` : ''}
+    </section>`;
+  }
   function scoreHTML(title) {
     const list = ranglijst(players, state.scores);
     const res = state.results || {};
+    if (state.phase === 'end' && list.length) return podiumHTML(list);
+    podiumStart = 0;
     return `<section class="scores">
       <h1>${title}</h1>
       <div class="score-list ${list.length > 8 ? 'two' : ''}">
@@ -363,12 +391,13 @@
     stondOpScores = bord;
     if (fk === faseKey) return;
     if (state.phase !== 'end') Geluid.stop('eindstand');
+    const wasAftel = faseKey.split('|')[1] === 'aftel';
     const eerste = faseKey === '';           // pagina net geladen: geen geluid voor een stand die er al was
     faseKey = fk;
     if (eerste || scores) return;
     if (state.phase === 'question') {
       // na het aftellen klinkt het aftelgeluid nog even uit; anders begint de quizmuziek meteen
-      if (state.q === 1 && AFTEL && Geluid.inst.aftellen) stilte(Math.min(6, Math.max(1.5, Geluid.duur('aftel') - (AFTEL + 1) + 0.2)));
+      if (wasAftel) stilte(state.q === 1 ? Math.min(6, Math.max(1.5, Geluid.duur('aftel') - (AFTEL + 1) + 0.2)) : 1.7);
     } else if (state.phase === 'reveal') Geluid.cue('goed', 0.35);      // altijd hetzelfde vrolijke geluid
     else if (state.phase === 'end') {
       if (Geluid.heeft('eindstand')) { Geluid.cue('eindstand'); stilte(Geluid.duur('eindstand') + 0.3); }
@@ -382,7 +411,7 @@
   setInterval(() => {
     if (state.phase !== 'aftel') { aftelStap = -1; return; }
     const n = state.aftel || 5, i = Math.floor((Date.now() - state.aftelStart) / 1000);
-    if (i > n) return ask(1);
+    if (i > n) return ask(state.aftelNaar || 1);
     if (i === aftelStap || i < 0) return;
     aftelStap = i;
     const el = $('#af-stap');
@@ -399,8 +428,11 @@
       ${go ? '' : '<svg class="af-klok" viewBox="0 0 100 100"><circle class="spoor" cx="50" cy="50" r="46"/><circle class="loop" cx="50" cy="50" r="46"/></svg>'}
       <b class="af-n ${go ? 'go' : ''}">${go ? 'GO!' : n - i}</b>`;
     // Met vijf tellen klinkt het opgenomen aftelgeluid: één keer starten, de tikken zitten er al in.
-    const opname = Geluid.heeft('aftel') && (n === 5 || Geluid.gekozen('aftel'));
-    if (opname) { if (i === 0) Geluid.cue('aftel'); } else if (go) Geluid.cue('go'); else Geluid.cue('tel', 0, { i, n });
+    // Het standaardgeluid heeft vijf tikken; bij drie tellen slaan we de eerste twee over.
+    // Een zelfgekozen aftelgeluid klinkt alleen bij het lange aftellen, want daar is het op geknipt.
+    const eigen = Geluid.gekozen('aftel');
+    const opname = Geluid.heeft('aftel') && (eigen ? n === AFTEL : n === 5 || n === 3);
+    if (opname) { if (i === 0) Geluid.cue('aftel', 0, { vanaf: eigen ? 0 : 5 - n }); } else if (go) Geluid.cue('go'); else Geluid.cue('tel', 0, { i, n });
     if (go) Vuurwerk.knal(10);
   }, 30);
 
@@ -623,7 +655,7 @@
         <input type="range" min="0" max="100" data-v="volMuziek" value="${Math.round(g.volMuziek * 100)}"></label>
       <label class="g-rij"><input type="checkbox" data-k="fx" ${g.fx ? 'checked' : ''}><span>Geluidseffecten</span>
         <input type="range" min="0" max="100" data-v="volFx" value="${Math.round(g.volFx * 100)}"></label>
-      <label class="g-rij"><input type="checkbox" data-k="aftellen" ${g.aftellen ? 'checked' : ''}><span>Aftellen voor een ronde (${AFTEL} seconden)</span></label>
+      <label class="g-rij"><input type="checkbox" data-k="aftellen" ${g.aftellen ? 'checked' : ''}><span>Aftellen: ${AFTEL} tellen voor de eerste vraag, ${AFTEL_KORT} voor elke volgende</span></label>
       <label class="g-rij"><input type="checkbox" data-k="dempen" ${g.dempen ? 'checked' : ''}><span>Alles dempen</span></label>
       ${Object.keys(EIGEN).map((naam) => `<p class="g-kop">${EIGEN[naam]}</p>
       <div class="g-rij g-bestand"><button class="ghost" data-kies="${naam}">Kies bestand…</button><span id="g-${naam}">${Geluid.gekozen(naam) ? esc(namen[naam] || 'Geladen') : 'Niets gekozen'}</span>
@@ -698,7 +730,7 @@
       if (ja) DB.set(`${base}/players/${pid}`, null);
       return;
     }
-    const row = e.target.closest('.score-row');
+    const row = e.target.closest('.score-row, .pod[data-pid]');
     if (row) {
       const p = players[row.dataset.pid];
       if (!p) return;

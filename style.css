@@ -453,3 +453,28 @@ body.tv #stage { padding-bottom: 3vh; }
 .menu-status { font-size: .72em; color: var(--muted, #b9b3d6); line-height: 1.6; }
 .menu-status span { margin-right: .9em; white-space: nowrap; }
 .menu-status .ja { color: #7be0a0; } .menu-status .nee { color: #ff9a9a; }
+/* erepodium bij de eindstand */
+.scores.eind { gap: 1.5vh; height: 100%; justify-content: flex-start; }
+.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 1.2vw; width: min(84vw, 66em); margin-top: 3vh; font-size: 1.2em; }
+.pod { display: flex; flex-direction: column; align-items: center; cursor: pointer; min-width: 0; }
+.pod-wie { display: flex; flex-direction: column; align-items: center; gap: .25em; margin-bottom: .6em; position: relative; opacity: 0; animation: pod-wie .7s cubic-bezier(.2, 1.5, .4, 1) both; animation-delay: calc(var(--d) + .55s + var(--t, 0s)); max-width: 100%; }
+.pod .av { font-size: 2.4em; box-shadow: 0 0 0 .08em var(--metaal), 0 .2em 1em rgba(0, 0, 0, .5); }
+.pod .av:not([style*="background-image"]) { font-size: 3em; }
+.pod.p1 .av { font-size: 3.3em; }
+.pod.p1 .av:not([style*="background-image"]) { font-size: 4.1em; }
+.pod-naam { font-family: var(--font-display); font-size: 1.5em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod.p1 .pod-naam { font-size: 2em; color: var(--gold); }
+.pod-pts { font-weight: 800; color: var(--metaal); font-size: 1.05em; }
+.pod-kroon { position: absolute; top: -1.05em; font-size: 2.6em; animation: pod-kroon 1.6s ease-in-out infinite alternate; }
+.pod-blok { width: 100%; height: var(--h); border-radius: 1.1em 1.1em 0 0; display: grid; place-items: start center; padding-top: .15em;
+  background: linear-gradient(180deg, var(--metaal), color-mix(in srgb, var(--metaal) 35%, #140f2e)); box-shadow: inset 0 .25em 0 rgba(255, 255, 255, .35);
+  transform-origin: bottom; animation: pod-blok .6s cubic-bezier(.2, 1.2, .4, 1) both; animation-delay: calc(var(--d) + var(--t, 0s)); }
+.pod-blok b { font-family: var(--font-display); font-size: 5em; line-height: 1; color: rgba(20, 15, 46, .75); }
+.pod.p1 { --metaal: #ffd166; --h: 38vh; --d: 3.6s; }
+.pod.p2 { --metaal: #cfd6e6; --h: 27vh; --d: 1.9s; }
+.pod.p3 { --metaal: #e09a5f; --h: 18vh; --d: .4s; }
+.pod.leeg { visibility: hidden; }
+.pod-rest { display: flex; flex-wrap: wrap; justify-content: center; gap: .5em .7em; margin-top: 2.5vh; font-size: .95em; animation: pod-wie .6s both; animation-delay: calc(5s + var(--t, 0s)); }
+@keyframes pod-blok { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes pod-wie { from { opacity: 0; transform: translateY(-1.2em) scale(.5); } to { opacity: 1; transform: none; } }
+@keyframes pod-kroon { from { transform: rotate(-8deg) translateY(0); } to { transform: rotate(8deg) translateY(-.12em); } }

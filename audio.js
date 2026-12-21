@@ -442,7 +442,7 @@ window.Geluid = (function () {
       if (!klaar()) return;
       if (buffers[naam]) {
         const b = ctx.createBufferSource();
-        b.buffer = buffers[naam]; b.connect(busF); b.start(ctx.currentTime + 0.03 + (wacht || 0));
+        b.buffer = buffers[naam]; b.connect(busF); b.start(ctx.currentTime + 0.03 + (wacht || 0), Math.max(0, (o && o.vanaf) || 0));
         spelend[naam] = b;
         return;
       }
