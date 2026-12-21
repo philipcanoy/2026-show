@@ -1,0 +1,289 @@
+// Tv-scherm + bediening van de presentator. Dit scherm is de baas over de
+// spelstand: het schrijft de stand naar de database, telefoons lezen mee.
+(async function () {
+  const $ = (s) => document.querySelector(s);
+  const stage = $('#stage');
+  const S = window.SHOW;
+
+  try { await DB.init(); } catch (e) {
+    stage.innerHTML = `<p class="loading">Kan geen verbinding maken: ${esc(e.message)}</p>`;
+    return;
+  }
+
+  const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const newCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
+
+  let room = localStorage.getItem('show-host-room');
+  let state = room ? await DB.get(`rooms/${room}/state`) : null;
+  if (!state) {
+    room = newCode();
+    localStorage.setItem('show-host-room', room);
+    state = { phase: 'lobby' };
+    await DB.set(`rooms/${room}/state`, state);
+  }
+  const base = 'rooms/' + room;
+  const joinURL = new URL('index.html?room=' + room, location.href).href;
+  const save = () => DB.set(base + '/state', state);
+
+  let players = {}, answers = {}, seen = {}, screenKey = '';
+  const known = new Set();
+
+  $('#mode').textContent = DB.mode === 'demo'
+    ? 'Demomodus: alleen tabbladen in deze browser kunnen meedoen'
+    : 'Live · code ' + room;
+
+  // ---------- spelverloop ----------
+  const total = () => (state.order ? state.order.length - 1 : window.TIJDLIJN.length - 1);
+
+  function startRound() {
+    const order = window.TIJDLIJN.map((e) => e.id).sort(() => Math.random() - 0.5);
+    state = { phase: 'intro', order, q: 0, timeline: [order[0]], scores: state.scores || {} };
+    save();
+  }
+
+  function ask(q) {
+    seen = {};
+    state.phase = 'question';
+    state.q = q;
+    state.current = state.order[q];
+    state.dur = S.tijdPerVraag;
+    state.deadline = Date.now() + S.tijdPerVraag * 1000;
+    state.results = null;
+    state.showScores = false;
+    save();
+  }
+
+  function reveal() {
+    if (state.phase !== 'question') return;
+    const cur = EV[state.current];
+    const tl = state.timeline || [];
+    const correct = tl.filter((id) => EV[id].maand < cur.maand).length;
+    const given = answers['q' + state.q] || {};
+    const scores = state.scores || {};
+    const results = {};
+    Object.keys(players).forEach((pid) => {
+      const a = given[pid];
+      if (!a) return;
+      const ok = a.slot === correct;
+      let pts = 0;
+      if (ok) {
+        const t = seen[pid] ? seen[pid].t : state.deadline;
+        const frac = Math.max(0, Math.min(1, (state.deadline - t) / (state.dur * 1000)));
+        pts = S.punten + Math.round(S.snelheidsbonus * frac);
+      }
+      results[pid] = { ok, pts, slot: a.slot };
+      if (pts) scores[pid] = (scores[pid] || 0) + pts;
+    });
+    tl.splice(correct, 0, state.current);
+    state.timeline = tl;
+    state.correctSlot = correct;
+    state.results = results;
+    state.scores = scores;
+    state.phase = 'reveal';
+    save();
+  }
+
+  function next() {
+    if (state.showScores && state.phase !== 'end') { state.showScores = false; save(); return; }
+    switch (state.phase) {
+      case 'lobby': return startRound();
+      case 'intro': return ask(1);
+      case 'question': return reveal();
+      case 'reveal':
+        if (state.q < total()) return ask(state.q + 1);
+        state.phase = 'end'; state.showScores = false; return save();
+    }
+  }
+
+  // ---------- schermen ----------
+  function tlHTML(ids, hi) {
+    return (ids || []).map((id) => {
+      const e = EV[id];
+      return `<div class="tl-item ${id === hi ? 'new' : ''}">
+        <span class="tl-m">${MAANDEN[e.maand]}</span>
+        <span class="tl-e">${e.emoji}</span>
+        <span class="tl-t">${esc(e.titel)}</span></div>`;
+    }).join('');
+  }
+
+  function scoreHTML(title) {
+    const list = ranglijst(players, state.scores);
+    const res = state.results || {};
+    return `<section class="scores">
+      <h1>${title}</h1>
+      <div class="score-list ${list.length > 8 ? 'two' : ''}">
+        ${list.map((p, i) => `<div class="score-row ${i < 3 ? 'top' + (i + 1) : ''}" data-pid="${esc(p.id)}">
+          <span class="rank">${i + 1}</span>${avatarHTML(p)}
+          <span class="nm">${esc(p.naam)}</span>
+          ${res[p.id] && res[p.id].pts ? `<span class="delta">+${res[p.id].pts}</span>` : ''}
+          <span class="pts">${p.score}</span></div>`).join('') || '<p class="hint">Nog geen spelers</p>'}
+      </div>
+      <p class="hint">Tik op een speler om punten te geven of af te pakken</p>
+    </section>`;
+  }
+
+  function skeleton() {
+    const cur = state.current && EV[state.current];
+    if (state.phase === 'end') return scoreHTML('🎉 Eindstand') + '<div class="confetti"></div>';
+    if (state.showScores) return scoreHTML('🏆 Scorebord');
+    if (state.phase === 'lobby') {
+      return `<section class="lobby">
+        <div class="lobby-left">
+          <h1 class="logo">${esc(S.titel)}</h1>
+          <p class="sub">Scan de code met je telefoon en doe mee</p>
+          <div class="qr" id="qr"></div>
+          <p class="code">Code <b>${room}</b></p>
+          <p class="url"><a href="${esc(joinURL)}" target="_blank" rel="noopener">${esc(joinURL.replace(/^https?:\/\//, ''))}</a></p>
+        </div>
+        <div class="lobby-right">
+          <h2><span id="count">0</span> <span id="count-l">spelers</span> binnen</h2>
+          <div class="players" id="players"></div>
+        </div>
+      </section>`;
+    }
+    if (state.phase === 'intro') {
+      return `<section class="intro">
+        <p class="kicker">Ronde 1</p>
+        <h1 class="logo">De Tijdlijn van 2026</h1>
+        <ol class="rules">
+          <li>Je krijgt telkens één nieuwsfeit uit 2026 te zien.</li>
+          <li>Tik op je telefoon op de plek in de tijdlijn waar het thuishoort.</li>
+          <li>Goed is ${S.punten} punten, en wie snel is krijgt tot ${S.snelheidsbonus} extra.</li>
+        </ol>
+        <p class="sub">We beginnen met deze gebeurtenis:</p>
+        <div class="tl solo">${tlHTML(state.timeline)}</div>
+      </section>`;
+    }
+    const isReveal = state.phase === 'reveal';
+    const tlBefore = isReveal ? state.timeline : state.timeline;
+    return `<section class="play">
+      <div class="play-left">
+        <p class="kicker">Vraag ${state.q} van ${total()}</p>
+        <div class="q-card ${isReveal ? 'done' : ''}">
+          <span class="q-emo">${cur.emoji}</span>
+          <h1>${esc(cur.titel)}</h1>
+          ${isReveal ? `<p class="q-month">${MAANDEN[cur.maand]} 2026</p>` : '<p class="q-ask">Waar hoort dit in de tijdlijn?</p>'}
+        </div>
+        ${isReveal ? '<div id="result" class="result"></div>'
+    : '<div class="status"><div id="timer" class="timer"></div><div class="answered"><b id="acount"></b><div id="alist" class="alist"></div></div></div>'}
+      </div>
+      <div class="play-right">
+        <h2>Tijdlijn</h2>
+        <div class="tl">${tlHTML(tlBefore, isReveal ? state.current : null)}</div>
+      </div>
+    </section>`;
+  }
+
+  function drawQR() {
+    const el = $('#qr');
+    if (!el || typeof qrcode !== 'function') { if (el) el.innerHTML = '<p class="hint">QR-code kon niet laden</p>'; return; }
+    const qr = qrcode(0, 'M'); qr.addData(joinURL); qr.make();
+    el.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
+  }
+
+  function update() {
+    const list = Object.keys(players).map((id) => ({ id, ...players[id] })).sort((a, b) => (a.t || 0) - (b.t || 0));
+    if ($('#players')) {
+      $('#count').textContent = list.length;
+      $('#count-l').textContent = list.length === 1 ? 'speler' : 'spelers';
+      $('#players').innerHTML = list.map((p) =>
+        `<button class="chip ${known.has(p.id) ? '' : 'pop'}" data-pid="${esc(p.id)}" title="Tik om te verwijderen">
+          ${avatarHTML(p)}<span>${esc(p.naam)}</span></button>`).join('')
+        || '<p class="hint">Wachten op de eerste speler…</p>';
+      list.forEach((p) => known.add(p.id));
+    }
+    if ($('#alist')) {
+      const given = answers['q' + state.q] || {};
+      const done = list.filter((p) => given[p.id]);
+      $('#acount').textContent = `${done.length} van ${list.length} hebben gekozen`;
+      $('#alist').innerHTML = done.map((p) => avatarHTML(p, 'sm')).join('');
+    }
+    if ($('#result')) {
+      const res = state.results || {};
+      const good = list.filter((p) => res[p.id] && res[p.id].ok);
+      const n = Object.keys(res).length;
+      $('#result').innerHTML = `<b>${good.length} van ${list.length} goed</b>
+        <div class="alist">${good.map((p) => `<span class="win">${avatarHTML(p, 'sm')}<i>+${res[p.id].pts}</i></span>`).join('')}</div>
+        ${n < list.length ? `<p class="hint">${list.length - n} zonder antwoord</p>` : ''}`;
+    }
+    const labels = { lobby: 'Start de show ▶', intro: 'Eerste vraag ▶', question: 'Onthul antwoord ▶',
+      reveal: state.q < total() ? 'Volgende vraag ▶' : 'Eindstand ▶', end: 'Afgelopen' };
+    $('#btn-next').textContent = state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
+    $('#btn-next').disabled = state.phase === 'end';
+  }
+
+  function render() {
+    const key = [state.phase, state.q, !!state.showScores].join('|');
+    const isScores = state.phase === 'end' || state.showScores;
+    if (key !== screenKey || isScores) {
+      screenKey = key;
+      stage.innerHTML = skeleton();
+      if (state.phase === 'lobby' && !state.showScores) drawQR();
+    }
+    update();
+  }
+
+  // ---------- gegevens ----------
+  DB.on(base + '/state', (s) => { if (s) { state = s; render(); } });
+  DB.on(base + '/players', (v) => { players = v || {}; render(); });
+  DB.on(base + '/answers', (v) => {
+    answers = v || {};
+    const given = answers['q' + state.q] || {};
+    Object.keys(given).forEach((pid) => {
+      if (!seen[pid] || seen[pid].slot !== given[pid].slot) seen[pid] = { slot: given[pid].slot, t: Date.now() };
+    });
+    render();
+  });
+
+  setInterval(() => {
+    if (state.phase !== 'question' || state.showScores) return;
+    const rem = Math.ceil((state.deadline - Date.now()) / 1000);
+    const el = $('#timer');
+    if (el) { el.textContent = Math.max(0, rem); el.classList.toggle('low', rem <= 5); }
+    if (rem <= 0) reveal();
+  }, 200);
+
+  // ---------- bediening ----------
+  $('#btn-next').onclick = (e) => { e.currentTarget.blur(); next(); };
+  $('#btn-scores').onclick = (e) => { e.currentTarget.blur(); toggleScores(); };
+  $('#btn-full').onclick = (e) => { e.currentTarget.blur(); fullscreen(); };
+  $('#btn-new').onclick = () => {
+    if (!confirm('Nieuwe show starten? Iedereen moet dan opnieuw scannen en alle punten vervallen.')) return;
+    localStorage.removeItem('show-host-room');
+    location.reload();
+  };
+  function toggleScores() {
+    if (state.phase === 'end' || state.phase === 'question') return;
+    state.showScores = !state.showScores; save();
+  }
+  function fullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(() => {});
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, textarea')) return;
+    if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); next(); }
+    else if (e.key === 's' || e.key === 'S') toggleScores();
+    else if (e.key === 'f' || e.key === 'F') fullscreen();
+  });
+  stage.addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip');
+    if (chip) {
+      const p = players[chip.dataset.pid];
+      if (p && confirm(`${p.naam} uit de show verwijderen?`)) DB.set(`${base}/players/${chip.dataset.pid}`, null);
+      return;
+    }
+    const row = e.target.closest('.score-row');
+    if (row) {
+      const p = players[row.dataset.pid];
+      if (!p) return;
+      const n = parseInt(prompt(`Punten voor ${p.naam} (gebruik een min om af te pakken):`, '50'), 10);
+      if (!n) return;
+      const scores = state.scores || {};
+      scores[row.dataset.pid] = (scores[row.dataset.pid] || 0) + n;
+      state.scores = scores; save();
+    }
+  });
+
+  render();
+})();
