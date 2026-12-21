@@ -5,6 +5,7 @@
   const stage = $('#stage');
   const S = window.SHOW;
 
+  if (await versieCheck('host.html')) return;
   try { await DB.init(); } catch (e) {
     stage.innerHTML = `<p class="loading">Kan geen verbinding maken: ${esc(e.message)}</p>`;
     return;
@@ -56,7 +57,7 @@
   function startRound() {
     const order = volgorde();
     DB.set(base + '/answers', null);
-    state = { phase: 'intro', spel: Date.now(), order, q: 0, timeline: [order[0]], scores: state.scores || {} };
+    state = { phase: 'titel', spel: Date.now(), order, q: 0, timeline: [order[0]], scores: state.scores || {} };
     save();
   }
 
@@ -129,6 +130,7 @@
     if (state.showScores && state.phase !== 'end') { state.showScores = false; save(); return; }
     switch (state.phase) {
       case 'lobby': return startRound();
+      case 'titel': state.phase = 'intro'; return save();
       case 'intro': return ask(1);
       case 'question': return reveal();
       case 'reveal':
@@ -164,6 +166,22 @@
     </section>`;
   }
 
+  // Titelkaart waarmee een ronde binnenkomt: de titel schuift het beeld in en
+  // wordt daarna in omlijnde kopieën naar boven en beneden uit elkaar getrokken.
+  const RONDE = { kicker: 'Ronde 1 · De tijdlijn van 2026', titel: 'Ervoor of Erna?' };
+  function titelkaart(kicker, titel) {
+    const t = esc(titel);
+    const echo = [-4, -3, -2, -1, 1, 2, 3, 4].map((i) =>
+      `<span class="tk-echo" style="--i:${i};--o:${(1 - Math.abs(i) * 0.2).toFixed(2)}" aria-hidden="true">${t}</span>`).join('');
+    const stralen = [[6, 24], [22, 14], [38, 6], [62, -6], [78, -14], [94, -24]].map(([x, r], i) =>
+      `<i style="--x:${x}%;--r:${r}deg;--d:${i * 0.4}s"></i>`).join('');
+    return `<section class="tk">
+      <div class="tk-beams">${stralen}</div>
+      <p class="tk-kicker">${esc(kicker)}</p>
+      <h1 class="tk-stack">${echo}<span class="tk-main">${t}</span></h1>
+    </section>`;
+  }
+
   function skeleton() {
     const cur = state.current && EV[state.current];
     if (state.phase === 'end') return scoreHTML('🎆 Eindstand');
@@ -184,10 +202,11 @@
         </div>
       </section>`;
     }
+    if (state.phase === 'titel') return titelkaart(RONDE.kicker, RONDE.titel);
     if (state.phase === 'intro') {
       return `<section class="intro">
-        <p class="kicker">Ronde 1</p>
-        <h1 class="logo">De Tijdlijn van 2026</h1>
+        <p class="kicker">${esc(RONDE.kicker)}</p>
+        <h1 class="logo">${esc(RONDE.titel)}</h1>
         <ol class="rules">
           <li>Je krijgt telkens een nieuwsfeit uit 2026 te zien.</li>
           <li>Gebeurde het vóór of ná het vorige nieuwsfeit? Swipe op je telefoon naar links voor ervoor, naar rechts voor erna.</li>
@@ -259,7 +278,7 @@
         <div class="alist">${good.map((p) => `<span class="win">${avatarHTML(p, 'sm')}<i>+${res[p.id].pts}</i></span>`).join('')}</div>
         ${n < list.length ? `<p class="hint">${list.length - n} zonder antwoord</p>` : ''}`;
     }
-    const labels = { lobby: 'Start de show ▶', intro: 'Eerste vraag ▶', question: 'Onthul antwoord ▶',
+    const labels = { lobby: 'Start de show ▶', titel: 'Uitleg ▶', intro: 'Eerste vraag ▶', question: 'Onthul antwoord ▶',
       reveal: state.q < total() ? 'Volgende vraag ▶' : 'Eindstand ▶', end: 'Afgelopen' };
     $('#btn-next').textContent = state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
     $('#btn-next').disabled = state.phase === 'end';
@@ -274,7 +293,8 @@
       if (state.phase === 'lobby' && !state.showScores) drawQR();
       if (key !== lastFx) {
         lastFx = key;
-        Vuurwerk.niveau(state.phase === 'end' ? 3 : state.phase === 'lobby' || state.phase === 'intro' || state.showScores ? 1 : 0);
+        Vuurwerk.niveau(state.phase === 'end' ? 3 : ['lobby', 'titel', 'intro'].includes(state.phase) || state.showScores ? 1 : 0);
+        if (state.phase === 'titel') Vuurwerk.knal(5);
         const res = state.results || {};
         if (state.phase === 'reveal' && !state.showScores && Object.keys(res).some((p) => res[p].ok)) Vuurwerk.knal(4);
       }
@@ -319,7 +339,11 @@
       state = { phase: 'lobby' };
       save();
     } else if (keuze === 'nieuw') {
-      localStorage.removeItem('show-host-room');
+      // telefoons die nog op de oude code zitten, gaan vanzelf mee naar de nieuwe
+      const nieuw = newCode();
+      await DB.set(`rooms/${nieuw}/state`, { phase: 'lobby', v: window.V });
+      await DB.set(base + '/state', { phase: 'lobby', naar: nieuw, v: window.V });
+      localStorage.setItem('show-host-room', nieuw);
       location.reload();
     }
   };

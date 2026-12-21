@@ -29,3 +29,18 @@ function ranglijst(players, scores) {
     .map((id) => ({ id, ...players[id], score: scores[id] || 0 }))
     .sort((a, b) => b.score - a.score || String(a.naam).localeCompare(String(b.naam)));
 }
+
+// Staat er een nieuwere versie online dan deze pagina heeft geladen? Dan één keer
+// vers laden, zodat tv en telefoons nooit met verschillende versies spelen.
+async function versieCheck(pagina) {
+  try {
+    const html = await (await fetch(pagina + '?nc=' + Date.now(), { cache: 'no-store' })).text();
+    const m = html.match(/window\.V = '(\w+)'/);
+    if (!m || m[1] === window.V || sessionStorage.getItem('show-versie-' + m[1])) return false;
+    sessionStorage.setItem('show-versie-' + m[1], '1');
+    const u = new URL(location.href);
+    u.searchParams.set('v', m[1]);
+    location.replace(u.href);
+    return true;
+  } catch (e) { return false; }
+}

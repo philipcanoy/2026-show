@@ -6,6 +6,7 @@
     '🌮', '🍾', '🎸', '🚀', '👽', '🤖', '👻', '🤡', '🥳', '😎', '🧙', '🦸'];
   const KLEUR = ['#ef476f', '#ff9f1c', '#ffd166', '#06d6a0', '#118ab2', '#7b5cff', '#f15bb5', '#8d99ae'];
 
+  if (await versieCheck('index.html')) return;
   try { await DB.init(); } catch (e) {
     app.innerHTML = `<p class="loading">Kan geen verbinding maken. Probeer het opnieuw.</p>`;
     return;
@@ -33,6 +34,8 @@
   const base = 'rooms/' + room;
   let state = await DB.get(base + '/state');
   if (!state) return codeForm(`De code ${room} ken ik niet. Kijk nog even op de tv.`);
+
+  if (/^[A-Z]{4}$/.test(state.naar || '')) return location.replace('index.html?room=' + state.naar + '&v=' + (window.V || ''));
 
   const pidKey = 'show-pid-' + room;
   let pid = localStorage.getItem(pidKey);
@@ -148,7 +151,7 @@
       return `${head}<p class="sub">${cur.emoji} ${esc(cur.titel)}</p>
         <p class="score-big month">${MAANDEN[cur.maand]} 2026</p>`;
     }
-    if (state.phase === 'intro') return '<div class="big">📅</div><h2>De Tijdlijn van 2026</h2><p class="sub">Kijk naar de tv voor de uitleg. Zo meteen kies je hier je antwoord.</p>';
+    if (state.phase === 'intro' || state.phase === 'titel') return '<div class="big">📅</div><h2>Ervoor of Erna?</h2><p class="sub">Kijk naar de tv voor de uitleg. Zo meteen kies je hier je antwoord.</p>';
     return `<div class="big wave">👋</div><h2>Je bent binnen, ${esc(me.naam)}!</h2><p class="sub">Kijk naar de tv. De show begint zo.</p>`;
   }
 
@@ -165,14 +168,22 @@
       location.replace(`index.html?room=${room}&v=${encodeURIComponent(state.v || 'x')}&t=${Date.now()}`);
       return;
     }
+    // De telefoon is al bij; dan loopt de tv achter of is dit een oude kamer.
     viewKey = '';
-    app.innerHTML = `<section class="view"><div class="big">🔄</div><h2>Even verversen</h2>
-      <p class="sub">Je telefoon en de tv lopen niet gelijk. Ververs deze pagina; helpt dat niet, ververs dan ook de tv.</p>
-      <button class="primary" id="ververs">Ververs</button></section>`;
-    app.querySelector('#ververs').onclick = () => location.replace(`index.html?room=${room}&t=${Date.now()}`);
+    clearInterval(tick);
+    app.innerHTML = `<section class="join"><div class="big">📺</div><h2>Deze code is verlopen</h2>
+      <p class="sub">Scan de QR-code op de tv opnieuw, of typ hier de code die er nu staat.</p>
+      <form id="cf"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD" required>
+        <button class="primary" type="submit">Verder</button></form>
+      <p class="hint">Staat op de tv nog steeds ${esc(room)}? Dan moet de tv ververst worden met Cmd+Shift+R.</p></section>`;
+    app.querySelector('#cf').onsubmit = (e) => {
+      e.preventDefault();
+      location.search = '?room=' + encodeURIComponent(app.querySelector('#code').value.trim().toUpperCase());
+    };
   }
 
   function render() {
+    if (/^[A-Z]{4}$/.test(state.naar || '')) return location.replace('index.html?room=' + state.naar + '&v=' + (window.V || ''));
     if (!joined) return;
     if (verouderd()) return herlaad();
     try { teken(); } catch (e) { console.error(e); herlaad(); }
@@ -246,5 +257,6 @@
     });
   }
 
+  if (verouderd()) return herlaad();
   if (me) start(); else joinForm();
 })();

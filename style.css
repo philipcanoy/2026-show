@@ -223,4 +223,17 @@ body.phone { font-size: 17px; }
 .s-knop.on { background: var(--gold); border-color: var(--gold); color: #2b1d00; }
 .s-knop:disabled { opacity: .55; }
 
+.tk { position: relative; overflow: hidden; display: grid; place-items: center; margin: -3vh -4vw -1vh; }
+.tk-beams i { position: absolute; bottom: -12%; left: var(--x); width: 7vw; height: 135%; margin-left: -3.5vw; background: linear-gradient(to top, rgba(255, 176, 46, .6), rgba(255, 176, 46, .12) 60%, transparent 90%); transform-origin: bottom center; transform: rotate(var(--r)); filter: blur(.5vw); mix-blend-mode: screen; animation: tk-sway 3.6s var(--d) ease-in-out infinite alternate; }
+@keyframes tk-sway { to { transform: rotate(calc(var(--r) * -.5)); } }
+.tk-kicker { position: absolute; top: 7vh; left: 0; right: 0; text-align: center; font-family: var(--font-accent); font-style: italic; font-size: 2.2em; color: var(--gold); animation: rise .6s 1.2s both; z-index: 3; }
+.tk-kicker::before { content: ''; position: absolute; inset: -.35em 50% -.35em 50%; margin: 0 -9.5em; background: rgba(18, 14, 46, .88); border-radius: 2em; z-index: -1; }
+.tk-stack { position: relative; margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 8.6vw; line-height: 1; white-space: nowrap; transform: rotate(-5deg) skewX(-8deg); animation: tk-in .75s cubic-bezier(.16, 1.1, .3, 1) both; }
+@keyframes tk-in { from { transform: translateX(120vw) rotate(-5deg) skewX(-38deg); } 70% { transform: translateX(-2vw) rotate(-5deg) skewX(2deg); } }
+.tk-main { position: relative; z-index: 2; display: block; color: #fff; text-shadow: 0 .06em 0 rgba(0, 0, 0, .45), 0 0 .5em rgba(255, 209, 102, .55); animation: tk-punch .45s .75s both; }
+@keyframes tk-punch { 40% { transform: scale(1.12); } }
+.tk-echo { position: absolute; left: 0; top: 0; color: transparent; -webkit-text-stroke: .02em #fff; opacity: 0; animation: tk-pull .9s .8s cubic-bezier(.2, 1, .3, 1) forwards, tk-breathe 2.6s 1.7s ease-in-out infinite alternate; }
+@keyframes tk-pull { to { transform: translateY(calc(var(--i) * 1.02em)); opacity: var(--o); } }
+@keyframes tk-breathe { from { transform: translateY(calc(var(--i) * 1.02em)); } to { transform: translateY(calc(var(--i) * 1.16em)); } }
+
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
