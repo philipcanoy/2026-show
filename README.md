@@ -48,5 +48,6 @@ Met deze regels kan iedereen die de link kent in de database schrijven. Voor é�
 | Spatiebalk of → | Volgende stap |
 | S | Scorebord tonen of verbergen |
 | F | Volledig scherm |
+| M | Muziek aan of uit; de eerste keer kies je een bestand van je computer |
 
 In de lobby verwijder je een speler door op zijn naam te tikken. In het scorebord geef je punten of pak je ze af door op een speler te tikken.

@@ -259,16 +259,38 @@
     localStorage.removeItem('show-host-room');
     location.reload();
   };
+  // Muziek: de presentator kiest een bestand van zijn eigen computer. Het
+  // wordt alleen in deze browser bewaard en nergens naartoe geüpload.
   const muziek = new Audio();
-  muziek.preload = 'none'; muziek.src = 'muziek.mp3';
   muziek.loop = true; muziek.volume = 0.5;
-  function toggleMuziek() {
-    if (muziek.paused) {
-      muziek.play().then(() => $('#btn-music').classList.add('on'))
-        .catch(() => alert('Geen muziek gevonden. Zet een bestand met de naam muziek.mp3 bij de andere bestanden van de show.'));
-    } else { muziek.pause(); $('#btn-music').classList.remove('on'); }
+  let heeftMuziek = false;
+  const kiezer = $('#muziek-file'), mknop = $('#btn-music');
+  const opslag = () => new Promise((ok, fail) => {
+    const r = indexedDB.open('show-muziek', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('f');
+    r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
+  });
+  function zetMuziek(file) {
+    muziek.src = URL.createObjectURL(file);
+    heeftMuziek = true;
+    mknop.title = `Muziek: ${file.name}. M = aan of uit, Shift+klik = ander nummer`;
   }
-  $('#btn-music').onclick = (e) => { e.currentTarget.blur(); toggleMuziek(); };
+  const speel = () => muziek.play().then(() => mknop.classList.add('on')).catch(() => {});
+  opslag().then((d) => {
+    const q = d.transaction('f').objectStore('f').get('muziek');
+    q.onsuccess = () => { if (q.result) zetMuziek(q.result); };
+  }).catch(() => {});
+  kiezer.onchange = () => {
+    const f = kiezer.files[0];
+    if (!f) return;
+    zetMuziek(f); speel();
+    opslag().then((d) => d.transaction('f', 'readwrite').objectStore('f').put(f, 'muziek')).catch(() => {});
+  };
+  function toggleMuziek(e) {
+    if (!heeftMuziek || (e && e.shiftKey)) return kiezer.click();
+    if (muziek.paused) speel(); else { muziek.pause(); mknop.classList.remove('on'); }
+  }
+  mknop.onclick = (e) => { e.currentTarget.blur(); toggleMuziek(e); };
   function toggleScores() {
     if (state.phase === 'end' || state.phase === 'question') return;
     state.showScores = !state.showScores; save();
