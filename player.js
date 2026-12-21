@@ -96,40 +96,65 @@
   const ansKey = () => `show-ans-${room}-${state.spel || 0}-${state.q}`;
   const myScore = () => (state.scores && state.scores[pid]) || 0;
 
+  // De rij zoals de speler hem nu heeft staan, en of hij is vastgezet.
+  let orde = [], vast = false;
+  const kaartHTML = (id) => {
+    const e = EV[id];
+    return `<li class="v-kaart" data-id="${esc(id)}">
+      <span class="v-emo">${e.emoji}</span><b>${esc(e.titel)}</b>
+      <span class="v-pijlen"><button class="v-op" aria-label="omhoog">▲</button><button class="v-neer" aria-label="omlaag">▼</button></span></li>`;
+  };
   function questionHTML() {
-    const cur = EV[state.current], ref = EV[state.ref];
-    const beeld = cur.foto ? `<img class="s-foto" src="${esc(cur.foto)}" alt="">` : `<span class="s-emo">${cur.emoji}</span>`;
-    return `<p class="s-vraag">Gebeurde dit vóór of ná…</p>
-      <div class="s-ref"><span>${ref.emoji}</span><b>${esc(ref.titel)}</b><i>${MAANDEN[ref.maand]}</i></div>
-      <div class="s-area"><div class="s-card" id="kaart">
-        <span class="s-stamp voor">Ervoor</span><span class="s-stamp na">Erna</span>
-        ${beeld}<b>${esc(cur.titel)}</b></div></div>
+    return `<p class="s-vraag">Zet ze op volgorde</p>
+      <p class="v-rand">⬆ Het eerst gebeurd</p>
+      <ol class="v-lijst" id="lijst">${orde.map(kaartHTML).join('')}</ol>
+      <p class="v-rand">⬇ Het meest recent</p>
       <div class="pbar"><i id="pbar"></i></div>
-      <div class="s-knoppen">
-        <button class="s-knop" data-k="voor">← Ervoor</button>
-        <button class="s-knop" data-k="na">Erna →</button>
-      </div>
-      <p class="hint">Swipe de kaart naar links of rechts, of tik op een knop</p>`;
+      <button class="primary" id="klaar">Klaar!</button>
+      <p class="hint">Sleep een kaart of gebruik de pijltjes</p>`;
   }
 
-  // Laat zien wat er nu gekozen is: de kaart hangt naar die kant.
+  function laadOrde() {
+    let bewaard = null;
+    try { bewaard = JSON.parse(localStorage.getItem(ansKey()) || 'null'); } catch (e) { /* niets bewaard */ }
+    const kaarten = state.kaarten || [];
+    const klopt = bewaard && Array.isArray(bewaard.orde) && bewaard.orde.length === kaarten.length
+      && kaarten.every((id) => bewaard.orde.includes(id));
+    orde = klopt ? bewaard.orde : [...kaarten];
+    vast = !!(klopt && bewaard.vast);
+  }
+
+  // Zet de kaarten in de lijst in de volgorde van `orde` en werk de knoppen bij.
   function markChoice() {
-    const v = localStorage.getItem(ansKey());
-    const k = app.querySelector('#kaart');
-    if (!k) return;
-    k.classList.remove('drag', 'pre-voor', 'pre-na');
-    k.classList.toggle('is-voor', v === 'voor');
-    k.classList.toggle('is-na', v === 'na');
-    k.style.transform = '';
-    app.querySelectorAll('.s-knop').forEach((b) => b.classList.toggle('on', b.dataset.k === v));
+    const lijst = app.querySelector('#lijst');
+    if (!lijst) return;
+    // Verplaats nooit de kaart die gesleept wordt: die zou anders uit je vinger schieten.
+    orde.forEach((id, i) => {
+      const moet = lijst.querySelector(`[data-id="${id}"]`), staat = lijst.children[i];
+      if (moet === staat) return;
+      if (sleep && moet === sleep.k) lijst.insertBefore(staat, moet.nextSibling);
+      else lijst.insertBefore(moet, staat);
+    });
+    const op = vast || dicht;
+    lijst.classList.toggle('vast', op);
+    lijst.querySelectorAll('button').forEach((b) => (b.disabled = op));
+    const k = app.querySelector('#klaar');
+    k.disabled = op;
+    k.textContent = vast ? 'Vastgezet ✓' : dicht ? 'Tijd is om' : 'Klaar!';
   }
 
-  function kies(k) {
-    if (state.phase !== 'question' || dicht) return markChoice();
-    localStorage.setItem(ansKey(), k);
+  function stuur() {
+    if (state.phase !== 'question' || dicht) return;
+    localStorage.setItem(ansKey(), JSON.stringify({ orde, vast }));
+    DB.set(`${base}/answers/q${state.q}/${pid}`, { volgorde: orde });
+  }
+
+  function verplaats(id, stap) {
+    const i = orde.indexOf(id), j = i + stap;
+    if (vast || dicht || i < 0 || j < 0 || j >= orde.length) return false;
+    [orde[i], orde[j]] = [orde[j], orde[i]];
     markChoice();
-    if (navigator.vibrate) navigator.vibrate(20);
-    DB.set(`${base}/answers/q${state.q}/${pid}`, { keuze: k });
+    return true;
   }
 
   function body() {
@@ -143,15 +168,18 @@
     }
     if (state.phase === 'question') return questionHTML();
     if (state.phase === 'reveal') {
-      const cur = EV[state.current];
       const r = state.results && state.results[pid];
-      const head = r && r.ok ? `<div class="big">🎉</div><h2>Goed! +${r.pts}</h2>`
-        : r ? '<div class="big">😬</div><h2>Helaas, net niet</h2>'
-          : '<div class="big">⏰</div><h2>Geen antwoord gegeven</h2>';
-      return `${head}<p class="sub">${cur.emoji} ${esc(cur.titel)}</p>
-        <p class="score-big month">${MAANDEN[cur.maand]} 2026</p>`;
+      const head = r && r.ok ? `<div class="big">🎉</div><h2>Alles goed! +${r.pts}</h2>`
+        : r && r.goed ? `<div class="big">👍</div><h2>${r.goed} van ${state.juist.length} goed, +${r.pts}</h2>`
+          : r ? '<div class="big">😬</div><h2>Helaas, geen één goed</h2>'
+            : '<div class="big">⏰</div><h2>Geen rij ingeleverd</h2>';
+      return `${head}<ol class="v-uitslag">${state.juist.map((id, i) => {
+        const e = EV[id];
+        const ok = r && r.volgorde && r.volgorde[i] === id;
+        return `<li class="${r ? (ok ? 'ok' : 'fout') : ''}"><span>${e.emoji}</span><b>${esc(e.titel)}</b><i>${MAANDEN[e.maand]}</i></li>`;
+      }).join('')}</ol>`;
     }
-    if (state.phase === 'intro' || state.phase === 'titel') return '<div class="big">📅</div><h2>Ervoor of Erna?</h2><p class="sub">Kijk naar de tv voor de uitleg. Zo meteen kies je hier je antwoord.</p>';
+    if (state.phase === 'intro' || state.phase === 'titel') return '<div class="big">📅</div><h2>Op een rij!</h2><p class="sub">Kijk naar de tv voor de uitleg. Zo meteen zet je hier vier nieuwsfeiten op volgorde.</p>';
     return `<div class="big wave">👋</div><h2>Je bent binnen, ${esc(me.naam)}!</h2><p class="sub">Kijk naar de tv. De show begint zo.</p>`;
   }
 
@@ -159,7 +187,8 @@
   // Dan één keer vers laden; lukt dat niet, dan zeggen wat er aan de hand is.
   function verouderd() {
     if (state.v && window.V && state.v !== window.V) return true;
-    return ['question', 'reveal'].includes(state.phase) && (!EV[state.current] || (state.phase === 'question' && !EV[state.ref]));
+    const ids = state.phase === 'question' ? state.kaarten : state.phase === 'reveal' ? state.juist : [];
+    return !Array.isArray(ids) || !ids.every((id) => EV[id]);
   }
   function herlaad() {
     const k = 'show-herlaad-' + room + '-' + (state.v || 'x');
@@ -195,6 +224,7 @@
     if (live && key === viewKey) return;        // tijdens een vraag niet opnieuw opbouwen
     const fresh = key !== viewKey;
     viewKey = key;
+    if (live) laadOrde();
     app.innerHTML = `<header class="me">${avatarHTML(me, 'sm')}<span>${esc(me.naam)}</span><b>${myScore()}</b></header>
       <section class="view ${fresh ? 'in' : ''}">${body()}</section>`;
     clearInterval(tick);
@@ -211,36 +241,52 @@
         const left = Math.max(0, 1 - (Date.now() - t0) / dur);
         const bar = document.querySelector('#pbar');
         if (bar) bar.style.width = left * 100 + '%';
-        if (!left) { clearInterval(tick); dicht = true; app.querySelectorAll('.s-knop').forEach((b) => (b.disabled = true)); }
+        if (!left) { clearInterval(tick); los(); dicht = true; markChoice(); }
       }, 100);
     }
   }
 
   app.addEventListener('click', (e) => {
-    const knop = e.target.closest('.s-knop');
-    if (knop && !knop.disabled) kies(knop.dataset.k);
+    const pijl = e.target.closest('.v-op, .v-neer');
+    if (pijl) {
+      if (verplaats(pijl.closest('.v-kaart').dataset.id, pijl.classList.contains('v-op') ? -1 : 1)) stuur();
+      return;
+    }
+    if (e.target.closest('#klaar') && !vast && !dicht) {
+      vast = true;
+      stuur();
+      markChoice();
+      if (navigator.vibrate) navigator.vibrate(30);
+    }
   });
 
-  // Swipen: de kaart volgt je vinger; ver genoeg naar links of rechts is een keuze.
+  // Slepen: de kaart volgt je vinger en wisselt van plek zodra hij een buurkaart half voorbij is.
   app.addEventListener('pointerdown', (e) => {
-    const k = e.target.closest('#kaart');
-    if (!k || dicht || state.phase !== 'question') return;
-    sleep = { x: e.clientX, dx: 0, k };
+    const k = e.target.closest('.v-kaart');
+    if (!k || e.target.closest('button') || vast || dicht || state.phase !== 'question') return;
+    sleep = { y: e.clientY, k, id: k.dataset.id, bewogen: false };
     k.classList.add('drag');
     try { k.setPointerCapture(e.pointerId); } catch (err) { /* niet erg */ }
   });
   app.addEventListener('pointermove', (e) => {
     if (!sleep) return;
-    sleep.dx = e.clientX - sleep.x;
-    sleep.k.style.transform = `translateX(${sleep.dx}px) rotate(${sleep.dx / 18}deg)`;
-    sleep.k.classList.toggle('pre-voor', sleep.dx < -40);
-    sleep.k.classList.toggle('pre-na', sleep.dx > 40);
+    const k = sleep.k;
+    const stap = k.offsetHeight + parseFloat(getComputedStyle(k.parentNode).rowGap || 0);
+    let dy = e.clientY - sleep.y;
+    while (Math.abs(dy) > stap / 2 && verplaats(sleep.id, dy > 0 ? 1 : -1)) {
+      sleep.y += dy > 0 ? stap : -stap;
+      sleep.bewogen = true;
+      dy = e.clientY - sleep.y;
+    }
+    k.style.transform = `translateY(${dy}px) scale(1.03)`;
   });
   const los = () => {
     if (!sleep) return;
-    const dx = sleep.dx;
+    sleep.k.classList.remove('drag');
+    sleep.k.style.transform = '';
+    const bewogen = sleep.bewogen;
     sleep = null;
-    if (Math.abs(dx) > 70) kies(dx < 0 ? 'voor' : 'na'); else markChoice();
+    if (bewogen) stuur();
   };
   app.addEventListener('pointerup', los);
   app.addEventListener('pointercancel', los);

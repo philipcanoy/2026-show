@@ -1,7 +1,7 @@
 // Instellingen van de show
 window.SHOW = {
   titel: 'De Grote 2026 Show',
-  tijdPerVraag: 20,   // seconden
+  tijdPerVraag: 45,   // seconden
   punten: 100,        // punten voor een goed antwoord
   snelheidsbonus: 50  // maximale extra punten voor snel antwoorden
 };

@@ -24,8 +24,8 @@
   }
   // Een kamer die nog halverwege een ronde van een oudere versie zit, gaat terug naar de lobby.
   const kent = (id) => !id || !!EV[id];
-  if (!(state.order || []).every(kent) || !kent(state.current) || !kent(state.ref)
-      || (['question', 'reveal'].includes(state.phase) && !state.ref)) {
+  if (!(state.sets || []).flat().every(kent) || state.order
+      || (['question', 'reveal'].includes(state.phase) && !state.kaarten)) {
     state = { phase: 'lobby', scores: state.scores || {} };
   }
   const base = 'rooms/' + room;
@@ -41,23 +41,38 @@
     : 'Live · code ' + room;
 
   // ---------- spelverloop ----------
-  const total = () => (state.order ? state.order.length - 1 : window.TIJDLIJN.length - 1);
+  const RIJEN = S.rijen || 3;       // aantal keer dat je een rij moet maken
+  const PER_RIJ = 4;                 // nieuwsfeiten per rij
+  const total = () => (state.sets ? state.sets.length : RIJEN);
+  const schud = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
+  const opVolgorde = (ids) => [...ids].sort((a, b) => (eerder(EV[a], EV[b]) ? -1 : 1));
 
-  // Willekeurige volgorde waarin twee opeenvolgende gebeurtenissen nooit
-  // in dezelfde maand vallen, zodat "ervoor of erna" altijd duidelijk is.
-  function volgorde() {
-    let ids = window.TIJDLIJN.map((e) => e.id);
-    for (let poging = 0; poging < 200; poging++) {
-      ids = ids.sort(() => Math.random() - 0.5);
-      if (ids.every((id, i) => i === 0 || EV[id].maand !== EV[ids[i - 1]].maand)) break;
+  // Kies per rij vier feiten uit vier verschillende maanden; geen feit komt twee keer voor.
+  function kiesRijen() {
+    for (let poging = 0; poging < 50; poging++) {
+      const pot = schud(window.TIJDLIJN.map((e) => e.id));
+      const sets = [];
+      while (sets.length < RIJEN) {
+        const rij = [];
+        for (const id of [...pot]) {
+          if (rij.length < PER_RIJ && rij.every((x) => EV[x].maand !== EV[id].maand)) {
+            rij.push(id); pot.splice(pot.indexOf(id), 1);
+          }
+        }
+        if (rij.length < PER_RIJ) break;
+        // nooit al in de goede volgorde aanbieden
+        let toon = schud(rij);
+        while (toon.join() === opVolgorde(rij).join()) toon = schud(rij);
+        sets.push(toon);
+      }
+      if (sets.length === RIJEN) return sets;
     }
-    return ids;
+    return [];
   }
 
   function startRound() {
-    const order = volgorde();
     DB.set(base + '/answers', null);
-    state = { phase: 'titel', spel: Date.now(), order, q: 0, timeline: [order[0]], scores: state.scores || {} };
+    state = { phase: 'titel', spel: Date.now(), sets: kiesRijen(), q: 0, scores: state.scores || {} };
     save();
   }
 
@@ -90,8 +105,8 @@
     seen = {};
     state.phase = 'question';
     state.q = q;
-    state.current = state.order[q];
-    state.ref = state.order[q - 1];
+    state.kaarten = state.sets[q - 1];
+    state.juist = null;
     state.dur = S.tijdPerVraag;
     state.deadline = Date.now() + S.tijdPerVraag * 1000;
     state.results = null;
@@ -101,24 +116,25 @@
 
   function reveal() {
     if (state.phase !== 'question') return;
-    const juist = eerder(EV[state.current], EV[state.ref]) ? 'voor' : 'na';
+    const juist = opVolgorde(state.kaarten);
     const given = answers['q' + state.q] || {};
     const scores = state.scores || {};
     const results = {};
+    const perKaart = Math.round(S.punten / PER_RIJ);
     Object.keys(players).forEach((pid) => {
       const a = given[pid];
-      if (!a) return;
-      const ok = a.keuze === juist;
-      let pts = 0;
+      if (!a || !Array.isArray(a.volgorde)) return;
+      const goed = juist.filter((id, i) => a.volgorde[i] === id).length;
+      const ok = goed === juist.length;
+      let pts = goed * perKaart;
       if (ok) {
         const t = seen[pid] ? seen[pid].t : state.deadline;
         const frac = Math.max(0, Math.min(1, (state.deadline - t) / (state.dur * 1000)));
         pts = S.punten + Math.round(S.snelheidsbonus * frac);
       }
-      results[pid] = { ok, pts, keuze: a.keuze };
+      results[pid] = { ok, goed, pts, volgorde: a.volgorde };
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
-    state.timeline = [...(state.timeline || []), state.current].sort((a, b) => (eerder(EV[a], EV[b]) ? -1 : 1));
     state.juist = juist;
     state.results = results;
     state.scores = scores;
@@ -168,7 +184,7 @@
 
   // Titelkaart waarmee een ronde binnenkomt: de titel schuift het beeld in en
   // wordt daarna in omlijnde kopieën naar boven en beneden uit elkaar getrokken.
-  const RONDE = { kicker: 'Ronde 1 · De tijdlijn van 2026', titel: 'Ervoor of Erna?' };
+  const RONDE = { kicker: 'Ronde 1 · De tijdlijn van 2026', titel: 'Op een rij!' };
   function titelkaart(kicker, titel) {
     const t = esc(titel);
     const echo = [-4, -3, -2, -1, 1, 2, 3, 4].map((i) =>
@@ -208,41 +224,27 @@
         <p class="kicker">${esc(RONDE.kicker)}</p>
         <h1 class="logo">${esc(RONDE.titel)}</h1>
         <ol class="rules">
-          <li>Je krijgt telkens een nieuwsfeit uit 2026 te zien.</li>
-          <li>Gebeurde het vóór of ná het vorige nieuwsfeit? Swipe op je telefoon naar links voor ervoor, naar rechts voor erna.</li>
-          <li>Goed is ${S.punten} punten, en wie snel is krijgt tot ${S.snelheidsbonus} extra.</li>
+          <li>Je krijgt ${RIJEN} keer vier nieuwsfeiten uit 2026 te zien.</li>
+          <li>Zet ze op je telefoon op volgorde: bovenaan wat het eerst gebeurde, onderaan het meest recente.</li>
+          <li>Elke kaart op de goede plek is ${Math.round(S.punten / PER_RIJ)} punten. Alles goed? Dan krijg je tot ${S.snelheidsbonus} extra voor snelheid.</li>
         </ol>
-        <p class="sub">We beginnen met deze gebeurtenis:</p>
-        <div class="tl solo">${tlHTML(state.timeline)}</div>
       </section>`;
     }
     const isReveal = state.phase === 'reveal';
-    const ref = EV[state.ref];
-    const beeld = cur.foto ? `<img class="q-foto" src="${esc(cur.foto)}" alt="">` : `<span class="q-emo">${cur.emoji}</span>`;
-    return `<section class="play">
-      <div class="play-left">
-        <p class="kicker">Vraag ${state.q} van ${total()}</p>
-        <div class="q-card ${isReveal ? 'done' : ''}">
-          ${beeld}
-          <h1>${esc(cur.titel)}</h1>
-          ${isReveal ? `<p class="q-month">${MAANDEN[cur.maand]} 2026</p>` : ''}
-        </div>
-        <div class="versus ${isReveal ? 'is-' + state.juist : ''}">
-          <span class="side voor">← Ervoor</span>
-          <div class="ref">
-            <small>${isReveal ? (state.juist === 'voor' ? 'Dat was vóór' : 'Dat was ná') : 'Gebeurde dat vóór of ná'}</small>
-            <b>${ref.emoji} ${esc(ref.titel)}</b>
-            <i>${MAANDEN[ref.maand]}</i>
-          </div>
-          <span class="side na">Erna →</span>
-        </div>
-        ${isReveal ? '<div id="result" class="result"></div>'
+    const kaart = (id, i) => {
+      const e = EV[id];
+      const beeld = e.foto ? `<img class="rij-foto" src="${esc(e.foto)}" alt="">` : `<span class="rij-emo">${e.emoji}</span>`;
+      return `<div class="rij-kaart ${isReveal ? 'open' : ''}" style="--n:${i}">
+        ${isReveal ? `<span class="rij-nr">${i + 1}</span>` : ''}
+        ${beeld}<b>${esc(e.titel)}</b>
+        ${isReveal ? `<i>${MAANDEN[e.maand]}</i>` : ''}</div>`;
+    };
+    return `<section class="rij">
+      <p class="kicker">Rij ${state.q} van ${total()}</p>
+      <h1 class="rij-vraag">${isReveal ? 'Zo was de volgorde' : 'Wat gebeurde het eerst, wat het laatst?'}</h1>
+      <div class="rij-kaarten ${isReveal ? 'lijst' : ''}">${(isReveal ? state.juist : state.kaarten).map(kaart).join('')}</div>
+      ${isReveal ? '<div id="result" class="result"></div>'
     : '<div class="status"><div id="timer" class="timer"></div><div class="answered"><b id="acount"></b><div id="alist" class="alist"></div></div></div>'}
-      </div>
-      <div class="play-right">
-        <h2>Tijdlijn</h2>
-        <div class="tl ${state.timeline.length > 11 ? 'vol' : ''}">${tlHTML(state.timeline, isReveal ? state.current : null)}</div>
-      </div>
     </section>`;
   }
 
@@ -267,19 +269,20 @@
     if ($('#alist')) {
       const given = answers['q' + state.q] || {};
       const done = list.filter((p) => given[p.id]);
-      $('#acount').textContent = `${done.length} van ${list.length} hebben gekozen`;
+      $('#acount').textContent = `${done.length} van ${list.length} hebben een rij gemaakt`;
       $('#alist').innerHTML = done.map((p) => avatarHTML(p, 'sm')).join('');
     }
     if ($('#result')) {
       const res = state.results || {};
       const good = list.filter((p) => res[p.id] && res[p.id].ok);
+      const punten = list.filter((p) => res[p.id] && res[p.id].pts).sort((a, b) => res[b.id].pts - res[a.id].pts);
       const n = Object.keys(res).length;
-      $('#result').innerHTML = `<b>${good.length} van ${list.length} goed</b>
-        <div class="alist">${good.map((p) => `<span class="win">${avatarHTML(p, 'sm')}<i>+${res[p.id].pts}</i></span>`).join('')}</div>
+      $('#result').innerHTML = `<b>${good.length} van ${list.length} hadden alles goed</b>
+        <div class="alist">${punten.map((p) => `<span class="win">${avatarHTML(p, 'sm')}<i>+${res[p.id].pts}</i></span>`).join('')}</div>
         ${n < list.length ? `<p class="hint">${list.length - n} zonder antwoord</p>` : ''}`;
     }
-    const labels = { lobby: 'Start de show ▶', titel: 'Uitleg ▶', intro: 'Eerste vraag ▶', question: 'Onthul antwoord ▶',
-      reveal: state.q < total() ? 'Volgende vraag ▶' : 'Eindstand ▶', end: 'Afgelopen' };
+    const labels = { lobby: 'Start de show ▶', titel: 'Uitleg ▶', intro: 'Eerste rij ▶', question: 'Onthul volgorde ▶',
+      reveal: state.q < total() ? 'Volgende rij ▶' : 'Eindstand ▶', end: 'Afgelopen' };
     $('#btn-next').textContent = state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
     $('#btn-next').disabled = state.phase === 'end';
   }
@@ -309,7 +312,8 @@
     answers = v || {};
     const given = answers['q' + state.q] || {};
     Object.keys(given).forEach((pid) => {
-      if (!seen[pid] || seen[pid].keuze !== given[pid].keuze) seen[pid] = { keuze: given[pid].keuze, t: Date.now() };
+      const k = (given[pid].volgorde || []).join();
+        if (!seen[pid] || seen[pid].k !== k) seen[pid] = { k, t: Date.now() };
     });
     render();
   });
