@@ -1,7 +1,7 @@
 :root {
   /* Typografie: drie rollen, centraal ingesteld */
   --font-display: "Bowlby One SC", "Arial Black", Impact, sans-serif;   /* grote titels en aankondigingen */
-  --font-accent: "DM Serif Display", Georgia, "Times New Roman", serif;  /* theatrale accenten en subtitels */
+  --font-accent: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;  /* theatrale accenten en subtitels */
   --font-ui: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif; /* interface, namen, scores, tekst */
   --bg: #120e2e; --panel: #1e1848; --panel2: #2a2262; --line: #3b3285;
   --gold: #ffd166; --pink: #ef476f; --teal: #06d6a0; --text: #f6f3ff; --dim: #b3abd9;
@@ -321,3 +321,27 @@ body.phone { font-size: 17px; }
 .lobby .kicker { font-size: 1.9em; }
 .lobby .code { font-size: 2.2em; }
 .lobby #kopieer { font-size: 1.15em; padding: .7em 1.3em; }
+
+/* het sierlijke schreeflettertype is eruit: accenten in dezelfde stevige letter als de rest */
+.kicker, .sub, .q-card h1, .q-ask, .intro .rules, .modal-box p, .s-vraag, .rij-vraag, .rij-kaart b, .ref small { font-weight: 800; font-style: normal; }
+.kicker { text-transform: uppercase; letter-spacing: .16em; font-size: 1.05em; }
+.s-vraag { text-transform: uppercase; letter-spacing: .1em; font-size: .95rem; }
+.rij-vraag { font-size: 2.3em; letter-spacing: -.01em; }
+/* voorpagina: logo met gifje */
+.lobby .logo { font-size: 5em; }
+.lobby-gif { max-width: 100%; max-height: 38vh; border-radius: 1.2em; box-shadow: 0 1em 3em rgba(0, 0, 0, .45); }
+/* knoppenbalk alleen op verzoek (toets J) */
+body.tv #bar { display: none; }
+body.tv.balk #bar { display: flex; flex-wrap: wrap; }
+#toetsen { color: var(--dim); font-size: .8em; flex-basis: 100%; order: -1; }
+body.tv #stage { padding-bottom: 3vh; }
+.toast { position: fixed; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: 4vh; z-index: 50; background: rgba(18, 14, 46, .92); color: #fff; font-weight: 700; padding: .8em 1.4em; border-radius: 2em; border: .1em solid var(--line); box-shadow: 0 .6em 2em rgba(0, 0, 0, .5); animation: rise .3s both; max-width: 90vw; text-align: center; }
+/* telefoon: doortikken door de uitleg */
+.demo-nav { display: grid; grid-template-columns: auto 1fr; gap: .6rem; margin-top: .4rem; }
+.demo-nav .ghost { padding: 0 1.2rem; border-radius: 1rem; background: var(--panel2); }
+.demo-nav .ghost:disabled { opacity: .3; }
+.demo-dots { display: flex; gap: .4rem; justify-content: center; }
+.demo-dots i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--panel2); }
+.demo-dots i.aan { background: var(--gold); }
+.demo-knop { opacity: .85; }
+.v-kaart b { font-size: 1.05rem; }

@@ -1,21 +1,21 @@
 // Ronde "Op een rij!": nieuwsfeiten van het afgelopen jaar.
 // maand = 1 t/m 12, dag bepaalt de volgorde binnen een maand.
-// titel = de kop van het bericht, bron = waar het stond (zonder datum).
+// kort = de korte titel op de telefoon, titel = de kop van het bericht, bron = waar het stond (zonder datum).
 // De foto's staan niet op de site: de presentator laadt ze op het tv-scherm
 // met de knop "Foto's". Het bestand moet heten zoals de id, dus maduro.jpg.
 window.TIJDLIJN = [
-  { id: 'maduro',    maand: 1,  dag: 3,  emoji: '🇻🇪', bron: 'NOS Nieuws', titel: 'Trump claimt gevangenname van Venezolaanse president Maduro en bevestigt aanvallen' },
-  { id: 'goud',      maand: 2,  dag: 21, emoji: '⛸️', bron: 'NOS Sport', titel: 'Tien keer goud, nooit eerder deed Nederland het zo goed bij de Winterspelen' },
-  { id: 'jetten',    maand: 2,  dag: 23, emoji: '🤝', bron: 'NOS Nieuws', titel: 'Kabinet-Jetten officieel beëdigd en kan aan de slag' },
-  { id: 'musk',      maand: 6,  dag: 12, emoji: '💰', bron: 'NOS Nieuws', titel: 'SpaceX goed door eerste dag op de beurs, Musk eerste biljonair ooit' },
-  { id: 'marokko',   maand: 6,  dag: 30, emoji: '😭', bron: 'NOS Voetbal', titel: 'WK voorbij voor Oranje, sterk Marokko wint zenuwslopend duel na strafschoppen' },
-  { id: 'tour',      maand: 7,  dag: 26, emoji: '🚴', bron: 'NOS Wielrennen', titel: 'Van der Poel wint zinderende slotetappe, vijfde eindzege voor Pogacar in Tour de France' },
-  { id: 'eclips',    maand: 8,  dag: 12, emoji: '🌑', bron: 'National Geographic', titel: 'Heel even verdween de zon boven Europa. Dit zijn de spectaculairste beelden van de eclips' },
-  { id: 'prinsjes',  maand: 9,  dag: 15, emoji: '🎩', bron: 'NOS Nieuws', titel: 'Minderheidskabinet wacht spannende eerste Prinsjesdag' },
-  { id: 'antonelli', maand: 11, dag: 1,  emoji: '🏎️', bron: 'NOS Sport', titel: 'Antonelli jongste wereldkampioen Formule 1, Verstappen wint Grand Prix van Mexico' },
-  { id: 'midterms',  maand: 11, dag: 4,  emoji: '🇺🇸', bron: 'NOS Nieuws', titel: 'Amerikaanse kiezer rekent af met Trump: Democratische meerderheid in Huis en Senaat' },
-  { id: 'keijzer',   maand: 12, dag: 7,  emoji: '🙋‍♀️', bron: 'NOS Nieuws', titel: 'Nieuwe partij Mona Keijzer heet Vooruit CVN: kleine overheid, minder migranten' },
-  { id: 'euro',      maand: 12, dag: 14, emoji: '💶', bron: 'NOS Nieuws', titel: 'Nieuwe eurobiljetten bekend: vanaf 2030 briefjes met vogels en rivieren' }
+  { id: 'maduro',    maand: 1,  dag: 3,  emoji: '🇻🇪', kort: 'VS pakken Maduro op in Venezuela', bron: 'NOS Nieuws', titel: 'Trump claimt gevangenname van Venezolaanse president Maduro en bevestigt aanvallen' },
+  { id: 'goud',      maand: 2,  dag: 21, emoji: '⛸️', kort: 'Tien keer goud op de Winterspelen', bron: 'NOS Sport', titel: 'Tien keer goud, nooit eerder deed Nederland het zo goed bij de Winterspelen' },
+  { id: 'jetten',    maand: 2,  dag: 23, emoji: '🤝', kort: 'Kabinet-Jetten beëdigd', bron: 'NOS Nieuws', titel: 'Kabinet-Jetten officieel beëdigd en kan aan de slag' },
+  { id: 'musk',      maand: 6,  dag: 12, emoji: '💰', kort: 'Musk eerste biljonair ooit', bron: 'NOS Nieuws', titel: 'SpaceX goed door eerste dag op de beurs, Musk eerste biljonair ooit' },
+  { id: 'marokko',   maand: 6,  dag: 30, emoji: '😭', kort: 'Nederland ligt uit het WK', bron: 'NOS Voetbal', titel: 'WK voorbij voor Oranje, sterk Marokko wint zenuwslopend duel na strafschoppen' },
+  { id: 'tour',      maand: 7,  dag: 26, emoji: '🚴', kort: 'Pogačar wint de Tour de France', bron: 'NOS Wielrennen', titel: 'Van der Poel wint zinderende slotetappe, vijfde eindzege voor Pogacar in Tour de France' },
+  { id: 'eclips',    maand: 8,  dag: 12, emoji: '🌑', kort: 'Zonsverduistering boven Europa', bron: 'National Geographic', titel: 'Heel even verdween de zon boven Europa. Dit zijn de spectaculairste beelden van de eclips' },
+  { id: 'prinsjes',  maand: 9,  dag: 15, emoji: '🎩', kort: 'Prinsjesdag', bron: 'NOS Nieuws', titel: 'Minderheidskabinet wacht spannende eerste Prinsjesdag' },
+  { id: 'antonelli', maand: 11, dag: 1,  emoji: '🏎️', kort: 'Antonelli wereldkampioen Formule 1', bron: 'NOS Sport', titel: 'Antonelli jongste wereldkampioen Formule 1, Verstappen wint Grand Prix van Mexico' },
+  { id: 'midterms',  maand: 11, dag: 4,  emoji: '🇺🇸', kort: 'Democraten winnen in Amerika', bron: 'NOS Nieuws', titel: 'Amerikaanse kiezer rekent af met Trump: Democratische meerderheid in Huis en Senaat' },
+  { id: 'keijzer',   maand: 12, dag: 7,  emoji: '🙋‍♀️', kort: 'Mona Keijzer begint eigen partij', bron: 'NOS Nieuws', titel: 'Nieuwe partij Mona Keijzer heet Vooruit CVN: kleine overheid, minder migranten' },
+  { id: 'euro',      maand: 12, dag: 14, emoji: '💶', kort: 'Nieuwe eurobiljetten onthuld', bron: 'NOS Nieuws', titel: 'Nieuwe eurobiljetten bekend: vanaf 2030 briefjes met vogels en rivieren' }
 ];
 
 // Reserve: staat klaar, doet niet mee. Zet een regel in de lijst hierboven om hem te gebruiken.

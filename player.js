@@ -101,7 +101,7 @@
   const kaartHTML = (id) => {
     const e = EV[id];
     return `<li class="v-kaart" data-id="${esc(id)}">
-      <span class="v-emo">${e.emoji}</span><span class="v-tekst">${e.bron ? `<em>${esc(e.bron)}</em>` : ''}<b>${esc(e.titel)}</b></span>
+      <span class="v-emo">${e.emoji}</span><b>${esc(e.kort || e.titel)}</b>
       <span class="v-greep" aria-hidden="true">☰</span></li>`;
   };
   function questionHTML() {
@@ -123,34 +123,30 @@
   ];
   const DEMO_STAPPEN = [
     { orde: [2, 0, 3, 1], tekst: 'Je krijgt steeds vier nieuwsfeiten, door elkaar.' },
-    { orde: [2, 0, 3, 1], pak: 0, tekst: 'Hou een kaart vast met je duim…' },
-    { orde: [0, 2, 3, 1], pak: 0, tekst: '…en sleep hem naar zijn plek. Wat het eerst gebeurde, komt bovenaan.' },
-    { orde: [0, 2, 3, 1], pak: 1, tekst: 'Zo zet je ze alle vier op volgorde.' },
-    { orde: [0, 1, 2, 3], pak: 1, tekst: 'Het meest recente nieuws staat helemaal onderaan.' },
+    { orde: [0, 2, 3, 1], pak: 0, tekst: 'Hou een kaart vast met je duim en sleep hem naar zijn plek.' },
+    { orde: [0, 1, 2, 3], pak: 1, tekst: 'Wat het eerst gebeurde zet je bovenaan. Het meest recente nieuws komt helemaal onderaan.' },
     { orde: [0, 1, 2, 3], druk: true, tekst: 'Tevreden? Druk op Klaar! Hoe sneller, hoe meer punten.' },
     { orde: [0, 1, 2, 3], goed: true, tekst: '🎉 Alles goed! Januari bovenaan, december onderaan.' },
-    { orde: [0, 1, 2, 3], goed: true, tekst: '🎉 Alles goed! Januari bovenaan, december onderaan.' }
+    { orde: [0, 1, 2, 3], goed: true, tekst: `Elke kaart op de goede plek is ${Math.round(S.punten / 4)} punten. Alles goed is ${S.punten}, plus tot ${S.snelheidsbonus} extra voor snelheid.` }
   ];
-  let demoTimer = null;
+  // De speler tikt zelf door de uitleg.
+  let demoN = 0;
   function demo() {
-    clearInterval(demoTimer);
-    let n = 0;
-    const stap = () => {
-      const lijst = document.querySelector('#demo');
-      if (!lijst) return clearInterval(demoTimer);
-      const s = DEMO_STAPPEN[n % DEMO_STAPPEN.length];
-      n++;
-      document.querySelector('#demo-t').textContent = s.tekst;
-      lijst.classList.toggle('goed', !!s.goed);
-      document.querySelector('#demo-k').classList.toggle('druk', !!s.druk);
-      [...lijst.children].forEach((li) => {
-        const d = Number(li.dataset.d);
-        li.style.setProperty('--p', s.orde.indexOf(d));
-        li.classList.toggle('pak', s.pak === d);
-      });
-    };
-    stap();
-    demoTimer = setInterval(stap, 2400);
+    const lijst = document.querySelector('#demo');
+    if (!lijst) return;
+    const s = DEMO_STAPPEN[demoN];
+    const laatste = demoN === DEMO_STAPPEN.length - 1;
+    document.querySelector('#demo-t').textContent = s.tekst;
+    lijst.classList.toggle('goed', !!s.goed);
+    document.querySelector('#demo-k').classList.toggle('druk', !!s.druk);
+    document.querySelector('#demo-verder').textContent = laatste ? 'Nog een keer ↺' : 'Volgende ▶';
+    document.querySelector('#demo-terug').disabled = demoN === 0;
+    document.querySelector('#demo-dots').innerHTML = DEMO_STAPPEN.map((_, i) => `<i class="${i === demoN ? 'aan' : ''}"></i>`).join('');
+    [...lijst.children].forEach((li) => {
+      const d = Number(li.dataset.d);
+      li.style.setProperty('--p', s.orde.indexOf(d));
+      li.classList.toggle('pak', s.pak === d);
+    });
   }
 
   function laadOrde() {
@@ -215,18 +211,20 @@
       return `${head}<ol class="v-uitslag">${state.juist.map((id, i) => {
         const e = EV[id];
         const ok = r && r.volgorde && r.volgorde[i] === id;
-        return `<li class="${r ? (ok ? 'ok' : 'fout') : ''}"><span>${e.emoji}</span><b>${esc(e.titel)}</b><i>${MAANDEN[e.maand]}</i></li>`;
+        return `<li class="${r ? (ok ? 'ok' : 'fout') : ''}"><span>${e.emoji}</span><b>${esc(e.kort || e.titel)}</b><i>${MAANDEN[e.maand]}</i></li>`;
       }).join('')}</ol>`;
     }
-    if (state.phase === 'intro') {
-      return `<p class="s-vraag">Zo werkt het</p>
+    if (state.phase === 'intro' || state.phase === 'titel') {
+      return `<p class="s-vraag">Op een rij! Zo werkt het</p>
         <p class="demo-t" id="demo-t"></p>
         <p class="v-rand">⬆ Het eerst gebeurd</p>
         <ol class="demo" id="demo">${DEMO.map((d, i) => `<li class="v-kaart" data-d="${i}">
           <span class="v-emo">${d.emoji}</span><b>${d.titel}</b><i>${d.maand}</i></li>`).join('')}</ol>
         <p class="v-rand">⬇ Het meest recent</p>
         <button class="primary demo-knop" id="demo-k">Klaar!</button>
-        <p class="hint">Dit is een voorbeeld met nieuws uit 2025</p>`;
+        <p class="hint">Dit is een voorbeeld met nieuws uit 2025</p>
+        <p class="demo-dots" id="demo-dots"></p>
+        <div class="demo-nav"><button class="ghost" id="demo-terug">◀</button><button class="primary" id="demo-verder">Volgende ▶</button></div>`;
     }
     if (state.phase === 'intro' || state.phase === 'titel') return '<div class="big">📅</div><h2>Op een rij!</h2><p class="sub">Kijk naar de tv voor de uitleg. Zo meteen zet je hier vier nieuwsfeiten op volgorde.</p>';
     return `<div class="big wave">👋</div><h2>Je bent binnen, ${esc(me.naam)}!</h2><p class="sub">Kijk naar de tv. De show begint zo.</p>`;
@@ -270,7 +268,7 @@
   function teken() {
     const key = [state.spel, state.phase, state.q, !!state.showScores].join('|');
     const live = state.phase === 'question' && !state.showScores;
-    const uitleg = state.phase === 'intro' && !state.showScores;
+    const uitleg = (state.phase === 'intro' || state.phase === 'titel') && !state.showScores;
     if ((live || uitleg) && key === viewKey) return;        // tijdens een vraag of de uitleg niet opnieuw opbouwen
     const fresh = key !== viewKey;
     viewKey = key;
@@ -278,8 +276,7 @@
     app.innerHTML = `<header class="me">${avatarHTML(me, 'sm')}<span>${esc(me.naam)}</span><b>${myScore()}</b></header>
       <section class="view ${fresh ? 'in' : ''}">${body()}</section>`;
     clearInterval(tick);
-    clearInterval(demoTimer);
-    if (uitleg) demo();
+    if (uitleg) { demoN = 0; demo(); }
     if (fresh && !state.showScores) {
       const r = state.results && state.results[pid];
       if (state.phase === 'reveal' && r && r.ok) Vuurwerk.knal(3);
@@ -299,6 +296,8 @@
   }
 
   app.addEventListener('click', (e) => {
+    if (e.target.closest('#demo-verder')) { demoN = (demoN + 1) % DEMO_STAPPEN.length; return demo(); }
+    if (e.target.closest('#demo-terug')) { demoN = Math.max(0, demoN - 1); return demo(); }
     if (e.target.closest('#klaar') && !vast && !dicht) {
       vast = true;
       stuur();

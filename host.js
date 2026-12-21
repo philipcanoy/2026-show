@@ -150,10 +150,10 @@
       case 'titel': {
         // titelkaart klapt eerst in en schuift weg, daarna pas de uitleg
         const tk = $('.tk');
-        if (!tk) { state.phase = 'intro'; return save(); }
+        if (!tk) return ask(1);
         if (tk.classList.contains('uit')) return;
         tk.classList.add('uit');
-        return setTimeout(() => { if (state.phase === 'titel') { state.phase = 'intro'; save(); } }, 900);
+        return setTimeout(() => { if (state.phase === 'titel') ask(1); }, 900);
       }
       case 'intro': return ask(1);
       case 'question': return reveal();
@@ -213,12 +213,8 @@
     if (state.phase === 'lobby') {
       return `<section class="lobby">
         <div class="lobby-left">
-          <p class="kicker">🎆 Oud &amp; Nieuw 🥂</p>
           <h1 class="logo">${esc(S.titel)}</h1>
-          <p class="sub">Doe mee op je telefoon</p>
-          <p class="code">Code <b>${room}</b></p>
-          <button class="primary" id="kopieer">🔗 Kopieer de link voor de groepsapp</button>
-          <p class="url"><a href="${esc(joinURL)}" target="_blank" rel="noopener">${esc(joinURL.replace(/^https?:\/\//, ''))}</a></p>
+          ${S.gif ? `<img class="lobby-gif" src="${esc(S.gif)}" alt="">` : ''}
         </div>
         <div class="lobby-right">
           <h2><span id="count">0</span> <span id="count-l">spelers</span> binnen</h2>
@@ -296,7 +292,7 @@
         <div class="alist">${punten.map((p) => `<span class="win">${avatarHTML(p, 'sm')}<i>+${res[p.id].pts}</i></span>`).join('')}</div>
         ${n < list.length ? `<p class="hint">${list.length - n} zonder antwoord</p>` : ''}`;
     }
-    const labels = { lobby: 'Start de show ▶', titel: 'Uitleg ▶', intro: 'Eerste rij ▶', question: 'Onthul volgorde ▶',
+    const labels = { lobby: 'Start de show ▶', titel: 'Eerste rij ▶', intro: 'Eerste rij ▶', question: 'Onthul volgorde ▶',
       reveal: state.q < total() ? 'Volgende rij ▶' : 'Eindstand ▶', end: 'Afgelopen' };
     $('#btn-next').textContent = state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
     $('#btn-next').disabled = state.phase === 'end';
@@ -434,20 +430,38 @@
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen().catch(() => {});
   }
+  // Korte melding onderin beeld
+  function melding(tekst, ms) {
+    document.querySelectorAll('.toast').forEach((t) => t.remove());
+    const t = document.createElement('div');
+    t.className = 'toast'; t.textContent = tekst;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), ms || 2600);
+  }
+  function kopieerLink() {
+    const ok = () => melding(`Link gekopieerd, plak hem in de groepsapp · code ${room}`);
+    const mis = () => melding(`Kopiëren lukt niet. De link is ${joinURL.replace(/^https?:\/\//, '')}`, 9000);
+    try { navigator.clipboard.writeText(joinURL).then(ok, mis); } catch (err) { mis(); }
+  }
+  // Sneltoetsen: de knoppenbalk is verborgen, alles gaat met het toetsenbord.
   document.addEventListener('keydown', (e) => {
-    if (e.target.matches('input, textarea') || document.querySelector('.modal')) return;
-    if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); next(); }
-    else if (e.key === 's' || e.key === 'S') toggleScores();
-    else if (e.key === 'f' || e.key === 'F') fullscreen();
-    else if (e.key === 'm' || e.key === 'M') toggleMuziek();
+    if ((e.target.matches && e.target.matches('input, textarea')) || document.querySelector('.modal')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ' || k === 'arrowright' || k === 'enter' || k === 'h') { e.preventDefault(); next(); }
+    else if (k === 'a') $('#btn-new').click();
+    else if (k === 's') toggleMuziek(e);
+    else if (k === 'd') fkiezer.click();
+    else if (k === 'f') fullscreen();
+    else if (k === 'g') toggleScores();
+    else if (k === 'k') kopieerLink();
+    else if (k === 'j') document.body.classList.toggle('balk');
   });
+  if (!sessionStorage.getItem('show-tip')) {
+    sessionStorage.setItem('show-tip', '1');
+    setTimeout(() => melding('H = verder · K = link kopiëren · J = alle knoppen en sneltoetsen', 7000), 800);
+  }
   stage.addEventListener('click', async (e) => {
-    const kop = e.target.closest('#kopieer');
-    if (kop) {
-      const klaar = (ok) => { kop.textContent = ok ? '✓ Gekopieerd, plak hem in de groepsapp' : 'Kopiëren lukt niet, klik op de link eronder'; setTimeout(() => { kop.textContent = '🔗 Kopieer de link voor de groepsapp'; }, 2500); };
-      try { navigator.clipboard.writeText(joinURL).then(() => klaar(true), () => klaar(false)); } catch (err) { klaar(false); }
-      return;
-    }
     const chip = e.target.closest('.chip');
     if (chip) {
       const pid = chip.dataset.pid, p = players[pid];
