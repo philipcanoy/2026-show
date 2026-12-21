@@ -25,7 +25,7 @@
   const joinURL = new URL('index.html?room=' + room, location.href).href;
   const save = () => DB.set(base + '/state', state);
 
-  let players = {}, answers = {}, seen = {}, screenKey = '';
+  let players = {}, answers = {}, seen = {}, screenKey = '', lastFx = '';
   const known = new Set();
 
   $('#mode').textContent = DB.mode === 'demo'
@@ -124,11 +124,12 @@
 
   function skeleton() {
     const cur = state.current && EV[state.current];
-    if (state.phase === 'end') return scoreHTML('🎉 Eindstand') + '<div class="confetti"></div>';
+    if (state.phase === 'end') return scoreHTML('🎆 Eindstand');
     if (state.showScores) return scoreHTML('🏆 Scorebord');
     if (state.phase === 'lobby') {
       return `<section class="lobby">
         <div class="lobby-left">
+          <p class="kicker">🎆 Oud &amp; Nieuw 🥂</p>
           <h1 class="logo">${esc(S.titel)}</h1>
           <p class="sub">Scan de code met je telefoon en doe mee</p>
           <div class="qr" id="qr"></div>
@@ -219,6 +220,12 @@
       screenKey = key;
       stage.innerHTML = skeleton();
       if (state.phase === 'lobby' && !state.showScores) drawQR();
+      if (key !== lastFx) {
+        lastFx = key;
+        Vuurwerk.niveau(state.phase === 'end' ? 3 : state.phase === 'lobby' || state.phase === 'intro' || state.showScores ? 1 : 0);
+        const res = state.results || {};
+        if (state.phase === 'reveal' && !state.showScores && Object.keys(res).some((p) => res[p].ok)) Vuurwerk.knal(4);
+      }
     }
     update();
   }
@@ -252,6 +259,16 @@
     localStorage.removeItem('show-host-room');
     location.reload();
   };
+  const muziek = new Audio();
+  muziek.preload = 'none'; muziek.src = 'muziek.mp3';
+  muziek.loop = true; muziek.volume = 0.5;
+  function toggleMuziek() {
+    if (muziek.paused) {
+      muziek.play().then(() => $('#btn-music').classList.add('on'))
+        .catch(() => alert('Geen muziek gevonden. Zet een bestand met de naam muziek.mp3 bij de andere bestanden van de show.'));
+    } else { muziek.pause(); $('#btn-music').classList.remove('on'); }
+  }
+  $('#btn-music').onclick = (e) => { e.currentTarget.blur(); toggleMuziek(); };
   function toggleScores() {
     if (state.phase === 'end' || state.phase === 'question') return;
     state.showScores = !state.showScores; save();
@@ -265,6 +282,7 @@
     if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); next(); }
     else if (e.key === 's' || e.key === 'S') toggleScores();
     else if (e.key === 'f' || e.key === 'F') fullscreen();
+    else if (e.key === 'm' || e.key === 'M') toggleMuziek();
   });
   stage.addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');

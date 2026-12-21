@@ -152,6 +152,11 @@
     app.innerHTML = `<header class="me">${avatarHTML(me, 'sm')}<span>${esc(me.naam)}</span><b>${myScore()}</b></header>
       <section class="view ${fresh ? 'in' : ''}">${body()}</section>`;
     clearInterval(tick);
+    if (fresh && !state.showScores) {
+      const r = state.results && state.results[pid];
+      if (state.phase === 'reveal' && r && r.ok) Vuurwerk.knal(3);
+      if (state.phase === 'end') Vuurwerk.knal(6);
+    }
     if (live) {
       markChoice();
       const t0 = Date.now(), dur = (state.dur || S.tijdPerVraag) * 1000;
