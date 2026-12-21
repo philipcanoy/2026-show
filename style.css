@@ -271,3 +271,21 @@ body.phone { font-size: 17px; }
 .v-tekst { display: grid; gap: .1rem; }
 .v-tekst em { font-style: normal; font-weight: 800; font-size: .72rem; opacity: .65; }
 .v-kaart b { font-size: .9rem; }
+
+/* kaart als uitsnede uit het nieuwsbericht */
+.rij-kaart.knip { background: #fff; padding: 0; overflow: hidden; align-self: center; display: block; border-radius: 1.1em; }
+.rij-kaart.knip img { display: block; width: 100%; height: auto; }
+.rij-kaart.knip .rij-emo { position: absolute; left: .3em; top: .3em; font-size: 2.2em; background: #fff; border-radius: 50%; width: 1.5em; height: 1.5em; display: grid; place-items: center; box-shadow: 0 .1em .3em rgba(0, 0, 0, .35); }
+.rij-kaarten.lijst .rij-foto { object-position: top; }
+/* titel in de lobby ademt */
+.lobby .logo { animation: logo-adem 3.4s ease-in-out infinite; transform-origin: center; }
+@keyframes logo-adem { 50% { transform: scale(1.06) rotate(-1deg); } }
+/* titelkaart klapt in en schuift weg */
+.tk.uit .tk-echo { animation: tk-terug .4s cubic-bezier(.6, 0, .8, .3) forwards; }
+@keyframes tk-terug { from { transform: translateY(calc(var(--i) * 1.1em)); opacity: var(--o); } to { transform: none; opacity: 0; } }
+.tk.uit .tk-main { animation: tk-punch .3s .35s both; }
+.tk.uit .tk-stack { animation: tk-weg .45s .55s cubic-bezier(.6, 0, .9, .4) forwards; }
+@keyframes tk-weg { to { transform: translateX(-130vw) rotate(-5deg) skewX(30deg); } }
+.tk.uit .tk-kicker { animation: tk-doof .3s forwards; }
+.tk.uit .tk-beams { transition: opacity .6s .3s; opacity: 0; }
+@keyframes tk-doof { to { opacity: 0; transform: translateY(-1em); } }

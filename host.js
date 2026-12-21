@@ -147,7 +147,14 @@
     if (state.showScores && state.phase !== 'end') { state.showScores = false; save(); return; }
     switch (state.phase) {
       case 'lobby': return startRound();
-      case 'titel': state.phase = 'intro'; return save();
+      case 'titel': {
+        // titelkaart klapt eerst in en schuift weg, daarna pas de uitleg
+        const tk = $('.tk');
+        if (!tk) { state.phase = 'intro'; return save(); }
+        if (tk.classList.contains('uit')) return;
+        tk.classList.add('uit');
+        return setTimeout(() => { if (state.phase === 'titel') { state.phase = 'intro'; save(); } }, 900);
+      }
       case 'intro': return ask(1);
       case 'question': return reveal();
       case 'reveal':
@@ -235,6 +242,10 @@
     const kaart = (id, i) => {
       const e = EV[id];
       const src = fotos[id];
+      // met foto: tijdens de vraag is de kaart de uitsnede zelf (foto, bron en kop)
+      if (src && !isReveal) {
+        return `<div class="rij-kaart knip" style="--n:${i}"><img src="${src}" alt="${esc(e.titel)}"><span class="rij-emo">${e.emoji}</span></div>`;
+      }
       const beeld = src
         ? `<span class="rij-beeld"><img class="rij-foto" src="${src}" alt=""><span class="rij-emo">${e.emoji}</span></span>`
         : `<span class="rij-emo">${e.emoji}</span>`;
