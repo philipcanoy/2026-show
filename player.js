@@ -201,6 +201,7 @@
         <p class="score-big">${myScore()} punten</p>
         <div class="mini">${rank.slice(0, 3).map((p, i) => `<div>${['🥇', '🥈', '🥉'][i]} ${esc(p.naam)} <b>${p.score}</b></div>`).join('')}</div>`;
     }
+    if (state.phase === 'aftel') return '<p class="s-vraag">Daar gaan we!</p><div class="p-aftel" id="p-aftel"></div><p class="sub">Kijk naar de tv</p>';
     if (state.phase === 'question') return questionHTML();
     if (state.phase === 'reveal') {
       const r = state.results && state.results[pid];
@@ -269,7 +270,7 @@
     const key = [state.spel, state.phase, state.q, !!state.showScores].join('|');
     const live = state.phase === 'question' && !state.showScores;
     const uitleg = (state.phase === 'intro' || state.phase === 'titel') && !state.showScores;
-    if ((live || uitleg) && key === viewKey) return;        // tijdens een vraag of de uitleg niet opnieuw opbouwen
+    if ((live || uitleg || state.phase === 'aftel') && key === viewKey) return;        // tijdens een vraag of de uitleg niet opnieuw opbouwen
     const fresh = key !== viewKey;
     viewKey = key;
     if (live) laadOrde();
@@ -277,6 +278,20 @@
       <section class="view ${fresh ? 'in' : ''}">${body()}</section>`;
     clearInterval(tick);
     if (uitleg) { demoN = 0; demo(); }
+    if (state.phase === 'aftel' && !state.showScores) {
+      // elke telefoon telt vanaf het moment dat hij het sein krijgt; zo loopt een scheve klok niet uit de pas
+      const t0 = Date.now(), n = state.aftel || 5;
+      let vorig = -1;
+      const stap = () => {
+        const i = Math.min(n, Math.floor((Date.now() - t0) / 1000)), el = document.querySelector('#p-aftel');
+        if (!el || i === vorig) return;
+        vorig = i;
+        el.innerHTML = `<b class="${i === n ? 'go' : ''}">${i === n ? 'GO!' : n - i}</b>`;
+        if (navigator.vibrate) { try { navigator.vibrate(i === n ? 60 : 12); } catch (e) { /* mag niet */ } }
+      };
+      stap();
+      tick = setInterval(stap, 40);
+    }
     if (fresh && !state.showScores) {
       const r = state.results && state.results[pid];
       if (state.phase === 'reveal' && r && r.ok) Vuurwerk.knal(3);

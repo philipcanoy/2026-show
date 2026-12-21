@@ -102,6 +102,14 @@
     });
   }
 
+  // Aftellen voor de eerste vraag van een ronde. De vraag en zijn klok beginnen pas na GO!
+  const AFTEL = S.aftellen == null ? 5 : S.aftellen;
+  function aftellen() {
+    if (!AFTEL || !Geluid.inst.aftellen) return ask(1);
+    state.phase = 'aftel'; state.aftel = AFTEL; state.aftelStart = Date.now(); state.showScores = false;
+    save();
+  }
+
   function ask(q) {
     seen = {};
     state.phase = 'question';
@@ -150,12 +158,13 @@
       case 'titel': {
         // titelkaart klapt eerst in en schuift weg, daarna pas de uitleg
         const tk = $('.tk');
-        if (!tk) return ask(1);
+        if (!tk) return aftellen();
         if (tk.classList.contains('uit')) return;
         tk.classList.add('uit');
-        return setTimeout(() => { if (state.phase === 'titel') ask(1); }, 900);
+        return setTimeout(() => { if (state.phase === 'titel') aftellen(); }, 900);
       }
       case 'intro': return ask(1);
+      case 'aftel': return;        // tijdens het aftellen valt er niets te klikken
       case 'question': return reveal();
       case 'reveal':
         if (state.q < total()) return ask(state.q + 1);
@@ -235,6 +244,7 @@
         </ol>
       </section>`;
     }
+    if (state.phase === 'aftel') return '<section class="aftel" id="aftel"></section>';
     const isReveal = state.phase === 'reveal';
     const kaart = (id, i) => {
       const e = EV[id];
@@ -294,7 +304,7 @@
         <div class="alist">${punten.map((p) => `<span class="win">${avatarHTML(p, 'sm')}<i>+${res[p.id].pts}</i></span>`).join('')}</div>
         ${n < list.length ? `<p class="hint">${list.length - n} zonder antwoord</p>` : ''}`;
     }
-    const labels = { lobby: 'Start de show ▶', titel: 'Eerste rij ▶', intro: 'Eerste rij ▶', question: 'Onthul volgorde ▶',
+    const labels = { lobby: 'Start de show ▶', titel: 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', question: 'Onthul volgorde ▶',
       reveal: state.q < total() ? 'Volgende rij ▶' : 'Eindstand ▶', end: 'Afgelopen' };
     $('#btn-next').textContent = state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
     $('#btn-next').disabled = state.phase === 'end';
@@ -309,14 +319,70 @@
       if (state.phase === 'lobby' && !state.showScores) drawQR();
       if (key !== lastFx) {
         lastFx = key;
-        Vuurwerk.niveau(state.phase === 'end' ? 3 : ['lobby', 'titel', 'intro'].includes(state.phase) || state.showScores ? 1 : 0);
+        geluidBij();
+        Vuurwerk.niveau(state.phase === 'end' ? 3 : ['lobby', 'titel', 'intro', 'aftel'].includes(state.phase) || state.showScores ? 1 : 0);
         if (state.phase === 'titel') Vuurwerk.knal(5);
         const res = state.results || {};
         if (state.phase === 'reveal' && !state.showScores && Object.keys(res).some((p) => res[p].ok)) Vuurwerk.knal(4);
       }
     }
     update();
+    Geluid.muziek(gewenst());
   }
+
+  // ---------- geluid ----------
+  // Welke achtergrondmuziek hoort bij de stand van het spel? En welk los geluid bij een wissel?
+  let muziekVanaf = 0, faseKey = '', stondOpScores = false;
+  function gewenst() {
+    if (Date.now() < muziekVanaf) return null;
+    if (state.showScores || state.phase === 'lobby' || state.phase === 'end') return 'eigen';
+    if (state.phase === 'question') return state.deadline - Date.now() <= 10000 ? 'spanning' : 'quiz';
+    return null;
+  }
+  function stilte(sec) {
+    muziekVanaf = Date.now() + sec * 1000;
+    setTimeout(() => Geluid.muziek(gewenst()), sec * 1000 + 30);
+  }
+  function geluidBij() {
+    const fk = [state.spel, state.phase, state.q].join('|');
+    const scores = !!state.showScores && state.phase !== 'end';
+    if (scores && !stondOpScores) { Geluid.cue('tussenstand'); stilte(3.4); }
+    stondOpScores = scores;
+    if (fk === faseKey) return;
+    const eerste = faseKey === '';           // pagina net geladen: geen geluid voor een stand die er al was
+    faseKey = fk;
+    if (eerste || scores) return;
+    if (state.phase === 'titel') Geluid.cue('ronde');
+    else if (state.phase === 'question') {
+      if (state.q === 1) stilte(1.1);                                   // GO! klinkt nog na
+      else if (state.q === total()) { Geluid.cue('finale'); stilte(4.2); }
+      else { Geluid.cue('sting'); stilte(1.3); }
+      if (state.q > 1 || !AFTEL || !Geluid.inst.aftellen) Geluid.cue('vraag', state.q === 1 ? 0 : state.q === total() ? 4 : 1.2);
+      if (state.q === 1 && (!AFTEL || !Geluid.inst.aftellen)) Geluid.cue('sting');
+    } else if (state.phase === 'reveal') {
+      const res = state.results || {};
+      const iemandGoed = Object.keys(res).some((p) => res[p].ok);
+      Geluid.cue(iemandGoed ? 'goed' : 'fout', 0.35);
+      if (Object.keys(res).some((p) => res[p].pts)) Geluid.cue('score', iemandGoed ? 1.7 : 2.6);
+    } else if (state.phase === 'end') { Geluid.cue('winnaar'); stilte(7.5); }
+  }
+
+  // ---------- aftellen ----------
+  // Loopt op de klok en niet op het tekenen van het scherm, dus het begint nooit opnieuw.
+  let aftelStap = -1;
+  setInterval(() => {
+    if (state.phase !== 'aftel') { aftelStap = -1; return; }
+    const n = state.aftel || 5, i = Math.floor((Date.now() - state.aftelStart) / 1000);
+    if (i > n) return ask(1);
+    if (i === aftelStap || i < 0) return;
+    aftelStap = i;
+    const el = $('#aftel');
+    if (!el) return;
+    const go = i === n;
+    el.innerHTML = `<i class="aftel-flits ${go ? 'go' : ''}"></i><i class="aftel-ring"></i>${go ? '<i class="aftel-ring twee"></i>' : ''}
+      <b class="aftel-n ${go ? 'go' : ''}">${go ? 'GO!' : n - i}</b>`;
+    if (go) { Geluid.cue('go'); Vuurwerk.knal(8); } else Geluid.cue('tel', 0, { i, n });
+  }, 30);
 
   // ---------- gegevens ----------
   DB.on(base + '/state', (s) => { if (s) { state = s; render(); } });
@@ -336,6 +402,7 @@
     const rem = Math.ceil((state.deadline - Date.now()) / 1000);
     const el = $('#timer');
     if (el) { el.textContent = Math.max(0, rem); el.classList.toggle('low', rem <= 5); }
+    Geluid.muziek(gewenst());
     if (rem <= 0) reveal();
   }, 200);
 
@@ -380,7 +447,7 @@
   // Muziek: de presentator kiest een bestand van zijn eigen computer. Het
   // wordt alleen in deze browser bewaard en nergens naartoe geüpload.
   const muziek = new Audio();
-  muziek.loop = true; muziek.volume = 0.5;
+  Geluid.eigen(muziek);
   let heeftMuziek = false;
   const kiezer = $('#muziek-file'), mknop = $('#btn-music');
   const opslag = () => new Promise((ok, fail) => {
@@ -391,9 +458,10 @@
   function zetMuziek(file) {
     muziek.src = URL.createObjectURL(file);
     heeftMuziek = true;
-    mknop.title = `Muziek: ${file.name}. M = aan of uit, Shift+klik = ander nummer`;
+    mknop.title = `Eigen muziek: ${file.name}. S = aan of uit, Shift+S = ander nummer`;
   }
-  const speel = () => muziek.play().then(() => mknop.classList.add('on')).catch(() => {});
+  const speel = () => Geluid.eigenAan(true);
+  Geluid.bij(() => mknop.classList.toggle('on', Geluid.speeltEigen()));
   opslag().then((d) => {
     const q = d.transaction('f').objectStore('f').get('muziek');
     q.onsuccess = () => { if (q.result) zetMuziek(q.result); };
@@ -406,7 +474,8 @@
   };
   function toggleMuziek(e) {
     if (!heeftMuziek || (e && e.shiftKey)) return kiezer.click();
-    if (muziek.paused) speel(); else { muziek.pause(); mknop.classList.remove('on'); }
+    Geluid.eigenAan(!Geluid.speeltEigen());
+    melding(Geluid.speeltEigen() ? 'Eigen muziek aan: speelt in de lobby, bij het scorebord en na de eindstand' : 'Eigen muziek uit');
   }
   mknop.onclick = (e) => { e.currentTarget.blur(); toggleMuziek(e); };
   // Foto's bij de nieuwsfeiten: net als de muziek alleen in deze browser
@@ -438,13 +507,60 @@
   };
   fknop.onclick = (e) => { e.currentTarget.blur(); fkiezer.click(); };
   function toggleScores() {
-    if (state.phase === 'end' || state.phase === 'question') return;
+    if (['end', 'question', 'aftel'].includes(state.phase)) return;
     state.showScores = !state.showScores; save();
   }
   function fullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen().catch(() => {});
   }
+  // Dempen en het geluidspaneel
+  const dknop = $('#btn-dempen');
+  const toonDempen = () => { dknop.textContent = Geluid.inst.dempen ? '🔇 Gedempt' : '🔊 Dempen'; dknop.classList.toggle('on', Geluid.inst.dempen); };
+  Geluid.bij(toonDempen); toonDempen();
+  function dempen() {
+    Geluid.zet({ dempen: !Geluid.inst.dempen });
+    melding(Geluid.inst.dempen ? '🔇 Geluid uit' : '🔊 Geluid aan');
+  }
+  dknop.onclick = (e) => { e.currentTarget.blur(); dempen(); };
+  const CUE_NAMEN = { ronde: 'Nieuwe ronde', sting: 'Ronde-start', vraag: 'Vraag verschijnt', goed: 'Goed', fout: 'Fout', score: 'Score',
+    tussenstand: 'Tussenstand', finale: 'Finale', winnaar: 'Winnaar', tel: 'Aftellen', go: 'GO!' };
+  function geluidspaneel() {
+    if ($('.modal')) return;
+    const g = Geluid.inst, d = document.createElement('div');
+    d.className = 'modal';
+    d.innerHTML = `<div class="modal-box geluid">
+      <h2>Geluid</h2>
+      <label class="g-rij"><input type="checkbox" data-k="muziek" ${g.muziek ? 'checked' : ''}><span>Muziek</span>
+        <input type="range" min="0" max="100" data-v="volMuziek" value="${Math.round(g.volMuziek * 100)}"></label>
+      <label class="g-rij"><input type="checkbox" data-k="fx" ${g.fx ? 'checked' : ''}><span>Geluidseffecten</span>
+        <input type="range" min="0" max="100" data-v="volFx" value="${Math.round(g.volFx * 100)}"></label>
+      <label class="g-rij"><input type="checkbox" data-k="aftellen" ${g.aftellen ? 'checked' : ''}><span>Aftellen voor een ronde (${AFTEL} seconden)</span></label>
+      <label class="g-rij"><input type="checkbox" data-k="dempen" ${g.dempen ? 'checked' : ''}><span>Alles dempen</span></label>
+      <p class="g-kop">Geluidstest</p>
+      <div class="g-test">${Geluid.cues.map((c) => `<button class="ghost" data-cue="${c}">${CUE_NAMEN[c] || c}</button>`).join('')}
+        <button class="ghost" data-track="quiz">Quizmuziek</button><button class="ghost" data-track="spanning">Laatste 10 seconden</button></div>
+      <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
+    document.body.appendChild(d);
+    let proef = null;
+    const sluit = () => { if (proef) Geluid.muziek(gewenst()); d.remove(); document.removeEventListener('keydown', toets, true); };
+    const toets = (e) => { if (e.key === 'Escape' || e.key.toLowerCase() === 'l') { e.stopPropagation(); e.preventDefault(); sluit(); } };
+    document.addEventListener('keydown', toets, true);
+    d.addEventListener('input', (e) => {
+      const el = e.target;
+      if (el.dataset.k) Geluid.zet({ [el.dataset.k]: el.checked });
+      if (el.dataset.v) Geluid.zet({ [el.dataset.v]: el.value / 100 });
+    });
+    d.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (e.target === d || (b && 'sluit' in b.dataset)) return sluit();
+      if (!b) return;
+      b.blur();
+      if (b.dataset.cue) Geluid.cue(b.dataset.cue, 0, { i: 4, n: 5 });
+      if (b.dataset.track) { proef = proef === b.dataset.track ? null : b.dataset.track; Geluid.muziek(proef || gewenst()); }
+    });
+  }
+  $('#btn-geluid').onclick = (e) => { e.currentTarget.blur(); geluidspaneel(); };
   // Korte melding onderin beeld
   function melding(tekst, ms) {
     document.querySelectorAll('.toast').forEach((t) => t.remove());
@@ -470,11 +586,13 @@
     else if (k === 'f') fullscreen();
     else if (k === 'g') toggleScores();
     else if (k === 'k') kopieerLink();
+    else if (k === 'l') geluidspaneel();
+    else if (k === 'm') dempen();
     else if (k === 'j') document.body.classList.toggle('balk');
   });
   if (!sessionStorage.getItem('show-tip')) {
     sessionStorage.setItem('show-tip', '1');
-    setTimeout(() => melding('H = verder · K = link kopiëren · J = alle knoppen en sneltoetsen', 7000), 800);
+    setTimeout(() => melding('H = verder · K = link kopiëren · L = geluid · M = dempen · J = alle sneltoetsen', 7000), 800);
   }
   stage.addEventListener('click', async (e) => {
     const chip = e.target.closest('.chip');
