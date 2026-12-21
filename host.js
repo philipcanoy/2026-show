@@ -35,8 +35,19 @@
   // ---------- spelverloop ----------
   const total = () => (state.order ? state.order.length - 1 : window.TIJDLIJN.length - 1);
 
+  // Willekeurige volgorde waarin twee opeenvolgende gebeurtenissen nooit
+  // in dezelfde maand vallen, zodat "ervoor of erna" altijd duidelijk is.
+  function volgorde() {
+    let ids = window.TIJDLIJN.map((e) => e.id);
+    for (let poging = 0; poging < 200; poging++) {
+      ids = ids.sort(() => Math.random() - 0.5);
+      if (ids.every((id, i) => i === 0 || EV[id].maand !== EV[ids[i - 1]].maand)) break;
+    }
+    return ids;
+  }
+
   function startRound() {
-    const order = window.TIJDLIJN.map((e) => e.id).sort(() => Math.random() - 0.5);
+    const order = volgorde();
     DB.set(base + '/answers', null);
     state = { phase: 'intro', spel: Date.now(), order, q: 0, timeline: [order[0]], scores: state.scores || {} };
     save();
@@ -72,6 +83,7 @@
     state.phase = 'question';
     state.q = q;
     state.current = state.order[q];
+    state.ref = state.order[q - 1];
     state.dur = S.tijdPerVraag;
     state.deadline = Date.now() + S.tijdPerVraag * 1000;
     state.results = null;
@@ -81,28 +93,25 @@
 
   function reveal() {
     if (state.phase !== 'question') return;
-    const cur = EV[state.current];
-    const tl = state.timeline || [];
-    const correct = tl.filter((id) => EV[id].maand < cur.maand).length;
+    const juist = eerder(EV[state.current], EV[state.ref]) ? 'voor' : 'na';
     const given = answers['q' + state.q] || {};
     const scores = state.scores || {};
     const results = {};
     Object.keys(players).forEach((pid) => {
       const a = given[pid];
       if (!a) return;
-      const ok = a.slot === correct;
+      const ok = a.keuze === juist;
       let pts = 0;
       if (ok) {
         const t = seen[pid] ? seen[pid].t : state.deadline;
         const frac = Math.max(0, Math.min(1, (state.deadline - t) / (state.dur * 1000)));
         pts = S.punten + Math.round(S.snelheidsbonus * frac);
       }
-      results[pid] = { ok, pts, slot: a.slot };
+      results[pid] = { ok, pts, keuze: a.keuze };
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
-    tl.splice(correct, 0, state.current);
-    state.timeline = tl;
-    state.correctSlot = correct;
+    state.timeline = [...(state.timeline || []), state.current].sort((a, b) => (eerder(EV[a], EV[b]) ? -1 : 1));
+    state.juist = juist;
     state.results = results;
     state.scores = scores;
     state.phase = 'reveal';
@@ -173,8 +182,8 @@
         <p class="kicker">Ronde 1</p>
         <h1 class="logo">De Tijdlijn van 2026</h1>
         <ol class="rules">
-          <li>Je krijgt telkens één nieuwsfeit uit 2026 te zien.</li>
-          <li>Tik op je telefoon op de plek in de tijdlijn waar het thuishoort.</li>
+          <li>Je krijgt telkens een nieuwsfeit uit 2026 te zien.</li>
+          <li>Gebeurde het vóór of ná het vorige nieuwsfeit? Swipe op je telefoon naar links voor ervoor, naar rechts voor erna.</li>
           <li>Goed is ${S.punten} punten, en wie snel is krijgt tot ${S.snelheidsbonus} extra.</li>
         </ol>
         <p class="sub">We beginnen met deze gebeurtenis:</p>
@@ -182,21 +191,31 @@
       </section>`;
     }
     const isReveal = state.phase === 'reveal';
-    const tlBefore = isReveal ? state.timeline : state.timeline;
+    const ref = EV[state.ref];
+    const beeld = cur.foto ? `<img class="q-foto" src="${esc(cur.foto)}" alt="">` : `<span class="q-emo">${cur.emoji}</span>`;
     return `<section class="play">
       <div class="play-left">
         <p class="kicker">Vraag ${state.q} van ${total()}</p>
         <div class="q-card ${isReveal ? 'done' : ''}">
-          <span class="q-emo">${cur.emoji}</span>
+          ${beeld}
           <h1>${esc(cur.titel)}</h1>
-          ${isReveal ? `<p class="q-month">${MAANDEN[cur.maand]} 2026</p>` : '<p class="q-ask">Waar hoort dit in de tijdlijn?</p>'}
+          ${isReveal ? `<p class="q-month">${MAANDEN[cur.maand]} 2026</p>` : ''}
+        </div>
+        <div class="versus ${isReveal ? 'is-' + state.juist : ''}">
+          <span class="side voor">← Ervoor</span>
+          <div class="ref">
+            <small>${isReveal ? (state.juist === 'voor' ? 'Dat was vóór' : 'Dat was ná') : 'Gebeurde dat vóór of ná'}</small>
+            <b>${ref.emoji} ${esc(ref.titel)}</b>
+            <i>${MAANDEN[ref.maand]}</i>
+          </div>
+          <span class="side na">Erna →</span>
         </div>
         ${isReveal ? '<div id="result" class="result"></div>'
     : '<div class="status"><div id="timer" class="timer"></div><div class="answered"><b id="acount"></b><div id="alist" class="alist"></div></div></div>'}
       </div>
       <div class="play-right">
         <h2>Tijdlijn</h2>
-        <div class="tl">${tlHTML(tlBefore, isReveal ? state.current : null)}</div>
+        <div class="tl ${state.timeline.length > 11 ? 'vol' : ''}">${tlHTML(state.timeline, isReveal ? state.current : null)}</div>
       </div>
     </section>`;
   }
@@ -263,7 +282,7 @@
     answers = v || {};
     const given = answers['q' + state.q] || {};
     Object.keys(given).forEach((pid) => {
-      if (!seen[pid] || seen[pid].slot !== given[pid].slot) seen[pid] = { slot: given[pid].slot, t: Date.now() };
+      if (!seen[pid] || seen[pid].keuze !== given[pid].keuze) seen[pid] = { keuze: given[pid].keuze, t: Date.now() };
     });
     render();
   });

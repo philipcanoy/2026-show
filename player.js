@@ -37,7 +37,7 @@
   const pidKey = 'show-pid-' + room;
   let pid = localStorage.getItem(pidKey);
   let me = pid ? await DB.get(`${base}/players/${pid}`) : null;
-  let players = {}, joined = false, listening = false, viewKey = '', tick = null;
+  let players = {}, joined = false, listening = false, viewKey = '', tick = null, dicht = false, sleep = null;
 
   // ---------- meedoen ----------
   function joinForm() {
@@ -94,29 +94,39 @@
   const myScore = () => (state.scores && state.scores[pid]) || 0;
 
   function questionHTML() {
-    const cur = EV[state.current];
-    const tl = state.timeline || [];
-    let h = `<div class="pq"><span>${cur.emoji}</span><b>${esc(cur.titel)}</b></div>
+    const cur = EV[state.current], ref = EV[state.ref];
+    const beeld = cur.foto ? `<img class="s-foto" src="${esc(cur.foto)}" alt="">` : `<span class="s-emo">${cur.emoji}</span>`;
+    return `<p class="s-vraag">Gebeurde dit vóór of ná…</p>
+      <div class="s-ref"><span>${ref.emoji}</span><b>${esc(ref.titel)}</b><i>${MAANDEN[ref.maand]}</i></div>
+      <div class="s-area"><div class="s-card" id="kaart">
+        <span class="s-stamp voor">Ervoor</span><span class="s-stamp na">Erna</span>
+        ${beeld}<b>${esc(cur.titel)}</b></div></div>
       <div class="pbar"><i id="pbar"></i></div>
-      <p class="hint">Tik op de plek waar dit in de tijdlijn hoort</p><div class="ptl">`;
-    for (let i = 0; i <= tl.length; i++) {
-      const label = tl.length && i === 0 ? 'Hiervoor' : i === tl.length ? 'Hierna' : 'Hiertussen';
-      h += `<button class="gap" data-slot="${i}">${label}</button>`;
-      if (i < tl.length) {
-        const e = EV[tl[i]];
-        h += `<div class="pcard"><span class="m">${MAANDEN[e.maand].slice(0, 3)}</span><span>${e.emoji} ${esc(e.titel)}</span></div>`;
-      }
-    }
-    return h + '</div>';
+      <div class="s-knoppen">
+        <button class="s-knop" data-k="voor">← Ervoor</button>
+        <button class="s-knop" data-k="na">Erna →</button>
+      </div>
+      <p class="hint">Swipe de kaart naar links of rechts, of tik op een knop</p>`;
   }
 
+  // Laat zien wat er nu gekozen is: de kaart hangt naar die kant.
   function markChoice() {
     const v = localStorage.getItem(ansKey());
-    app.querySelectorAll('.gap').forEach((b) => {
-      const on = v !== null && b.dataset.slot === v;
-      b.classList.toggle('on', on);
-      if (on) b.textContent = '📍 Hier';
-    });
+    const k = app.querySelector('#kaart');
+    if (!k) return;
+    k.classList.remove('drag', 'pre-voor', 'pre-na');
+    k.classList.toggle('is-voor', v === 'voor');
+    k.classList.toggle('is-na', v === 'na');
+    k.style.transform = '';
+    app.querySelectorAll('.s-knop').forEach((b) => b.classList.toggle('on', b.dataset.k === v));
+  }
+
+  function kies(k) {
+    if (state.phase !== 'question' || dicht) return markChoice();
+    localStorage.setItem(ansKey(), k);
+    markChoice();
+    if (navigator.vibrate) navigator.vibrate(20);
+    DB.set(`${base}/answers/q${state.q}/${pid}`, { keuze: k });
   }
 
   function body() {
@@ -158,29 +168,46 @@
       if (state.phase === 'end') Vuurwerk.knal(6);
     }
     if (live) {
+      dicht = false;
       markChoice();
       const t0 = Date.now(), dur = (state.dur || S.tijdPerVraag) * 1000;
       tick = setInterval(() => {
         const left = Math.max(0, 1 - (Date.now() - t0) / dur);
         const bar = document.querySelector('#pbar');
         if (bar) bar.style.width = left * 100 + '%';
-        if (!left) { clearInterval(tick); app.querySelectorAll('.gap').forEach((b) => (b.disabled = true)); }
+        if (!left) { clearInterval(tick); dicht = true; app.querySelectorAll('.s-knop').forEach((b) => (b.disabled = true)); }
       }, 100);
     }
   }
 
   app.addEventListener('click', (e) => {
-    const gap = e.target.closest('.gap');
-    if (!gap || gap.disabled || state.phase !== 'question') return;
-    const slot = Number(gap.dataset.slot);
-    localStorage.setItem(ansKey(), String(slot));
-    app.querySelectorAll('.gap').forEach((b, i, all) => {
-      b.textContent = all.length > 1 && i === 0 ? 'Hiervoor' : i === all.length - 1 ? 'Hierna' : 'Hiertussen';
-    });
-    markChoice();
-    if (navigator.vibrate) navigator.vibrate(20);
-    DB.set(`${base}/answers/q${state.q}/${pid}`, { slot });
+    const knop = e.target.closest('.s-knop');
+    if (knop && !knop.disabled) kies(knop.dataset.k);
   });
+
+  // Swipen: de kaart volgt je vinger; ver genoeg naar links of rechts is een keuze.
+  app.addEventListener('pointerdown', (e) => {
+    const k = e.target.closest('#kaart');
+    if (!k || dicht || state.phase !== 'question') return;
+    sleep = { x: e.clientX, dx: 0, k };
+    k.classList.add('drag');
+    try { k.setPointerCapture(e.pointerId); } catch (err) { /* niet erg */ }
+  });
+  app.addEventListener('pointermove', (e) => {
+    if (!sleep) return;
+    sleep.dx = e.clientX - sleep.x;
+    sleep.k.style.transform = `translateX(${sleep.dx}px) rotate(${sleep.dx / 18}deg)`;
+    sleep.k.classList.toggle('pre-voor', sleep.dx < -40);
+    sleep.k.classList.toggle('pre-na', sleep.dx > 40);
+  });
+  const los = () => {
+    if (!sleep) return;
+    const dx = sleep.dx;
+    sleep = null;
+    if (Math.abs(dx) > 70) kies(dx < 0 ? 'voor' : 'na'); else markChoice();
+  };
+  app.addEventListener('pointerup', los);
+  app.addEventListener('pointercancel', los);
 
   function start() {
     joined = true;
