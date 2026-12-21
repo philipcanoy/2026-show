@@ -101,7 +101,7 @@
   const kaartHTML = (id) => {
     const e = EV[id];
     return `<li class="v-kaart" data-id="${esc(id)}">
-      <span class="v-emo">${e.emoji}</span><b>${esc(e.titel)}</b>
+      <span class="v-emo">${e.emoji}</span><span class="v-tekst">${e.bron ? `<em>${esc(e.bron)}</em>` : ''}<b>${esc(e.titel)}</b></span>
       <span class="v-pijlen"><button class="v-op" aria-label="omhoog">▲</button><button class="v-neer" aria-label="omlaag">▼</button></span></li>`;
   };
   function questionHTML() {

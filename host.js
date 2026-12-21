@@ -41,6 +41,7 @@
     : 'Live · code ' + room;
 
   // ---------- spelverloop ----------
+  const fotos = {};
   const RIJEN = S.rijen || 3;       // aantal keer dat je een rij moet maken
   const PER_RIJ = 4;                 // nieuwsfeiten per rij
   const total = () => (state.sets ? state.sets.length : RIJEN);
@@ -233,10 +234,13 @@
     const isReveal = state.phase === 'reveal';
     const kaart = (id, i) => {
       const e = EV[id];
-      const beeld = e.foto ? `<img class="rij-foto" src="${esc(e.foto)}" alt="">` : `<span class="rij-emo">${e.emoji}</span>`;
-      return `<div class="rij-kaart ${isReveal ? 'open' : ''}" style="--n:${i}">
+      const src = fotos[id];
+      const beeld = src
+        ? `<span class="rij-beeld"><img class="rij-foto" src="${src}" alt=""><span class="rij-emo">${e.emoji}</span></span>`
+        : `<span class="rij-emo">${e.emoji}</span>`;
+      return `<div class="rij-kaart ${isReveal ? 'open' : ''} ${src ? 'met-foto' : ''}" style="--n:${i}">
         ${isReveal ? `<span class="rij-nr">${i + 1}</span>` : ''}
-        ${beeld}<b>${esc(e.titel)}</b>
+        ${beeld}<span class="rij-tekst">${e.bron ? `<em>${esc(e.bron)}</em>` : ''}<b>${esc(e.titel)}</b></span>
         ${isReveal ? `<i>${MAANDEN[e.maand]}</i>` : ''}</div>`;
     };
     return `<section class="rij">
@@ -383,6 +387,34 @@
     if (muziek.paused) speel(); else { muziek.pause(); mknop.classList.remove('on'); }
   }
   mknop.onclick = (e) => { e.currentTarget.blur(); toggleMuziek(e); };
+  // Foto's bij de nieuwsfeiten: net als de muziek alleen in deze browser
+  // bewaard en nergens naartoe geüpload. Bestandsnaam = id van het feit.
+  const fkiezer = $('#fotos-file'), fknop = $('#btn-fotos');
+  const fopslag = () => new Promise((ok, fail) => {
+    const r = indexedDB.open('show-fotos', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('f');
+    r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
+  });
+  function toonFotos() {
+    const n = window.TIJDLIJN.filter((e) => fotos[e.id]).length;
+    fknop.classList.toggle('on', n > 0);
+    fknop.title = n ? `${n} van ${window.TIJDLIJN.length} foto's geladen. Klik om andere te kiezen` : "Kies de foto's bij de nieuwsfeiten van je computer";
+    screenKey = ''; render();
+  }
+  const zetFoto = (id, blob) => { if (fotos[id]) URL.revokeObjectURL(fotos[id]); fotos[id] = URL.createObjectURL(blob); };
+  fopslag().then((d) => {
+    const st = d.transaction('f').objectStore('f');
+    const k = st.getAllKeys(), v = st.getAll();
+    v.onsuccess = () => { k.result.forEach((id, i) => zetFoto(id, v.result[i])); toonFotos(); };
+  }).catch(() => {});
+  fkiezer.onchange = () => {
+    const files = [...fkiezer.files].map((f) => [f.name.replace(/\.[^.]+$/, '').toLowerCase(), f]).filter(([id]) => EV[id]);
+    if (!files.length) return;
+    files.forEach(([id, f]) => zetFoto(id, f));
+    toonFotos();
+    fopslag().then((d) => { const st = d.transaction('f', 'readwrite').objectStore('f'); files.forEach(([id, f]) => st.put(f, id)); }).catch(() => {});
+  };
+  fknop.onclick = (e) => { e.currentTarget.blur(); fkiezer.click(); };
   function toggleScores() {
     if (state.phase === 'end' || state.phase === 'question') return;
     state.showScores = !state.showScores; save();

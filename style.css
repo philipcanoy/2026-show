@@ -243,13 +243,31 @@ body.phone { font-size: 17px; }
 .rij-kaart:nth-child(even) { transform: rotate(1.5deg); }
 .rij-kaart b { font-family: var(--font-accent); font-weight: 400; font-size: 1.75em; line-height: 1.15; text-wrap: balance; }
 .rij-emo { font-size: 4.5em; line-height: 1; }
-.rij-foto { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .9em; }
 .rij-kaarten.lijst { grid-template-columns: 1fr; gap: 1.2vh; max-width: 62vw; width: 100%; margin: 0 auto; }
 .rij-kaarten.lijst .rij-kaart { grid-template-columns: auto auto 1fr auto; justify-items: start; align-items: center; text-align: left; gap: 1em; padding: .4em 1.2em; transform: none; background: var(--panel); color: #fff; border: .12em solid var(--line); box-shadow: none; animation: slide .5s cubic-bezier(.2, 1.2, .4, 1) both; animation-delay: calc(var(--n) * .35s); }
 .rij-kaarten.lijst .rij-emo { font-size: 2.4em; }
-.rij-kaarten.lijst .rij-foto { width: 5em; }
-.rij-kaarten.lijst b { font-size: 1.5em; }
+.rij-kaarten.lijst .rij-kaarten.lijst b { font-size: 1.5em; }
 .rij-nr { font-family: var(--font-display); font-size: 2em; color: var(--gold); width: 1.2em; }
 .rij-kaart i { font-style: normal; font-family: var(--font-display); font-size: 1.5em; color: var(--teal); text-transform: capitalize; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+/* nieuwskaart: foto, bron en kop */
+.rij-tekst { display: grid; gap: .35em; }
+.rij-tekst em { font-style: normal; font-weight: 800; font-size: .95em; letter-spacing: .02em; color: #6b5a2a; }
+.rij-kaart.met-foto { background: #fffaf0; padding: 0 0 1.1em; align-content: start; justify-items: stretch; text-align: left; gap: .9em; overflow: hidden; }
+.rij-beeld { position: relative; display: block; }
+.rij-foto { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.rij-kaart.met-foto .rij-emo { position: absolute; left: .35em; bottom: -.45em; font-size: 2.6em; background: #fffaf0; border-radius: 50%; width: 1.5em; height: 1.5em; display: grid; place-items: center; box-shadow: 0 .1em .3em rgba(0, 0, 0, .3); }
+.rij-kaart.met-foto .rij-tekst { padding: .5em 1.1em 0; }
+.rij-kaart.met-foto b { font-family: var(--font-ui); font-weight: 800; font-size: 1.5em; line-height: 1.2; text-wrap: pretty; }
+.rij-kaarten.lijst .rij-tekst em { color: var(--dim); font-size: .85em; }
+.rij-kaarten.lijst .rij-kaart.met-foto { background: var(--panel); padding: .4em 1.2em; overflow: visible; align-content: center; }
+.rij-kaarten.lijst .rij-beeld { width: 7.5em; }
+.rij-kaarten.lijst .rij-foto { border-radius: .6em; }
+.rij-kaarten.lijst .rij-kaart.met-foto .rij-emo { font-size: 1.5em; left: auto; right: -.5em; bottom: -.3em; background: var(--panel2); }
+.rij-kaarten.lijst .rij-kaart.met-foto .rij-tekst { padding: 0; }
+.rij-kaarten.lijst .rij-kaart.met-foto b { font-size: 1.25em; }
+.v-tekst { display: grid; gap: .1rem; }
+.v-tekst em { font-style: normal; font-weight: 800; font-size: .72rem; opacity: .65; }
+.v-kaart b { font-size: .9rem; }
