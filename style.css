@@ -276,8 +276,7 @@ body.phone { font-size: 17px; }
 .rij-kaart.knip .rij-emo { position: absolute; left: .3em; top: .3em; font-size: 2.2em; background: #fff; border-radius: 50%; width: 1.5em; height: 1.5em; display: grid; place-items: center; box-shadow: 0 .1em .3em rgba(0, 0, 0, .35); }
 .rij-kaarten.lijst .rij-foto { object-position: top; }
 /* titel in de lobby ademt */
-.lobby .logo { animation: logo-adem 3.4s ease-in-out infinite; transform-origin: center; }
-@keyframes logo-adem { 50% { transform: scale(1.06) rotate(-1deg); } }
+
 /* titelkaart klapt in en schuift weg */
 .tk.uit .tk-echo { animation: tk-terug .4s cubic-bezier(.6, 0, .8, .3) forwards; }
 @keyframes tk-terug { from { transform: translateY(calc(var(--i) * 1.1em)); opacity: var(--o); } to { transform: none; opacity: 0; } }
@@ -345,3 +344,7 @@ body.tv #stage { padding-bottom: 3vh; }
 .demo-dots i.aan { background: var(--gold); }
 .demo-knop { opacity: .85; }
 .v-kaart b { font-size: 1.05rem; }
+
+/* titel op de voorpagina ademt: de animatie zit op een omhulsel, zodat ook Safari hem blijft tekenen */
+.logo-adem { animation: logo-adem 2.8s ease-in-out infinite; transform-origin: center; will-change: transform; }
+@keyframes logo-adem { 0%, 100% { transform: scale(.96) rotate(.6deg); } 50% { transform: scale(1.1) rotate(-1.5deg); } }

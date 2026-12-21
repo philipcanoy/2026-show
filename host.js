@@ -213,7 +213,7 @@
     if (state.phase === 'lobby') {
       return `<section class="lobby">
         <div class="lobby-left">
-          <h1 class="logo">${esc(S.titel)}</h1>
+          <div class="logo-adem"><h1 class="logo">${esc(S.titel)}</h1></div>
           ${S.gif ? `<img class="lobby-gif" src="${esc(S.gif)}" alt="">` : ''}
         </div>
         <div class="lobby-right">
