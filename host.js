@@ -161,6 +161,7 @@
         if (!tk) return aftellen();
         if (tk.classList.contains('uit')) return;
         tk.classList.add('uit');
+        stilte(1); Geluid.muziek(null);      // eigen muziek dooft uit, zodat het aftelgeluid alleen klinkt
         return setTimeout(() => { if (state.phase === 'titel') aftellen(); }, 900);
       }
       case 'intro': return ask(1);
@@ -335,7 +336,7 @@
   let muziekVanaf = 0, faseKey = '', stondOpScores = false;
   function gewenst() {
     if (Date.now() < muziekVanaf) return null;
-    if (state.showScores || state.phase === 'lobby' || state.phase === 'end') return 'eigen';
+    if (state.showScores || ['lobby', 'titel', 'end'].includes(state.phase)) return 'eigen';
     if (state.phase === 'question') return state.deadline - Date.now() <= 10000 ? 'spanning' : 'quiz';
     return null;
   }
@@ -346,19 +347,14 @@
   function geluidBij() {
     const fk = [state.spel, state.phase, state.q].join('|');
     const scores = !!state.showScores && state.phase !== 'end';
-    if (scores && !stondOpScores) { Geluid.cue('tussenstand'); stilte(3.4); }
     stondOpScores = scores;
     if (fk === faseKey) return;
     const eerste = faseKey === '';           // pagina net geladen: geen geluid voor een stand die er al was
     faseKey = fk;
     if (eerste || scores) return;
-    if (state.phase === 'titel') Geluid.cue('ronde');
-    else if (state.phase === 'question') {
-      if (state.q === 1) stilte(1.1);                                   // GO! klinkt nog na
-      else if (state.q === total()) { Geluid.cue('finale'); stilte(4.2); }
-      else { Geluid.cue('sting'); stilte(1.3); }
-      if (state.q > 1 || !AFTEL || !Geluid.inst.aftellen) Geluid.cue('vraag', state.q === 1 ? 0 : state.q === total() ? 4 : 1.2);
-      if (state.q === 1 && (!AFTEL || !Geluid.inst.aftellen)) Geluid.cue('sting');
+    if (state.phase === 'question') {
+      // na het aftellen klinkt het aftelgeluid nog even uit; anders begint de quizmuziek meteen
+      if (state.q === 1 && AFTEL && Geluid.inst.aftellen) stilte(1.5);
     } else if (state.phase === 'reveal') {
       const res = state.results || {};
       const iemandGoed = Object.keys(res).some((p) => res[p].ok);
