@@ -18,12 +18,19 @@
   if (!state) {
     room = newCode();
     localStorage.setItem('show-host-room', room);
-    state = { phase: 'lobby' };
+    state = { phase: 'lobby', v: window.V };
     await DB.set(`rooms/${room}/state`, state);
   }
+  // Een kamer die nog halverwege een ronde van een oudere versie zit, gaat terug naar de lobby.
+  const kent = (id) => !id || !!EV[id];
+  if (!(state.order || []).every(kent) || !kent(state.current) || !kent(state.ref)
+      || (['question', 'reveal'].includes(state.phase) && !state.ref)) {
+    state = { phase: 'lobby', scores: state.scores || {} };
+  }
   const base = 'rooms/' + room;
-  const joinURL = new URL('index.html?room=' + room, location.href).href;
-  const save = () => DB.set(base + '/state', state);
+  const joinURL = new URL('index.html?room=' + room + '&v=' + window.V, location.href).href;
+  const save = () => { state.v = window.V; return DB.set(base + '/state', state); };
+  if (state.v !== window.V) await save();
 
   let players = {}, answers = {}, seen = {}, screenKey = '', lastFx = '';
   const known = new Set();

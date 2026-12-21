@@ -152,8 +152,33 @@
     return `<div class="big wave">👋</div><h2>Je bent binnen, ${esc(me.naam)}!</h2><p class="sub">Kijk naar de tv. De show begint zo.</p>`;
   }
 
+  // Draait deze telefoon een andere versie dan de tv, of kent hij een nieuwsfeit niet?
+  // Dan één keer vers laden; lukt dat niet, dan zeggen wat er aan de hand is.
+  function verouderd() {
+    if (state.v && window.V && state.v !== window.V) return true;
+    return ['question', 'reveal'].includes(state.phase) && (!EV[state.current] || (state.phase === 'question' && !EV[state.ref]));
+  }
+  function herlaad() {
+    const k = 'show-herlaad-' + room + '-' + (state.v || 'x');
+    if (!sessionStorage.getItem(k)) {
+      sessionStorage.setItem(k, '1');
+      location.replace(`index.html?room=${room}&v=${encodeURIComponent(state.v || 'x')}&t=${Date.now()}`);
+      return;
+    }
+    viewKey = '';
+    app.innerHTML = `<section class="view"><div class="big">🔄</div><h2>Even verversen</h2>
+      <p class="sub">Je telefoon en de tv lopen niet gelijk. Ververs deze pagina; helpt dat niet, ververs dan ook de tv.</p>
+      <button class="primary" id="ververs">Ververs</button></section>`;
+    app.querySelector('#ververs').onclick = () => location.replace(`index.html?room=${room}&t=${Date.now()}`);
+  }
+
   function render() {
     if (!joined) return;
+    if (verouderd()) return herlaad();
+    try { teken(); } catch (e) { console.error(e); herlaad(); }
+  }
+
+  function teken() {
     const key = [state.spel, state.phase, state.q, !!state.showScores].join('|');
     const live = state.phase === 'question' && !state.showScores;
     if (live && key === viewKey) return;        // tijdens een vraag niet opnieuw opbouwen
