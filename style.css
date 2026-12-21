@@ -431,3 +431,5 @@ body.tv #stage { padding-bottom: 3vh; }
 .g-test { display: flex; flex-wrap: wrap; gap: .4em; }
 .g-test .ghost { font-size: .8em; padding: .45em .9em; border-radius: 2em; background: var(--panel2); }
 .af-stap::before { content: ""; grid-area: 1 / 1; width: 70vh; height: 70vh; border-radius: 50%; background: radial-gradient(circle, var(--kleur), transparent 68%); opacity: .35; z-index: 1; }
+.g-bestand { grid-template-columns: auto 1fr; font-weight: 500; cursor: default; }
+.g-bestand .ghost { background: var(--panel2); font-size: .9em; }

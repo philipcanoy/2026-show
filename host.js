@@ -347,7 +347,11 @@
   function geluidBij() {
     const fk = [state.spel, state.phase, state.q].join('|');
     const scores = !!state.showScores && state.phase !== 'end';
-    stondOpScores = scores;
+    // Scorebord en eindstand: het zelfgekozen scorebordgeluid, als dat er is
+    const bord = scores || state.phase === 'end';
+    if (bord && !stondOpScores && faseKey !== '' && Geluid.heeft('scorebord')) { Geluid.cue('scorebord'); stilte(Geluid.duur('scorebord') + 0.3); }
+    if (!bord && stondOpScores) { Geluid.stop('scorebord'); muziekVanaf = 0; }
+    stondOpScores = bord;
     if (fk === faseKey) return;
     const eerste = faseKey === '';           // pagina net geladen: geen geluid voor een stand die er al was
     faseKey = fk;
@@ -360,7 +364,7 @@
       const iemandGoed = Object.keys(res).some((p) => res[p].ok);
       Geluid.cue(iemandGoed ? 'goed' : 'fout', 0.35);
       if (Object.keys(res).some((p) => res[p].pts)) Geluid.cue('score', iemandGoed ? 1.7 : 2.6);
-    } else if (state.phase === 'end') { Geluid.cue('winnaar'); stilte(7.5); }
+    } else if (state.phase === 'end' && !Geluid.heeft('scorebord')) { Geluid.cue('winnaar'); stilte(7.5); }
   }
 
   // ---------- aftellen ----------
@@ -385,8 +389,8 @@
       <span class="af-vonken">${vonken}</span>
       ${go ? '' : '<svg class="af-klok" viewBox="0 0 100 100"><circle class="spoor" cx="50" cy="50" r="46"/><circle class="loop" cx="50" cy="50" r="46"/></svg>'}
       <b class="af-n ${go ? 'go' : ''}">${go ? 'GO!' : n - i}</b>`;
-    // Met drie tellen klinkt het opgenomen aftelgeluid: één keer starten, de tikken zitten er al in.
-    const opname = n === 3 && Geluid.heeft('aftel');
+    // Met vijf tellen klinkt het opgenomen aftelgeluid: één keer starten, de tikken zitten er al in.
+    const opname = n === 5 && Geluid.heeft('aftel');
     if (opname) { if (i === 0) Geluid.cue('aftel'); } else if (go) Geluid.cue('go'); else Geluid.cue('tel', 0, { i, n });
     if (go) Vuurwerk.knal(10);
   }, 30);
@@ -485,6 +489,22 @@
     melding(Geluid.speeltEigen() ? 'Eigen muziek aan: speelt in de lobby, bij het scorebord en na de eindstand' : 'Eigen muziek uit');
   }
   mknop.onclick = (e) => { e.currentTarget.blur(); toggleMuziek(e); };
+  // Scorebordgeluid: ook een eigen bestand, op dezelfde manier alleen in deze browser bewaard.
+  const skiezer = document.createElement('input');
+  skiezer.type = 'file'; skiezer.accept = 'audio/*'; skiezer.hidden = true;
+  document.body.appendChild(skiezer);
+  opslag().then((d) => {
+    const q = d.transaction('f').objectStore('f').get('scorebord');
+    q.onsuccess = () => { if (q.result) Geluid.laad('scorebord', q.result); };
+  }).catch(() => {});
+  skiezer.onchange = () => {
+    const f = skiezer.files[0];
+    if (!f) return;
+    Geluid.laad('scorebord', f);
+    opslag().then((d) => d.transaction('f', 'readwrite').objectStore('f').put(f, 'scorebord')).catch(() => {});
+    melding('Scorebordgeluid geladen: ' + f.name);
+    const st = $('#g-score'); if (st) st.textContent = 'Geladen: ' + f.name;
+  };
   // Foto's bij de nieuwsfeiten: net als de muziek alleen in deze browser
   // bewaard en nergens naartoe geüpload. Bestandsnaam = id van het feit.
   const fkiezer = $('#fotos-file'), fknop = $('#btn-fotos');
@@ -530,7 +550,7 @@
     melding(Geluid.inst.dempen ? '🔇 Geluid uit' : '🔊 Geluid aan');
   }
   dknop.onclick = (e) => { e.currentTarget.blur(); dempen(); };
-  const CUE_NAMEN = { aftel: 'Aftelgeluid', ronde: 'Nieuwe ronde', sting: 'Ronde-start', vraag: 'Vraag verschijnt', goed: 'Goed', fout: 'Fout', score: 'Score',
+  const CUE_NAMEN = { aftel: 'Aftelgeluid', scorebord: 'Scorebord', ronde: 'Nieuwe ronde', sting: 'Ronde-start', vraag: 'Vraag verschijnt', goed: 'Goed', fout: 'Fout', score: 'Score',
     tussenstand: 'Tussenstand', finale: 'Finale', winnaar: 'Winnaar', tel: 'Tel (gemaakt)', go: 'GO! (gemaakt)' };
   function geluidspaneel() {
     if ($('.modal')) return;
@@ -544,8 +564,10 @@
         <input type="range" min="0" max="100" data-v="volFx" value="${Math.round(g.volFx * 100)}"></label>
       <label class="g-rij"><input type="checkbox" data-k="aftellen" ${g.aftellen ? 'checked' : ''}><span>Aftellen voor een ronde (${AFTEL} seconden)</span></label>
       <label class="g-rij"><input type="checkbox" data-k="dempen" ${g.dempen ? 'checked' : ''}><span>Alles dempen</span></label>
+      <p class="g-kop">Geluid bij het scorebord</p>
+      <div class="g-rij g-bestand"><button class="ghost" data-kies>Kies bestand…</button><span id="g-score">${Geluid.gekozen('scorebord') ? 'Er is een geluid geladen' : 'Nog geen geluid gekozen'}</span></div>
       <p class="g-kop">Geluidstest</p>
-      <div class="g-test">${Geluid.cues.map((c) => `<button class="ghost" data-cue="${c}">${CUE_NAMEN[c] || c}</button>`).join('')}
+      <div class="g-test">${(Geluid.gekozen('scorebord') ? ['scorebord'] : []).concat(Geluid.cues).map((c) => `<button class="ghost" data-cue="${c}">${CUE_NAMEN[c] || c}</button>`).join('')}
         <button class="ghost" data-track="quiz">Quizmuziek</button><button class="ghost" data-track="spanning">Laatste 10 seconden</button></div>
       <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
     document.body.appendChild(d);
@@ -563,6 +585,7 @@
       if (e.target === d || (b && 'sluit' in b.dataset)) return sluit();
       if (!b) return;
       b.blur();
+      if ('kies' in b.dataset) return skiezer.click();
       if (b.dataset.cue) Geluid.cue(b.dataset.cue, 0, { i: 4, n: 5 });
       if (b.dataset.track) { proef = proef === b.dataset.track ? null : b.dataset.track; Geluid.muziek(proef || gewenst()); }
     });

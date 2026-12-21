@@ -16,8 +16,10 @@ window.Geluid = (function () {
   let eigenEl = null, eigenAan = false, eigenF = 0, eigenTimer = null;   // eigen mp3 van de presentator
   const luisteraars = [];
   // Opgenomen geluiden. Staat hier een bestand voor een naam, dan wint dat van het gemaakte geluid met dezelfde naam.
-  const BESTANDEN = { aftel: 'aftel.wav' };      // aftel.wav: drie tikken en een lange toon, precies een seconde uit elkaar
-  const buffers = {};
+  const BESTANDEN = { aftel: 'aftel.wav' };      // aftel.wav: vijf tikken en een lange toon, precies een seconde uit elkaar
+  const buffers = {}, lokaal = {}, spelend = {};
+  const ontcijfer = (naam, blob) => blob.arrayBuffer().then((ab) => new Promise((ok, mis) => ctx.decodeAudioData(ab, ok, mis)))
+    .then((buf) => { buffers[naam] = buf; luisteraars.forEach((f) => f()); }).catch(() => {});
 
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -46,6 +48,7 @@ window.Geluid = (function () {
     const r = ruisBuf.getChannelData(0);
     for (let i = 0; i < r.length; i++) r[i] = Math.random() * 2 - 1;
     volumes();
+    Object.keys(lokaal).forEach((naam) => ontcijfer(naam, lokaal[naam]));
     Object.keys(BESTANDEN).forEach((naam) => {
       fetch(BESTANDEN[naam] + '?v=' + (window.V || '')).then((r) => r.arrayBuffer())
         .then((ab) => new Promise((ok, mis) => ctx.decodeAudioData(ab, ok, mis)))
@@ -428,12 +431,18 @@ window.Geluid = (function () {
     inst,
     cues: Object.keys(BESTANDEN).concat(Object.keys(CUES)),
     heeft: (naam) => !!buffers[naam],
+    duur: (naam) => (buffers[naam] ? buffers[naam].duration : 0),
+    // Een opgenomen geluid van de eigen computer (blijft in deze browser, wordt nergens geüpload).
+    laad(naam, blob) { lokaal[naam] = blob; if (ctx) ontcijfer(naam, blob); },
+    gekozen: (naam) => !!lokaal[naam],
+    stop(naam) { try { if (spelend[naam]) spelend[naam].stop(); } catch (e) { /* al klaar */ } spelend[naam] = null; },
     // Speel een los geluid. wacht = seconden uitstel, o = opties voor het geluid.
     cue(naam, wacht, o) {
       if (!klaar()) return;
       if (buffers[naam]) {
         const b = ctx.createBufferSource();
         b.buffer = buffers[naam]; b.connect(busF); b.start(ctx.currentTime + 0.03 + (wacht || 0));
+        spelend[naam] = b;
         return;
       }
       if (!CUES[naam]) return;
