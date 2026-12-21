@@ -6,16 +6,14 @@ window.SHOW = {
   snelheidsbonus: 50  // maximale extra punten voor snel antwoorden
 };
 
-// Plak hier de configuratie van je Firebase-project (zie README.md).
-// Zolang dit null is, draait de show in demomodus: alleen tabbladen
-// in dezelfde browser kunnen dan meedoen.
-window.FIREBASE_CONFIG = null;
-/* Voorbeeld:
+// Configuratie van het Firebase-project (zie README.md). Zet dit op null
+// voor demomodus: dan kunnen alleen tabbladen in dezelfde browser meedoen.
 window.FIREBASE_CONFIG = {
-  apiKey: '...',
-  authDomain: '...',
-  databaseURL: 'https://jouw-project-default-rtdb.europe-west1.firebasedatabase.app',
-  projectId: '...',
-  appId: '...'
+  apiKey: 'AIzaSyDx5eRSEZlLsCvWbkMkqRFyCn3FM4RBXTo',
+  authDomain: 'show-2026.firebaseapp.com',
+  databaseURL: 'https://show-2026-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'show-2026',
+  storageBucket: 'show-2026.firebasestorage.app',
+  messagingSenderId: '1083300035136',
+  appId: '1:1083300035136:web:6589ccac717fdc1de8bda5'
 };
-*/
