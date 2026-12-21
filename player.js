@@ -286,7 +286,8 @@
         const i = Math.min(n, Math.floor((Date.now() - t0) / 1000)), el = document.querySelector('#p-aftel');
         if (!el || i === vorig) return;
         vorig = i;
-        el.innerHTML = `<b class="${i === n ? 'go' : ''}">${i === n ? 'GO!' : n - i}</b>`;
+        el.style.setProperty('--kleur', i === n ? '#fff3c4' : ['#ffd166', '#ff9f1c', '#ff8fab', '#c77dff', '#4cc9f0'][Math.min(4, n - 1 - i)]);
+        el.innerHTML = `<i class="af-ring"></i><b class="${i === n ? 'go' : ''}">${i === n ? 'GO!' : n - i}</b>`;
         if (navigator.vibrate) { try { navigator.vibrate(i === n ? 60 : 12); } catch (e) { /* mag niet */ } }
       };
       stap();

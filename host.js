@@ -244,7 +244,7 @@
         </ol>
       </section>`;
     }
-    if (state.phase === 'aftel') return '<section class="aftel" id="aftel"></section>';
+    if (state.phase === 'aftel') return '<section class="aftel" id="aftel"><i class="af-stralen"></i><div class="af-stap" id="af-stap"></div></section>';
     const isReveal = state.phase === 'reveal';
     const kaart = (id, i) => {
       const e = EV[id];
@@ -376,12 +376,23 @@
     if (i > n) return ask(1);
     if (i === aftelStap || i < 0) return;
     aftelStap = i;
-    const el = $('#aftel');
+    const el = $('#af-stap');
     if (!el) return;
     const go = i === n;
-    el.innerHTML = `<i class="aftel-flits ${go ? 'go' : ''}"></i><i class="aftel-ring"></i>${go ? '<i class="aftel-ring twee"></i>' : ''}
-      <b class="aftel-n ${go ? 'go' : ''}">${go ? 'GO!' : n - i}</b>`;
-    if (go) { Geluid.cue('go'); Vuurwerk.knal(8); } else Geluid.cue('tel', 0, { i, n });
+    const kleur = go ? '#fff3c4' : ['#ffd166', '#ff9f1c', '#ff8fab', '#c77dff', '#4cc9f0'][Math.min(4, n - 1 - i)];
+    const aantal = go ? 28 : 14;
+    const vonken = Array.from({ length: aantal }, (_, k) =>
+      `<i style="--h:${(360 / aantal) * k + (i % 2) * 12}deg;--l:${(0.7 + Math.random() * 0.6).toFixed(2)}"></i>`).join('');
+    $('#aftel').classList.toggle('go', go);
+    el.style.setProperty('--kleur', kleur);
+    el.innerHTML = `<i class="af-flits"></i><i class="af-ring"></i><i class="af-ring twee"></i>
+      <span class="af-vonken">${vonken}</span>
+      ${go ? '' : '<svg class="af-klok" viewBox="0 0 100 100"><circle class="spoor" cx="50" cy="50" r="46"/><circle class="loop" cx="50" cy="50" r="46"/></svg>'}
+      <b class="af-n ${go ? 'go' : ''}">${go ? 'GO!' : n - i}</b>`;
+    // Met drie tellen klinkt het opgenomen aftelgeluid: één keer starten, de tikken zitten er al in.
+    const opname = n === 3 && Geluid.heeft('aftel');
+    if (opname) { if (i === 0) Geluid.cue('aftel'); } else if (go) Geluid.cue('go'); else Geluid.cue('tel', 0, { i, n });
+    if (go) Vuurwerk.knal(10);
   }, 30);
 
   // ---------- gegevens ----------
@@ -523,8 +534,8 @@
     melding(Geluid.inst.dempen ? '🔇 Geluid uit' : '🔊 Geluid aan');
   }
   dknop.onclick = (e) => { e.currentTarget.blur(); dempen(); };
-  const CUE_NAMEN = { ronde: 'Nieuwe ronde', sting: 'Ronde-start', vraag: 'Vraag verschijnt', goed: 'Goed', fout: 'Fout', score: 'Score',
-    tussenstand: 'Tussenstand', finale: 'Finale', winnaar: 'Winnaar', tel: 'Aftellen', go: 'GO!' };
+  const CUE_NAMEN = { aftel: 'Aftelgeluid', ronde: 'Nieuwe ronde', sting: 'Ronde-start', vraag: 'Vraag verschijnt', goed: 'Goed', fout: 'Fout', score: 'Score',
+    tussenstand: 'Tussenstand', finale: 'Finale', winnaar: 'Winnaar', tel: 'Tel (gemaakt)', go: 'GO! (gemaakt)' };
   function geluidspaneel() {
     if ($('.modal')) return;
     const g = Geluid.inst, d = document.createElement('div');

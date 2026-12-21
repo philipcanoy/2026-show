@@ -15,6 +15,9 @@ window.Geluid = (function () {
   let actief = null;         // de synthtrack die nu loopt
   let eigenEl = null, eigenAan = false, eigenF = 0, eigenTimer = null;   // eigen mp3 van de presentator
   const luisteraars = [];
+  // Opgenomen geluiden. Staat hier een bestand voor een naam, dan wint dat van het gemaakte geluid met dezelfde naam.
+  const BESTANDEN = { aftel: 'aftel.wav' };      // aftel.wav: drie tikken en een lange toon, precies een seconde uit elkaar
+  const buffers = {};
 
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -43,6 +46,11 @@ window.Geluid = (function () {
     const r = ruisBuf.getChannelData(0);
     for (let i = 0; i < r.length; i++) r[i] = Math.random() * 2 - 1;
     volumes();
+    Object.keys(BESTANDEN).forEach((naam) => {
+      fetch(BESTANDEN[naam] + '?v=' + (window.V || '')).then((r) => r.arrayBuffer())
+        .then((ab) => new Promise((ok, mis) => ctx.decodeAudioData(ab, ok, mis)))
+        .then((buf) => { buffers[naam] = buf; }).catch(() => {});
+    });
     return true;
   }
   function volumes() {
@@ -418,10 +426,17 @@ window.Geluid = (function () {
 
   return {
     inst,
-    cues: Object.keys(CUES),
+    cues: Object.keys(BESTANDEN).concat(Object.keys(CUES)),
+    heeft: (naam) => !!buffers[naam],
     // Speel een los geluid. wacht = seconden uitstel, o = opties voor het geluid.
     cue(naam, wacht, o) {
-      if (!klaar() || !CUES[naam]) return;
+      if (!klaar()) return;
+      if (buffers[naam]) {
+        const b = ctx.createBufferSource();
+        b.buffer = buffers[naam]; b.connect(busF); b.start(ctx.currentTime + 0.03 + (wacht || 0));
+        return;
+      }
+      if (!CUES[naam]) return;
       try { CUES[naam](ctx.currentTime + 0.03 + (wacht || 0), busF, o || {}); } catch (e) { console.error(e); }
     },
     // Kies de achtergrondmuziek: 'quiz', 'spanning', 'eigen' (de mp3 van de presentator) of null.
