@@ -123,11 +123,25 @@
     state = { phase: 'titel', ronde: 'wazig', spel: state.spel, q: 0, wn: WZ.length, scores: state.scores || {} };
     save();
   }
+  // Vergelijkt een ingetypt antwoord met het goede: hoofdletters, accenten en één of twee tikfouten tellen niet.
+  const kaal = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+  function lijktOp(a, b) {
+    a = kaal(a); b = kaal(b);
+    if (!a || Math.abs(a.length - b.length) > 2) return false;
+    let rij = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const nieuw = [i];
+      for (let j = 1; j <= b.length; j++) nieuw[j] = Math.min(rij[j] + 1, nieuw[j - 1] + 1, rij[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      rij = nieuw;
+    }
+    return rij[b.length] <= (b.length > 5 ? 2 : 1);
+  }
   function askW(q) {
     seen = {};
     const w = WZ[q - 1];
     state.phase = 'question'; state.q = q;
     state.w = { id: w.id, vraag: w.vraag, opties: schud([w.goed, ...w.fout]) };
+    if (w.bonus) { state.w.bonus = w.bonus.vraag; state.w.bonusPts = w.bonus.punten; }
     state.dur = WT; state.start = Date.now(); state.deadline = state.start + WT * 1000;
     state.results = null; state.goed = null; state.showScores = false;
     save();
@@ -142,11 +156,13 @@
       const ok = a.keuze === goed;
       const t = seen[pid] ? seen[pid].t : state.deadline;
       const frac = Math.max(0, Math.min(1, (state.deadline - t) / (state.dur * 1000)));
-      const pts = ok ? 50 + Math.round(100 * frac) : 0;
-      results[pid] = { ok, pts, keuze: a.keuze };
+      // bonus: alleen bij een goed antwoord, en een tikfout mag
+      const bonus = !!(ok && w.bonus && typeof a.extra === 'string' && w.bonus.goed.some((g) => lijktOp(a.extra, g)));
+      const pts = ok ? 50 + Math.round(100 * frac) + (bonus ? w.bonus.punten : 0) : 0;
+      results[pid] = { ok, pts, keuze: a.keuze, bonus };
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
-    state.goed = goed; state.results = results; state.scores = scores; state.phase = 'reveal';
+    state.goed = goed; state.antwoord = w.volledig || w.goed; state.results = results; state.scores = scores; state.phase = 'reveal';
     save();
   }
 
@@ -302,7 +318,7 @@
         <div class="wz-foto">${src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
     : `<p class="hint">Foto niet geladen.<br>Druk op D en kies ${esc(w.id || '')}.jpg</p>`}</div>
         <div class="wz-opties ${wacht ? 'wacht' : ''}" id="wz-opties">${(w.opties || []).map((o, i) =>
-    `<div class="wz-optie k${i} ${rev ? (i === state.goed ? 'goed' : 'fout') : ''}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></div>`).join('')}</div>
+    `<div class="wz-optie k${i} ${rev ? (i === state.goed ? 'goed' : 'fout') : ''}"><b>${'ABCD'[i]}</b><span>${esc(rev && i === state.goed ? state.antwoord || o : o)}</span></div>`).join('')}${!rev && w.bonus ? `<p class="wz-bonus">⭐ ${esc(w.bonus)} +${w.bonusPts}</p>` : ''}</div>
       </div>
       ${rev ? '<div id="result" class="result"></div>'
     : '<div class="status"><div id="timer" class="timer"></div><div class="answered"><b id="acount"></b><div id="alist" class="alist"></div></div></div>'}
@@ -403,7 +419,7 @@
       const punten = list.filter((p) => res[p.id] && res[p.id].pts).sort((a, b) => res[b.id].pts - res[a.id].pts);
       const n = Object.keys(res).length;
       $('#result').innerHTML = `<b>${good.length} van ${list.length} hadden ${isW() ? 'het' : 'alles'} goed</b>
-        <div class="alist">${punten.map((p) => `<span class="win">${avatarHTML(p, 'sm')}<i>+${res[p.id].pts}</i></span>`).join('')}</div>
+        <div class="alist">${punten.map((p) => `<span class="win">${avatarHTML(p, 'sm')}<i>+${res[p.id].pts}${res[p.id].bonus ? ' ⭐' : ''}</i></span>`).join('')}</div>
         ${n < list.length ? `<p class="hint">${list.length - n} zonder antwoord</p>` : ''}`;
     }
     const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', question: isW() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',

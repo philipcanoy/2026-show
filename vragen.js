@@ -31,13 +31,15 @@ window.RESERVE = [
 ];
 
 // Ronde "Wazig!": een foto die langzaam scherp wordt, met vier antwoorden.
-// goed = het juiste antwoord, fout = drie foute. Een vraag zonder 'goed' wordt overgeslagen.
+// goed = het juiste antwoord, fout = drie foute, volledig = wat er bij de onthulling staat. Een vraag zonder 'goed' wordt overgeslagen.
 // De foto's staan niet op de site: de presentator laadt ze op het tv-scherm (toets D).
 // Het bestand moet heten zoals de id, dus wazig-korfbal.jpg.
 window.WAZIG = [
   { id: 'wazig-korfbal', vraag: 'Welke sport is dit?', goed: 'Korfbal', fout: ['Netbal', 'Basketbal', 'Handbal'] },
   { id: 'wazig-dieren', vraag: 'Welke twee dieren zie je hier?', goed: 'Konijn en cavia', fout: ['Haas en hamster', 'Konijn en hamster', 'Chinchilla en cavia'] },
   { id: 'wazig-strip', vraag: 'Welke stripfiguren zijn dit?', goed: 'Kwik, Kwek en Kwak', fout: ['Lizzy, Juultje en Babetje', 'Knabbel en Babbel', 'De Zware Jongens'] },
-  { id: 'wazig-bn', vraag: "Welke BN'er is dit?", goed: '', fout: [] },
+  // bonus: na het kiezen mag je iets intypen voor extra punten (hier de achternaam)
+  { id: 'wazig-bn', vraag: "Welke BN'er is dit?", goed: 'Ewout', fout: ['Tim', 'Kaj', 'Ruben'], volledig: 'Ewout Genemans',
+    bonus: { vraag: 'Weet je ook zijn achternaam?', goed: ['Genemans'], punten: 20 } },
   { id: 'wazig-attractie', vraag: 'Welke toeristische attractie is dit?', goed: 'Het Vrijheidsbeeld', fout: ['Christus de Verlosser', 'De Kleine Zeemeermin', 'Alcatraz'] }
 ];

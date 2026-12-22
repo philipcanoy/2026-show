@@ -51,6 +51,11 @@
       <h1 class="logo">${esc(S.titel)}</h1>
       <form id="jf">
         <div id="preview" class="preview"></div>
+        <div id="snijder" class="snijder" hidden>
+          <canvas id="snij" width="240" height="240"></canvas>
+          <label class="snij-zoom"><span>➖</span><input id="zoom" type="range" min="1" max="4" step="0.01" value="1"><span>➕</span></label>
+          <p class="hint">Sleep de foto tot je goed in het rondje staat en zoom met de schuif</p>
+        </div>
         <label for="naam">Hoe heet je vanavond?</label>
         <input id="naam" maxlength="14" autocomplete="off" placeholder="Je naam" required>
         <label>Kies je avatar</label>
@@ -72,16 +77,36 @@
     };
     app.querySelector('#emojis').onclick = (e) => { const b = e.target.closest('button'); if (b) { draft.emoji = b.dataset.e; draft.foto = null; paint(); } };
     app.querySelector('#colors').onclick = (e) => { const b = e.target.closest('button'); if (b) { draft.kleur = b.dataset.k; draft.foto = null; paint(); } };
+    // Eigen foto: de speler schuift en zoomt zelf tot hij goed in het rondje staat.
+    const snijder = app.querySelector('#snijder'), doek = app.querySelector('#snij'), zoom = app.querySelector('#zoom');
+    let beeld = null, sx = 0, sy = 0, greep = null;
+    const snij = () => {
+      if (!beeld) return;
+      const s = (240 / Math.min(beeld.width, beeld.height)) * Number(zoom.value);
+      const w = beeld.width * s, h = beeld.height * s;
+      sx = Math.max(-(w - 240) / 2, Math.min((w - 240) / 2, sx));      // nooit een lege rand in het rondje
+      sy = Math.max(-(h - 240) / 2, Math.min((h - 240) / 2, sy));
+      const c = doek.getContext('2d');
+      c.fillStyle = '#000'; c.fillRect(0, 0, 240, 240);
+      c.drawImage(beeld, 120 - w / 2 + sx, 120 - h / 2 + sy, w, h);
+      draft.foto = doek.toDataURL('image/jpeg', 0.7);
+    };
+    const toonSnijder = (aan) => { snijder.hidden = !aan; app.querySelector('#preview').hidden = aan; };
+    app.querySelector('#emojis').addEventListener('click', () => toonSnijder(false));
+    app.querySelector('#colors').addEventListener('click', () => toonSnijder(false));
+    zoom.oninput = snij;
+    doek.addEventListener('pointerdown', (e) => { greep = { x: e.clientX, y: e.clientY, sx, sy }; try { doek.setPointerCapture(e.pointerId); } catch (err) { /* niet erg */ } });
+    doek.addEventListener('pointermove', (e) => {
+      if (!greep) return;
+      const f = 240 / doek.getBoundingClientRect().width;      // schermpixels naar pixels van de foto
+      sx = greep.sx + (e.clientX - greep.x) * f; sy = greep.sy + (e.clientY - greep.y) * f;
+      snij();
+    });
+    ['pointerup', 'pointercancel'].forEach((n) => doek.addEventListener(n, () => { greep = null; }));
     app.querySelector('#foto').onchange = app.querySelector('#foto2').onchange = (e) => {
       const f = e.target.files[0]; if (!f) return;
       const img = new Image();
-      img.onload = () => {
-        const c = document.createElement('canvas'); c.width = c.height = 240;
-        const s = Math.min(img.width, img.height);
-        c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 240, 240);
-        draft.foto = c.toDataURL('image/jpeg', 0.7);
-        URL.revokeObjectURL(img.src); paint();
-      };
+      img.onload = () => { beeld = img; sx = sy = 0; zoom.value = 1; toonSnijder(true); snij(); paint(); };
       img.onerror = () => { alert('Deze foto kan ik niet openen. Probeer een andere.'); };
       e.target.value = '';
       img.src = URL.createObjectURL(f);
@@ -102,7 +127,7 @@
   // ---------- spelen ----------
   const isW = () => state.ronde === 'wazig';
   const ansKey = () => `show-ans-${room}-${state.spel || 0}-${isW() ? 'w' : ''}${state.q}`;
-  let wKeuze = null;        // gekozen antwoord in de ronde Wazig!
+  let wKeuze = null, wExtra = null;        // gekozen antwoord in de ronde Wazig!
   const myScore = () => (state.scores && state.scores[pid]) || 0;
 
   // De rij zoals de speler hem nu heeft staan, en of hij is vastgezet.
@@ -164,6 +189,8 @@
       <p class="sub" id="wz-wacht">👀 Kijk goed naar de tv…</p>
       <div class="wz-knoppen" id="wz-knoppen" hidden>${(w.opties || []).map((o, i) =>
     `<button type="button" class="wz-knop k${i}" data-w="${i}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>
+      ${w.bonus ? `<form class="wz-bonus" id="wz-bonus" hidden><label for="wz-extra">⭐ ${esc(w.bonus)} <b>+${w.bonusPts}</b></label>
+        <div><input id="wz-extra" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="Typ hier"><button class="primary" type="submit">Stuur</button></div></form>` : ''}
       <div class="pbar"><i id="pbar"></i></div>
       <p class="hint" id="wz-hint">Je mag één keer kiezen. Hoe eerder goed, hoe meer punten.</p>`;
   }
@@ -175,6 +202,12 @@
       b.classList.toggle('gekozen', Number(b.dataset.w) === wKeuze);
     });
     k.classList.toggle('vast', wKeuze != null || dicht);
+    const bf = app.querySelector('#wz-bonus');
+    if (bf) {
+      bf.hidden = wKeuze == null;
+      bf.querySelector('input').disabled = bf.querySelector('button').disabled = dicht || wExtra != null;
+      if (wExtra != null) { bf.querySelector('input').value = wExtra; bf.querySelector('button').textContent = '✓'; }
+    }
     app.querySelector('#wz-hint').textContent = wKeuze != null ? 'Vastgezet ✓ Kijk naar de tv' : dicht ? 'Tijd is om' : 'Je mag één keer kiezen. Hoe eerder goed, hoe meer punten.';
   }
 
@@ -183,6 +216,7 @@
       let b = null;
       try { b = JSON.parse(localStorage.getItem(ansKey()) || 'null'); } catch (e) { /* niets bewaard */ }
       wKeuze = b && typeof b.keuze === 'number' ? b.keuze : null;
+      wExtra = b && typeof b.extra === 'string' ? b.extra : null;
       return;
     }
     let bewaard = null;
@@ -241,9 +275,9 @@
     if (isW() && state.phase === 'question') return wazigVraagHTML();
     if (isW() && state.phase === 'reveal') {
       const r = state.results && state.results[pid], w = state.w || { opties: [] };
-      const head = r && r.ok ? `<div class="big">🎉</div><h2>Goed! +${r.pts}</h2>`
+      const head = r && r.ok ? `<div class="big">🎉</div><h2>Goed! +${r.pts}</h2>${r.bonus ? `<p class="sub">⭐ Inclusief ${w.bonusPts} bonuspunten</p>` : ''}`
         : r ? '<div class="big">😬</div><h2>Helaas, fout</h2>' : '<div class="big">⏰</div><h2>Niet gekozen</h2>';
-      return `${head}<p class="sub">Het goede antwoord:</p><p class="score-big wz-antwoord">${esc(w.opties[state.goed] || '')}</p>`;
+      return `${head}<p class="sub">Het goede antwoord:</p><p class="score-big wz-antwoord">${esc(state.antwoord || w.opties[state.goed] || '')}</p>`;
     }
     if (isW() && (state.phase === 'intro' || state.phase === 'titel')) {
       return `<div class="big">🔍</div><h2>Wazig!</h2>
@@ -363,6 +397,16 @@
     }
   }
 
+  app.addEventListener('submit', (e) => {
+    if (e.target.id !== 'wz-bonus') return;
+    e.preventDefault();
+    const tekst = e.target.querySelector('input').value.trim();
+    if (!tekst || wKeuze == null || wExtra != null || dicht || state.phase !== 'question') return;
+    wExtra = tekst.slice(0, 30);
+    localStorage.setItem(ansKey(), JSON.stringify({ keuze: wKeuze, extra: wExtra }));
+    DB.set(`${base}/answers/w${state.q}/${pid}`, { keuze: wKeuze, extra: wExtra });
+    wzMark();
+  });
   app.addEventListener('click', (e) => {
     if (e.target.closest('#demo-verder')) { demoN = (demoN + 1) % DEMO_STAPPEN.length; return demo(); }
     if (e.target.closest('#demo-terug')) { demoN = Math.max(0, demoN - 1); return demo(); }

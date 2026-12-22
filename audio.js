@@ -243,9 +243,6 @@ window.Geluid = (function () {
     },
     goed(t, d) {
       [72, 76, 79, 84].forEach((m, i) => I.bel(t + i * 0.085, d, m, 0.9, 0.9));
-      I.koper(t + 0.34, d, [60, 64, 67, 72, 76], 0.5, 1.2);
-      I.crash(t + 0.34, d, 0.5, 1); I.kick(t + 0.34, d, 0.8); I.bas(t + 0.34, d, 36, 0.5, 0.9);
-      I.bel(t + 0.5, d, 91, 0.5, 1.2); I.bel(t + 0.62, d, 96, 0.4, 1.2);
     },
     // Fout: de treurige trombone, 'wah wah wah waaah'
     fout(t, d) {
