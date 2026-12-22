@@ -942,6 +942,7 @@
     muziek.src = URL.createObjectURL(file);
     heeftMuziek = true;
     mknop.title = `Eigen muziek: ${file.name}. S = aan of uit, Shift+S = ander nummer`;
+    muziek.onerror = () => melding(`⚠️ "${file.name}" is geen afspeelbaar muziekbestand. Kies een ander nummer met Shift+S.`);
   }
   const speel = () => Geluid.eigenAan(true);
   Geluid.bij(() => mknop.classList.toggle('on', Geluid.speeltEigen()));
