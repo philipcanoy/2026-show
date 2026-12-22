@@ -5,7 +5,15 @@ window.SHOW = {
   // Bewegende plaatjes op de telefoon bij de uitslag. Zet hier links naar gifjes neer (tussen
   // aanhalingstekens, met een komma ertussen). Per vraag krijgt elke speler er willekeurig één.
   // Is een lijst leeg, dan staat er de gewone emoji.
-  gifsGoed: [],
+  gifsGoed: [
+    'https://media.giphy.com/media/m2Q7FEc0bEr4I/200.gif',   // jongen achter de computer, duim omhoog
+    'https://media.giphy.com/media/Od0QRnzwRBYmDU3eEO/200.gif',   // man in grijs pak, duimen omhoog
+    'https://media.giphy.com/media/xaWgNxCJQNQjsX1lGJ/200.gif',   // oudere man, twee duimen omhoog
+    'https://media.giphy.com/media/yJFeycRK2DB4c/200.gif',   // *click*
+    'https://media.giphy.com/media/tIeCLkB8geYtW/200.gif',   // schaap
+    'https://media.giphy.com/media/wZXOmCIaY6jdFQQbjl/200.gif',   // applaus op kantoor
+    'https://media.giphy.com/media/lFHtqqh6orvAhbiGmy/200.gif',   // ster met Well done
+  ],
   gifsFout: [],
   aftellen: 5,
   wazigTijd: 20,        // seconden waarin een wazige foto scherp wordt
