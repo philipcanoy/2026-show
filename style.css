@@ -819,3 +819,5 @@ body.alarm .timer.low { animation: none; color: #fff; border-color: #ff6b6b; }
 .wk-tv-wie em { opacity: .6; font-size: 1.9vh; }
 .wk-tv-tel { font-size: 2.5vh; font-weight: 800; margin: 0; }
 .wk-tv-tel span { margin-left: 1.6em; font-weight: 600; opacity: .85; } .wk-tv-tel b { color: var(--gold); }
+.g-toets { display: inline-block; min-width: 1.5em; margin-right: .3em; padding: .05em .3em; border-radius: .4em; background: var(--gold); color: #2b1d00; text-align: center; }
+.menu-bord { font-size: .8em; color: #fff; margin: .6em 0 0; }

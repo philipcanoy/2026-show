@@ -311,7 +311,7 @@
   // Pijltje naar links: één vraag terug.
   function vorige() {
     const i = plekNu();
-    if (i < 1) return melding('Je staat aan het begin. Druk op E om te kiezen waar je heen wilt.');
+    if (i < 1) return melding('Je staat aan het begin. Druk op N om te kiezen waar je heen wilt.');
     spring(...plekken()[i - 1]);
   }
   function springMenu() {
@@ -333,7 +333,7 @@
       <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
     document.body.appendChild(d);
     const sluit = () => { d.remove(); document.removeEventListener('keydown', toets, true); };
-    const toets = (e) => { e.stopPropagation(); if (e.key === 'Escape' || e.key.toLowerCase() === 'e') { e.preventDefault(); sluit(); } };
+    const toets = (e) => { e.stopPropagation(); if (e.key === 'Escape' || e.key.toLowerCase() === 'n') { e.preventDefault(); sluit(); } };
     document.addEventListener('keydown', toets, true);
     d.addEventListener('click', (e) => {
       const b = e.target.closest('button');
@@ -1194,10 +1194,10 @@
     if ($('.modal')) return;
     // [toets, tekst, actie, groep]: 'show' staat meteen in beeld, 'inst' zit onder Instellingen.
     const items = [
-      ['h', '▶ Verder', next, 'show'], ['e', '🧭 Navigeren', springMenu, 'show'],
+      ['h', '▶ Verder', next, 'show'], ['n', '🧭 Navigeren', springMenu, 'show'],
       ['g', '🏆 Scorebord', toggleScores, 'show'], ['z', state.titelscherm || state.phase === 'welkom' ? '🎬 Titelscherm weg' : '🎬 Titelscherm', titelscherm, 'show'],
       ['m', Geluid.inst.dempen ? '🔊 Geluid aan' : '🔇 Geluid uit', dempen, 'show'], ['f', '⛶ Volledig scherm', fullscreen, 'show'],
-      ['r', '🔄 Geluid herstellen', herstelGeluid, 'show'],
+      ['x', '🔄 Geluid herstellen', herstelGeluid, 'show'],
       ['k', '', kopieerLink, 'link'],
       ['l', '🎚 Volume en geluiden', geluidspaneel, 'inst'], ['', heeftMuziek ? '🎵 Ander muzieknummer' : '🎵 Muzieknummer kiezen', () => kiezer.click(), 'inst'],
       ['d', '📂 Materiaal laden', () => fkiezer.click(), 'inst'], ['', '💾 Materiaal opslaan', bewaarMateriaal, 'inst'],
@@ -1210,6 +1210,7 @@
     const st = (ok, t) => `<span class="${ok ? 'ja' : 'nee'}">${ok ? '✓' : '✗'} ${t}</span>`;
     const status = st(heeftMuziek, 'muziek') + st(Geluid.gekozen('aftel'), 'aftelgeluid') + st(Geluid.gekozen('scorebord'), 'scorebord') + st(Geluid.gekozen('eindstand'), 'eindstand') + st(Geluid.gekozen('klok'), 'klok laatste 5 s')
       + '<br>' + st(window.TIJDLIJN.every((e) => fotos[e.id]), "foto's Op een rij") + st(WZ.length > 0 && WZ.every((w) => fotos[w.id]), `foto's Wazig (${WZ.filter((w) => fotos[w.id]).length}/${WZ.length})`) + st(SC.every((s) => !s.id || fotos[s.id]), `foto's Dichtst erbij (${SC.filter((s) => fotos[s.id]).length}/${SC.filter((s) => s.id).length})`);
+    const bord = roepen.length ? '<p class="menu-status menu-bord">🎙 Soundboard: ' + roepLijst().slice(0, ROEPTOETS.length).map((r, i) => `<span><b class="g-toets">${ROEPTOETS[i].toUpperCase()}</b>${esc(roepNaam(r))}</span>`).join('') + '</p>' : '';
     const knop = (it) => `<button class="ghost" data-i="${items.indexOf(it)}"><kbd>${it[0] ? it[0].toUpperCase() : ''}</kbd><span>${esc(it[1])}</span>${it.length > 4 ? `<em class="schuif${it[4] ? ' aan' : ''}">${it[4] ? 'aan' : 'uit'}</em>` : ''}</button>`;
     const groep = (g) => items.filter((it) => it[3] === g).map(knop).join('');
     const n = Object.keys(players).length;
@@ -1219,6 +1220,7 @@
         <button class="menu-link" data-i="${items.findIndex((it) => it[3] === 'link')}"><span>Meedoen:</span><b>${esc(kortURL)}</b><kbd>K</kbd><i>kopieer</i></button>
       </div>
       <div class="menu-lijst">${groep('show')}</div>
+      ${bord}
       <details class="menu-meer"><summary><kbd>I</kbd>⚙️ Instellingen</summary>
         <div class="menu-lijst">${groep('inst')}</div>
         <p class="menu-status">${status}</p>
@@ -1319,19 +1321,16 @@
   function wisRoepen() {
     opslag().then((d) => { const t = d.transaction('f', 'readwrite'); roepen.forEach((id) => t.objectStore('f').delete(id)); t.oncomplete = () => location.reload(); }).catch(() => {});
   }
-  let roepOp = 0, roepLaatst = '';
-  setInterval(() => {
-    const aan = (state.titelscherm || state.phase === 'welkom') && !Geluid.inst.dempen;
-    const klaar = roepen.filter((id) => Geluid.heeft(id));
-    if (!aan || !klaar.length) { roepOp = 0; return; }
-    const nu = Date.now();
-    if (!roepOp) { roepOp = nu + 4000 + Math.random() * 5000; return; }      // niet meteen bij het openen
-    if (nu < roepOp) return;
-    const keus = klaar.length > 1 ? klaar.filter((id) => id !== roepLaatst) : klaar;
-    roepLaatst = keus[Math.floor(Math.random() * keus.length)];
-    Geluid.cue(roepLaatst);
-    roepOp = nu + Geluid.duur(roepLaatst) * 1000 + 6000 + Math.random() * 12000;   // daarna 6 tot 18 seconden rust
-  }, 500);
+  // Soundboard: de roepjes zitten op de bovenste rij toetsen, op alfabet. Jij bepaalt wanneer ze klinken.
+  const ROEPTOETS = 'qwertyuop';
+  const roepLijst = () => roepen.slice().sort();
+  const roepNaam = (id) => id.slice(5).replace(/-/g, ' ');
+  function roepToets(k) {
+    const i = ROEPTOETS.indexOf(k), id = i < 0 ? '' : roepLijst()[i];
+    if (!id) return false;
+    if (Geluid.heeft(id)) Geluid.cue(id);
+    return true;
+  }
   skiezer.onchange = () => {
     const f = skiezer.files[0], naam = skiezer.dataset.naam;
     if (!f || !EIGEN[naam]) return;
@@ -1496,10 +1495,10 @@
       ${Object.keys(EIGEN).map((naam) => `<p class="g-kop">${EIGEN[naam]}</p>
       <div class="g-rij g-bestand"><button class="ghost" data-kies="${naam}">Kies bestand…</button><span id="g-${naam}">${Geluid.gekozen(naam) ? esc(namen[naam] || 'Geladen') : 'Niets gekozen'}</span>
         ${Geluid.gekozen(naam) ? `<button class="ghost" data-wis="${naam}">Weghalen</button>` : ''}</div>`).join('')}
-      <p class="g-kop">Roepjes op het titelscherm (klinken af en toe willekeurig over de muziek)</p>
-      <div class="g-rij g-bestand"><span>${roepen.length ? roepen.length + ' geladen: ' + esc(roepen.map((r) => r.slice(5)).join(', ')) : 'Nog geen. Laad ze met Materiaal laden (D).'}</span>
+      <p class="g-kop">Soundboard: roepjes onder de toetsen Q W E R T Y (werkt op elk scherm)</p>
+      <div class="g-rij g-bestand"><span>${roepen.length ? roepen.length + ' geladen. Druk op de toets, of klik hieronder om te testen.' : 'Nog geen. Laad ze met Materiaal laden (D).'}</span>
         ${roepen.length ? '<button class="ghost" data-wisroep="1">Alle weghalen</button>' : ''}</div>
-      <div class="g-test">${roepen.map((r) => `<button class="ghost" data-cue="${r}">${esc(r.slice(5))}</button>`).join('')}</div>
+      <div class="g-test">${roepLijst().map((r, i) => `<button class="ghost" data-cue="${r}">${ROEPTOETS[i] ? '<b class="g-toets">' + ROEPTOETS[i].toUpperCase() + '</b> ' : ''}${esc(roepNaam(r))}</button>`).join('')}</div>
       <p class="g-kop">Geluidstest</p>
       <div class="g-test">${['scorebord', 'eindstand', 'klok'].filter((c) => Geluid.gekozen(c)).concat(Geluid.cues).map((c) => `<button class="ghost" data-cue="${c}">${CUE_NAMEN[c] || c}</button>`).join('')}
         <button class="ghost" data-track="quiz">Quizmuziek</button><button class="ghost" data-track="spanning">Laatste 10 seconden</button></div>
@@ -1548,7 +1547,7 @@
     if (k === ' ' || k === 'arrowright' || k === 'enter' || k === 'h') { e.preventDefault(); next(); }
     else if (k === 'z') titelscherm();
     else if (k === 'a') menu();
-    else if (k === 'e') springMenu();
+    else if (k === 'n') springMenu();
     else if (k === 'arrowleft') { e.preventDefault(); vorige(); }
     else if (k === 'd') fkiezer.click();
     else if (k === 'f') fullscreen();
@@ -1556,7 +1555,8 @@
     else if (k === 'k') kopieerLink();
     else if (k === 'l') geluidspaneel();
     else if (k === 'm') dempen();
-    else if (k === 'r') herstelGeluid();
+    else if (k === 'x') herstelGeluid();
+    else if (roepToets(k)) e.preventDefault();
     else if (k === 'j') document.body.classList.toggle('balk');
   });
   if (!sessionStorage.getItem('show-tip')) {
