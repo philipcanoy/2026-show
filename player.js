@@ -126,7 +126,18 @@
 
   // ---------- spelen ----------
   const isW = () => state.ronde === 'wazig';
-  const ansKey = () => `show-ans-${room}-${state.spel || 0}-${isW() ? 'w' : ''}${state.q}`;
+  const isS = () => state.ronde === 'schat';
+  const ansKey = () => `show-ans-${room}-${state.spel || 0}-${isS() ? 's' : isW() ? 'w' : ''}${state.q}`;
+  const getal = (n) => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 2 });
+  // "1.250", "1250", "12,5" en "12.5" worden allemaal begrepen.
+  function leesGetal(t) {
+    t = String(t).replace(/\s/g, '');
+    if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+    const n = Number(t);
+    return t !== '' && isFinite(n) ? n : null;
+  }
+  let sGetal = null;        // ingestuurde schatting in de ronde Dichtst erbij!
   let wTekst = null;        // ingestuurd antwoord in de ronde Wazig!
   const myScore = () => (state.scores && state.scores[pid]) || 0;
 
@@ -208,7 +219,27 @@
   }
   // Regeltje onder de uitslag: was je de snelste, en op welke plek stond je op deze vraag?
   const plekTekst = (r) => (!r ? '' : (r.snelste ? '<p class="snelste">⚡ Je was de snelste!</p>' : '')
-    + (r.plek && r.van > 1 ? `<p class="sub plek">Plek ${r.plek} van ${r.van} op deze ${isW() ? 'foto' : 'rij'}</p>` : ''));
+    + (r.plek && r.van > 1 ? `<p class="sub plek">Plek ${r.plek} van ${r.van} op deze ${isS() ? 'vraag' : isW() ? 'foto' : 'rij'}</p>` : ''));
+
+  function schatVraagHTML() {
+    const s = state.s || {};
+    return `<p class="s-vraag">${esc(s.vraag || '')}</p>
+      <form class="sc-form" id="sc-form">
+        <div class="sc-veld"><input id="sc-in" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="Jouw schatting" enterkeyhint="send"><span>${esc(s.eenheid || '')}</span></div>
+        <button class="primary" type="submit">Stuur in</button>
+      </form>
+      <div class="pbar"><i id="pbar"></i></div>
+      <p class="hint" id="sc-hint"></p>`;
+  }
+  function scMark() {
+    const f = app.querySelector('#sc-form');
+    if (!f) return;
+    const op = sGetal != null || dicht;
+    f.querySelector('input').disabled = f.querySelector('button').disabled = op;
+    if (sGetal != null) f.querySelector('input').value = getal(sGetal);
+    app.querySelector('#sc-hint').textContent = sGetal != null ? 'Ingestuurd ✓ Kijk naar de tv' : dicht ? 'Tijd is om'
+      : 'Je hebt één kans. Wie er het dichtst bij zit, krijgt de meeste punten.';
+  }
 
   function wazigVraagHTML() {
     const w = state.w || {};
@@ -234,6 +265,12 @@
   }
 
   function laadOrde() {
+    if (isS()) {
+      let b = null;
+      try { b = JSON.parse(localStorage.getItem(ansKey()) || 'null'); } catch (e) { /* niets bewaard */ }
+      sGetal = b && typeof b.getal === 'number' ? b.getal : null;
+      return;
+    }
     if (isW()) {
       let b = null;
       try { b = JSON.parse(localStorage.getItem(ansKey()) || 'null'); } catch (e) { /* niets bewaard */ }
@@ -306,8 +343,20 @@
         ${state.phase === 'end' ? '' : standRegel().replace(/<p>Je staat nu[^]*?<\/p>/, '')}
         <div class="mini">${rank.slice(0, 3).map((p, i) => `<div>${['🥇', '🥈', '🥉'][i]} ${esc(p.naam)} <b>${p.score}</b></div>`).join('')}</div>`;
     }
-    if (state.phase === 'aftel') return '<p class="s-vraag">' + (state.aftelNaar > 1 ? (isW() ? 'Volgende foto!' : 'Volgende rij!') : 'Daar gaan we!') + '</p><div class="p-aftel" id="p-aftel"></div><p class="sub">Kijk naar de tv</p>';
+    if (state.phase === 'aftel') return '<p class="s-vraag">' + (state.aftelNaar > 1 ? (isS() ? 'Volgende vraag!' : isW() ? 'Volgende foto!' : 'Volgende rij!') : 'Daar gaan we!') + '</p><div class="p-aftel" id="p-aftel"></div><p class="sub">Kijk naar de tv</p>';
     if (state.phase === 'question') gifsKlaarzetten();
+    if (isS() && state.phase === 'question') return schatVraagHTML();
+    if (isS() && state.phase === 'reveal') {
+      const r = state.results && state.results[pid], s = state.s || {};
+      const head = r ? `${uitslagBeeld(r, r.raak ? '🎯' : '📏')}<h2>${r.raak ? 'Precies goed!' : `${getal(r.naast)} ernaast`} +${r.pts}</h2>
+        <p class="sub">Jij zei ${getal(r.getal)} ${esc(s.eenheid || '')}</p>${plekTekst(r)}` : '<div class="big">⏰</div><h2>Niets ingestuurd</h2>';
+      return `${head}<p class="sub">Het goede antwoord:</p><p class="score-big wz-antwoord">${getal(state.antwoord)} ${esc(s.eenheid || '')}</p>${standRegel()}`;
+    }
+    if (isS() && (state.phase === 'intro' || state.phase === 'titel')) {
+      return `<div class="big">🎯</div><h2>Dichtst erbij!</h2>
+        <p class="sub">Op de tv komt een vraag met een getal als antwoord. Typ hier je schatting.</p>
+        <p class="sub">Je hebt één kans per vraag. Wie er het dichtst bij zit krijgt 150 punten, de verste 20. Precies goed? Dan 50 erbij.</p>`;
+    }
     if (isW() && state.phase === 'question') return wazigVraagHTML();
     if (isW() && state.phase === 'reveal') {
       const r = state.results && state.results[pid], w = state.w || {};
@@ -353,7 +402,7 @@
   // Dan één keer vers laden; lukt dat niet, dan zeggen wat er aan de hand is.
   function verouderd() {
     if (state.v && window.V && state.v !== window.V) return true;
-    if (isW()) return false;
+    if (isW() || isS()) return false;
     const ids = state.phase === 'question' ? state.kaarten : state.phase === 'reveal' ? state.juist : [];
     return !Array.isArray(ids) || !ids.every((id) => EV[id]);
   }
@@ -388,7 +437,7 @@
   function teken() {
     const key = [state.spel, state.ronde, state.phase, state.q, !!state.showScores, !!state.titelscherm].join('|');
     const live = state.phase === 'question' && !state.showScores;
-    const uitleg = !isW() && (state.phase === 'intro' || state.phase === 'titel') && !state.showScores && !state.titelscherm;
+    const uitleg = !isW() && !isS() && (state.phase === 'intro' || state.phase === 'titel') && !state.showScores && !state.titelscherm;
     if ((live || uitleg || state.phase === 'aftel') && key === viewKey) return;        // tijdens een vraag of de uitleg niet opnieuw opbouwen
     const fresh = key !== viewKey;
     viewKey = key;
@@ -419,17 +468,30 @@
     }
     if (live) {
       dicht = false;
-      markChoice(); wzMark();
+      markChoice(); wzMark(); scMark();
       const t0 = Date.now(), dur = (state.dur || S.tijdPerVraag) * 1000;
       tick = setInterval(() => {
         const left = Math.max(0, 1 - (Date.now() - t0) / dur);
         const bar = document.querySelector('#pbar');
         if (bar) bar.style.width = left * 100 + '%';
-        if (!left) { clearInterval(tick); los(); dicht = true; markChoice(); wzMark(); }
+        if (!left) { clearInterval(tick); los(); dicht = true; markChoice(); wzMark(); scMark(); }
       }, 100);
     }
   }
 
+  app.addEventListener('submit', (e) => {
+    if (e.target.id !== 'sc-form') return;
+    e.preventDefault();
+    const n = leesGetal(e.target.querySelector('input').value);
+    if (sGetal != null || dicht || state.phase !== 'question') return;
+    if (n == null) { app.querySelector('#sc-hint').textContent = 'Typ een getal, bijvoorbeeld 120'; return; }
+    sGetal = n;
+    localStorage.setItem(ansKey(), JSON.stringify({ getal: n }));
+    DB.set(`${base}/answers/s${state.q}/${pid}`, { getal: n });
+    scMark();
+    if (navigator.vibrate) navigator.vibrate(30);
+    document.activeElement && document.activeElement.blur();
+  });
   app.addEventListener('submit', (e) => {
     if (e.target.id !== 'wz-form') return;
     e.preventDefault();
@@ -438,7 +500,7 @@
     wTekst = tekst;
     localStorage.setItem(ansKey(), JSON.stringify({ tekst }));
     DB.set(`${base}/answers/w${state.q}/${pid}`, { tekst });
-    wzMark();
+    wzMark(); scMark();
     if (navigator.vibrate) navigator.vibrate(30);
     document.activeElement && document.activeElement.blur();
   });

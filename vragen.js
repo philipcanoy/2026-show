@@ -53,3 +53,13 @@ window.WAZIG = [
   { id: 'wazig-attractie', vraag: 'Welke toeristische attractie is dit?', toon: 'Het Vrijheidsbeeld',
     goed: ['vrijheidsbeeld', 'vrijheidsstandbeeld', 'vrijheidsbeeldje', 'vrijheid beeld', 'standbeeld van de vrijheid', 'statue of liberty', 'liberty statue', 'lady liberty', 'liberty island', 'freiheitsstatue', 'statue de la liberte', 'liberty'] }
 ];
+
+// Ronde "Dichtst erbij!": een schatvraag met een getal. Wie er het dichtst bij zit krijgt de meeste punten.
+// antwoord = het juiste getal, eenheid = wat erachter staat, bron = waar het getal vandaan komt (alleen voor jezelf).
+window.SCHAT = [
+  { vraag: 'Hoe hoog is de London Eye?', antwoord: 135, eenheid: 'meter', bron: 'londoneye.com' },
+  { vraag: 'Hoeveel gram suiker zit er in een reep Milka Alpenmelk van 100 gram?', antwoord: 55, eenheid: 'gram', bron: 'etiket, ah.nl en plus.nl' },
+  { vraag: 'Hoeveel treden heeft de Domtoren in Utrecht?', antwoord: 465, eenheid: 'treden', bron: 'domtoren.nl' },
+  { vraag: 'Hoeveel landen zijn lid van de Verenigde Naties?', antwoord: 193, eenheid: 'landen', bron: 'un.org' },
+  { vraag: 'Hoeveel toetsen heeft een piano?', antwoord: 88, eenheid: 'toetsen', bron: 'standaard piano' }
+];

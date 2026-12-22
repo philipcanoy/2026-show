@@ -39,6 +39,7 @@ window.SHOW = {
     ]
   },
   aftellen: 5,
+  schatTijd: 30,        // seconden voor een schatvraag
   wazigTijd: 20,        // seconden waarin een wazige foto scherp wordt
   aftellenKort: 3,      // aftellen voor elke volgende vraag (0 = niet)       // tellen voor een ronde begint (0 = niet aftellen); bij 5 klinkt het aftelgeluid uit aftel.wav
   tijdPerVraag: 45,   // seconden

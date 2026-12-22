@@ -540,3 +540,27 @@ form.wz-form input:disabled { color: #fff; -webkit-text-fill-color: #fff; opacit
 .stand-regel { margin: 1.2rem auto 0; padding: .7rem 1rem; border-radius: 1rem; background: var(--panel); max-width: 22rem; }
 .stand-regel p { margin: .15em 0; font-weight: 700; }
 .stand-regel b { color: var(--gold); }
+/* Ronde 3: Dichtst erbij! */
+.sc { display: flex; flex-direction: column; height: 100%; }
+.sc-wacht { flex: 1; display: grid; place-content: center; text-align: center; gap: 1vh; }
+.sc-vraagteken { font-family: var(--font-display); font-size: 28vh; line-height: .9; margin: 0; color: var(--gold); animation: sc-adem 1.6s ease-in-out infinite alternate; }
+@keyframes sc-adem { from { transform: scale(.92) rotate(-4deg); } to { transform: scale(1.06) rotate(4deg); } }
+.sc-eenheid { font-weight: 800; text-transform: uppercase; letter-spacing: .18em; color: var(--muted, #b9b3d6); margin: 0; }
+.sc-uit { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 4vw; align-items: center; min-height: 0; }
+.sc-antwoord { text-align: center; }
+.sc-getal { font-family: var(--font-display); font-size: 20vh; line-height: 1; margin: 0; color: var(--gold); animation: pod-wie .7s cubic-bezier(.2, 1.5, .4, 1) both; }
+.sc-lijst { display: grid; gap: .8vh; align-content: center; }
+.sc-lijst.veel { grid-template-columns: 1fr 1fr; column-gap: 1.2vw; font-size: .8em; }
+.sc-rij { display: flex; align-items: center; gap: .6em; background: var(--panel); border-radius: 999px; padding: .25em 1em .25em .7em; font-weight: 700; animation: pod-wie .45s ease both; animation-delay: calc(var(--n) * 90ms + 500ms); }
+.sc-rij > b { width: 1.4em; text-align: center; color: var(--muted, #b9b3d6); }
+.sc-rij .sc-naam { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-rij i { font-style: normal; font-size: 1.15em; font-variant-numeric: tabular-nums; }
+.sc-rij em { font-style: normal; font-weight: 600; opacity: .7; font-size: .8em; min-width: 6.5em; text-align: right; }
+.sc-rij u { text-decoration: none; color: var(--gold); min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; }
+.sc-rij.raak { box-shadow: 0 0 0 2px var(--gold) inset; }
+.sc-lijst.veel .sc-rij em { display: none; }
+form.sc-form { display: grid; gap: .7rem; }
+form.sc-form .sc-veld { display: grid; gap: .3rem; text-align: center; }
+form.sc-form input { width: 100%; box-sizing: border-box; font-size: 1.8rem; text-align: center; padding: .8rem; font-variant-numeric: tabular-nums; }
+form.sc-form input:disabled { color: #fff; -webkit-text-fill-color: #fff; opacity: 1; border-color: var(--teal); }
+form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppercase; letter-spacing: .14em; font-size: .85rem; }
