@@ -908,3 +908,5 @@ form.tp-form input { font-size: 1.1rem; text-align: left; }
 .tp-uit .raak { background: rgba(255, 209, 102, .18); }
 .tp-uit .raak i, .tp-uit .raak b { color: var(--gold); }
 .tp-uit .mis { opacity: .5; }
+
+.tp-hoes.breed { width: min(14.4vh, 9.9vw); height: min(8.1vh, 5.6vw); }

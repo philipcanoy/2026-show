@@ -545,7 +545,7 @@
     seen = {};
     const l = TP[q - 1];
     state.phase = 'question'; state.q = q;
-    state.w = { vraag: l.vraag || l.titel || 'Wat staat er in de top 10?', titel: l.titel || '', max: TMAX, pp: TPP, soort: l.soort || 'nummers', hoes: l.lijst.some((x) => x.hoes) ? 1 : 0 };
+    state.w = { vraag: l.vraag || l.titel || 'Wat staat er in de top 10?', titel: l.titel || '', max: TMAX, pp: TPP, soort: l.soort || 'nummers', hoes: l.lijst.some((x) => x.hoes) ? (l.breed ? 2 : 1) : 0 };
     state.mc = null; state.top = null;
     state.dur = TT; state.start = Date.now(); state.deadline = state.start + TT * 1000;
     state.results = null; state.antwoord = null; state.showScores = false;
@@ -1041,7 +1041,7 @@
     const rev = state.phase === 'reveal', tp = state.top || {}, open = rev ? tp.open || 0 : 0, klaar = rev && open >= 10;
     const rij = (r) => {
       const x = rev && r > 10 - open ? tp.lijst[r - 1] : null, n = x ? tp.tel[r - 1] : 0;
-      return `<div class="tp-rij${x ? ' open' : ''}${x && r === 11 - open && !klaar ? ' nieuw' : ''}"><b>${r}</b>${x && x.h ? `<img class="tp-hoes" src="${esc(x.h)}" alt="" onerror="this.remove()">` : x || !(state.w && state.w.hoes) ? '' : '<i class="tp-hoes leeg">?</i>'}${x ? `<span><strong>${esc(x.t)}</strong><i>${esc(x.a)}</i><i class="tp-n">${n ? `${n}× geraden` : 'niemand geraden'}</i></span>` : '<span class="tp-leeg"></span>'}<u>+${r * TPP}</u></div>`;
+      return `<div class="tp-rij${x ? ' open' : ''}${x && r === 11 - open && !klaar ? ' nieuw' : ''}"><b>${r}</b>${x && x.h ? `<img class="tp-hoes${state.w && state.w.hoes === 2 ? ' breed' : ''}" src="${esc(x.h)}" alt="" onerror="this.remove()">` : x || !(state.w && state.w.hoes) ? '' : `<i class="tp-hoes leeg${state.w.hoes === 2 ? ' breed' : ''}">?</i>`}${x ? `<span><strong>${esc(x.t)}</strong><i>${esc(x.a)}</i><i class="tp-n">${n ? `${n}× geraden` : 'niemand geraden'}</i></span>` : '<span class="tp-leeg"></span>'}<u>+${r * TPP}</u></div>`;
     };
     const rijen = Array.from({ length: 10 }, (_, i) => rij(i + 1));
     const beste = klaar ? besteRijen(5, (r) => `<em>${r.n} van 10</em>`) : '';
