@@ -568,3 +568,12 @@ form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppe
 .sc-foto { display: block; margin: 0 auto; max-height: 46vh; max-width: 62vw; border-radius: 1.4vh; border: .5vh solid rgba(255, 255, 255, .9); box-shadow: 0 2vh 5vh rgba(0, 0, 0, .5); object-fit: contain; }
 .sc-foto.klein { max-height: 22vh; max-width: 100%; margin-bottom: 2vh; border-width: .35vh; }
 .sc-antwoord .sc-getal { font-size: 16vh; }
+/* Top 3 van de totaalstand onder elke onthulling */
+.top3 { flex: none; display: flex; align-items: center; justify-content: center; gap: 1.4vw; margin-top: 1.4vh; padding: .9vh 1.6vw; background: rgba(0, 0, 0, .28); border-radius: 999px; align-self: center; font-size: clamp(14px, 2.3vh, 26px); animation: pod-wie .5s ease 1.2s both; }
+.top3 > b { font-family: var(--font-display); letter-spacing: .04em; color: var(--gold); margin-right: .4vw; white-space: nowrap; }
+.top3 span { display: flex; align-items: center; gap: .45em; background: var(--panel); border-radius: 999px; padding: .2em .9em .2em .5em; font-weight: 700; }
+.top3 span > i { font-style: normal; font-weight: 800; width: 1.1em; text-align: center; opacity: .7; }
+.top3 span em { font-style: normal; max-width: 14vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top3 span u { text-decoration: none; color: var(--gold); font-variant-numeric: tabular-nums; }
+.top3 .t1 { box-shadow: 0 0 0 2px var(--gold) inset; }
+.top3 .t1 > i { color: var(--gold); opacity: 1; }

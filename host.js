@@ -407,6 +407,12 @@
         <span class="rank">${i + 4}</span>${avatarHTML(p)}<span class="nm">${esc(p.naam)}</span><span class="pts">${p.score}</span></div>`).join('')}</div>` : ''}
     </section>`;
   }
+  // De top 3 van de totaalstand, onderaan elk onthulscherm.
+  function top3HTML() {
+    const list = ranglijst(players, state.scores).slice(0, 3);
+    if (!list.length) return '';
+    return `<div class="top3"><b>🏆 De stand</b>${list.map((p, i) => `<span class="t${i + 1}" style="--n:${i}"><i>${i + 1}</i>${avatarHTML(p, 'sm')}<em>${esc(p.naam)}</em><u>${(state.scores || {})[p.id] || 0}</u></span>`).join('')}</div>`;
+  }
   function scoreHTML(title) {
     const list = ranglijst(players, state.scores);
     const res = state.results || {};
@@ -462,7 +468,7 @@
           <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}</span>
           <i>${getal(res[p].getal)}</i><em>${res[p].raak ? '🎯 precies!' : getal(res[p].naast) + ' ernaast'}</em><u>+${res[p].pts}</u></div>`).join('')
     || '<p class="hint">Niemand heeft iets ingestuurd.</p>'}</div>
-      </div>`
+      </div>${top3HTML()}`
     : `<div class="sc-wacht${src ? ' met-foto' : ''}">${src ? `<img class="sc-foto" src="${src}" alt="">` : '<p class="sc-vraagteken">?</p>'}<p class="sc-eenheid">Antwoord in ${esc(s.eenheid || '')}</p>
         <p class="wz-typ">⌨️ Typ je schatting op je telefoon</p>
         <p class="wz-uitleg">Eén kans. Wie er het dichtst bij zit, krijgt de meeste punten.</p></div>
@@ -486,7 +492,7 @@
           <p class="wz-uitleg">Eén kans. Hoe eerder goed, hoe meer punten.</p>
           ${w.bonus ? `<p class="wz-bonus">⭐ ${esc(w.bonus)}: +${w.bonusPts}</p>` : ''}`}</div>
       </div>
-      ${rev ? '<div id="result" class="result"></div>'
+      ${rev ? '<div id="result" class="result"></div>' + top3HTML()
     : '<div class="status"><div id="timer" class="timer"></div><div class="answered"><b id="acount"></b><div id="alist" class="alist"></div></div></div>'}
     </section>`;
   }
@@ -551,7 +557,7 @@
       <p class="kicker">Rij ${state.q} van ${total()}</p>
       <h1 class="rij-vraag">${isReveal ? 'Zo was de volgorde' : 'Wat gebeurde het eerst, wat het laatst?'}</h1>
       <div class="${isReveal ? 'zo-rij' : 'rij-kaarten'}">${(isReveal ? state.juist : state.kaarten).map(kaart).join('')}</div>
-      ${isReveal ? '<div id="result" class="result"></div>'
+      ${isReveal ? '<div id="result" class="result"></div>' + top3HTML()
     : '<div class="status"><div id="timer" class="timer"></div><div class="answered"><b id="acount"></b><div id="alist" class="alist"></div></div></div>'}
     </section>`;
   }
@@ -597,7 +603,7 @@
 
   function render() {
     const key = [state.spel, state.ronde, state.phase, state.q, !!state.showScores, !!state.titelscherm,
-      isS() && state.phase === 'reveal' ? Object.keys(players).length : ''].join('|');   // de lijst met schattingen heeft de spelers nodig
+      state.phase === 'reveal' ? Object.keys(players).length : ''].join('|');   // de stand en de lijst met schattingen hebben de spelers nodig
     const isScores = (state.phase === 'end' || state.showScores) && !state.titelscherm;
     if (key !== screenKey || isScores) {
       screenKey = key;
