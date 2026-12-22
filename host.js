@@ -346,7 +346,7 @@
       scores[pid] = (scores[pid] || 0) + pts;
     });
     verdubbel(results, scores); telRonde(results);
-    rangschik(results);
+    rangschik(results, true);
     Object.values(results).forEach((r) => { delete r.snelste; });   // snelheid telt hier niet
     state.antwoord = s.antwoord; state.results = results; state.scores = scores; state.phase = 'reveal';
     save();
@@ -389,9 +389,10 @@
   // Na elke vraag: wie was de snelste met een goed antwoord, en op welke plek eindigde iedereen
   // op deze vraag? De plek bepaalt welk soort gifje je op je telefoon krijgt. Bij 15 spelers:
   // plek 1-3 top, 4-7 matig, 8-12 slecht, 13-15 ergst. Bij minder spelers schuift dat mee.
-  function rangschik(results) {
+  function rangschik(results, opAfstand) {
     const tijd = (p) => (seen[p] ? seen[p].t : Infinity);
-    const ids = Object.keys(results).sort((a, b) => results[b].pts - results[a].pts || tijd(a) - tijd(b));
+    // Bij Dichtst erbij telt wie er het dichtst bij zat; een verdubbelaar geeft meer punten maar geen hogere plek.
+    const ids = Object.keys(results).sort((a, b) => (opAfstand ? results[a].naast - results[b].naast : 0) || results[b].pts - results[a].pts || tijd(a) - tijd(b));
     const n = Math.max(ids.length, Object.keys(players).length, 1);
     const grens = (k) => Math.max(1, Math.ceil(k * n / 15));
     ids.forEach((p, i) => {
@@ -686,9 +687,9 @@
       <h1 class="rij-vraag">${esc(s.vraag || '')}</h1>
       ${rev ? `<div class="sc-uit">
         <div class="sc-antwoord">${src ? `<img class="sc-foto klein" src="${src}" alt="">` : ''}<p class="wz-label">Het antwoord</p><p class="sc-getal">${getal(state.antwoord)}</p><p class="sc-eenheid">${esc(s.eenheid || '')}</p></div>
-        <div class="sc-lijst groot${rij.length > 8 ? ' veel' : ''}" style="--rijen:${Math.max(4, rij.length > 8 ? Math.ceil(rij.length / 2) : rij.length)};--kolom:${Math.ceil(rij.length / 2)}">${rij.map((p, i) => `<div class="sc-rij${res[p].raak ? ' raak' : ''}" style="--n:${i}">
-          <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}${bdg(res[p])}</span>
-          <i>${getal(res[p].getal)}</i><em>${res[p].raak ? '🎯 precies!' : getal(res[p].naast) + ' ernaast'}</em><u>+${res[p].pts}</u></div>`).join('')
+        <div class="sc-lijst groot${rij.length > 8 ? ' veel' : ''}" style="--rijen:${Math.max(4, rij.length > 8 ? Math.ceil(rij.length / 2) : rij.length)};--kolom:${Math.ceil(rij.length / 2)}">${rij.map((p, i) => `<div class="sc-rij${res[p].raak ? ' precies' : ''}${res[p].x2 ? ' x2' : ''}" style="--n:${i}">
+          <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}${res[p].hint ? ' <s class="bdg h">hint</s>' : ''}</span>
+          <i>${getal(res[p].getal)}</i><em>${res[p].raak ? '🎯 precies!' : getal(res[p].naast) + ' ernaast'}</em><u>${res[p].x2 ? '<small>×2</small>' : ''}+${res[p].pts}</u></div>`).join('')
     || '<p class="hint">Niemand heeft iets ingestuurd.</p>'}</div>
       </div>${top3HTML()}`
     : `<div class="sc-wacht${src ? ' met-foto' : ''}">${src ? `<img class="sc-foto" src="${src}" alt="">` : '<p class="sc-vraagteken">?</p>'}<p class="sc-eenheid">Antwoord in ${esc(s.eenheid || '')}</p>
@@ -873,7 +874,7 @@
   function gewenst() {
     if (state.titelscherm) return 'eigen';
     if (Date.now() < muziekVanaf) return null;
-    if (state.showScores || ['welkom', 'lobby', 'titel', 'end', 'rondeuit'].includes(state.phase)) return 'eigen';
+    if (state.showScores || ['welkom', 'lobby', 'titel', 'end', 'rondeuit', 'reveal'].includes(state.phase)) return 'eigen';     // ook op het antwoordscherm: geen stilte
     if (state.phase === 'question') {
       const rest = state.deadline - Date.now();
       if (Geluid.heeft('klok')) return rest <= Geluid.duur('klok') * 1000 ? null : 'quiz';     // laatste seconden: alleen het klokgeluid
@@ -905,7 +906,7 @@
     if (state.phase === 'question') {
       // na het aftellen klinkt het aftelgeluid nog even uit; anders begint de quizmuziek meteen
       if (wasAftel) stilte(0.5);      // de quizmuziek begint vrijwel meteen na GO
-    } else if (state.phase === 'reveal') Geluid.cue('goed', 0.35);      // altijd hetzelfde vrolijke geluid
+    } else if (state.phase === 'reveal') { Geluid.cue('goed', 0.35); stilte(1.6); }   // eerst het belletje, dan de muziek      // altijd hetzelfde vrolijke geluid
     else if (state.phase === 'rondeuit') { if (!Geluid.heeft('scorebord')) { Geluid.cue('winnaar'); stilte(7.5); } }
     else if (state.phase === 'end') {
       if (Geluid.heeft('eindstand')) { Geluid.cue('eindstand'); stilte(Geluid.duur('eindstand') + 0.3); }
@@ -1392,7 +1393,7 @@
     muziekVanaf = 0;
     Geluid.muziek(gewenst());
     const w = gewenst();
-    melding('🔄 Geluid opnieuw gestart' + (w === 'eigen' ? (heeftMuziek ? ': je muziek speelt weer' : '. Er is nog geen muzieknummer gekozen (menu → Instellingen)') : w ? ': de quizmuziek speelt weer' : '. Op dit scherm hoort geen muziek'), 5000);
+    melding('🔄 Geluid opnieuw gestart' + (w === 'eigen' ? (heeftMuziek ? ': je muziek speelt weer' : '. Er is nog geen muzieknummer gekozen (menu → Instellingen)') : w ? ': de quizmuziek speelt weer' : '. Hier is het even stil; de muziek komt zo terug'), 5000);
   }
   // Dempen en het geluidspaneel
   const dknop = $('#btn-dempen');

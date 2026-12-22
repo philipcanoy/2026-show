@@ -770,3 +770,8 @@ body.alarm .timer.low { animation: none; color: #fff; border-color: #ff6b6b; }
 .stand-veld .stand-rij { will-change: transform; backface-visibility: hidden; }
 /* Past een venster (menu, geluid) niet op het scherm, dan scrolt het venster zelf. */
 .modal-box { max-height: calc(100vh - 1.5em); max-height: calc(100dvh - 1.5em); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; box-sizing: border-box; }
+/* Dichtst erbij: gouden rand = verdubbelaar ingezet, groene tegel = precies goed. */
+.sc-rij.x2 { box-shadow: 0 0 0 2px var(--gold) inset, 0 0 .9em rgba(255, 209, 102, .35); }
+.sc-rij.precies { background: linear-gradient(90deg, #0f6b4f, #128a63); }
+.sc-rij.precies > b { color: #c9ffe6; }
+.sc-rij u small { font-size: .6em; font-weight: 800; background: var(--gold); color: #2b1d00; border-radius: 999px; padding: .1em .45em; margin-right: .4em; vertical-align: .2em; }
