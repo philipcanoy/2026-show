@@ -332,6 +332,131 @@
     return `<div class="stand-regel"><p>Je staat nu op <b>nummer ${pos}</b> van ${rank.length}</p><p>${jaag}</p></div>`;
   }
 
+  // ---------- winkel, cadeau en slokken ----------
+  // Staat onder het gewone scherm en wordt los daarvan bijgewerkt, zodat een aankoop meteen zichtbaar is.
+  const PRIJS = Object.assign({ x2: 40, hint: 60, schild: 40 }, S.prijzen || {});
+  const NAAM = { x2: 'Verdubbelaar', hint: 'Hint', schild: 'Schild' };
+  const ICOON = { x2: '×2', hint: '💡', schild: '🛡' };
+  const rondeNu = () => (isS() ? 'schat' : isW() ? 'wazig' : 'rij');
+  const rk = () => `${state.spel}|${rondeNu()}`;
+  const aantalQ = () => (isS() ? (window.SCHAT || []).filter((s) => s.vraag && typeof s.antwoord === 'number').length : isW() ? state.wn || 0 : (state.sets || []).length);
+  const volgendeQ = () => (state.phase === 'titel' ? 1 : state.phase === 'aftel' ? (state.aftelNaar || 1) : state.phase === 'reveal' && state.q < aantalQ() ? state.q + 1 : 0);
+  let verzoek = {}, geef = {}, geefKey = '', kadoGevraagd = '', slokGestuurd = '', wLaatst = '';
+  const slk = (n) => `${n} ${n === 1 ? 'slok' : 'slokken'}`;
+  function winkelHTML() {
+    if (!joined || !me || state.titelscherm || state.showScores) return '';
+    const ph = state.phase, mijn = (state.koop && state.koop[pid]) || {}, sc = myScore(), drank = state.drank !== false;
+    const kd = state.kado || null, keuze = (kd && kd.keuze && kd.keuze[pid]) || '';
+    const gratis = (k) => !!kd && kd.voor === rondeNu() && keuze === k && !mijn[k];
+    const prijs = (k) => (gratis(k) ? 0 : PRIJS[k]);
+    const nm = (id) => esc((players[id] || {}).naam || '?');
+    if (verzoek.rk !== rk()) verzoek = {};
+    const vq = volgendeQ();
+    if (verzoek.x2 && verzoek.x2 !== vq && !mijn.x2) delete verzoek.x2;
+    if (verzoek.hint && (ph !== 'question' || verzoek.hint !== state.q) && !mijn.hint) delete verzoek.hint;
+    const kaart = (k, uitleg, rechts) => `<div class="wk-kaart${rechts.aan ? ' aan' : ''}"><span class="wk-ic">${ICOON[k]}</span>
+      <div class="wk-tekst"><b>${NAAM[k]}</b><span>${uitleg}</span></div>${rechts.html}</div>`;
+    const knop = (k) => {
+      const pr = prijs(k);
+      if (verzoek[k] && !mijn[k]) return { html: '<span class="wk-vast">…</span>' };
+      if (sc < pr) return { html: `<span class="wk-uit">${pr} punten<br>te duur</span>` };
+      return { html: `<button class="primary wk-koop" data-koop="${k}">${pr ? pr + ' punten' : 'Gratis'}</button>` };
+    };
+    const vast = (t) => ({ aan: true, html: `<span class="wk-vast">${t}</span>` });
+    let uit = '';
+
+    // slokken: uitdelen, krijgen, tegenhouden
+    if (ph === 'rondeuit' && drank) {
+      const pod = (state.pod || []).find((x) => x.id === pid), lijst = state.uit || [];
+      if (pod && !(state.slok && state.slok[pid])) {
+        if (geefKey !== rk()) { geef = {}; geefKey = rk(); }
+        const over = pod.n - Object.values(geef).reduce((s, n) => s + n, 0);
+        const anderen = ranglijst(players, state.scores).filter((x) => x.id !== pid);
+        uit += `<div class="wk-blok"><h3>🥂 Deel ${slk(pod.n)} uit</h3>
+          <p class="wk-sub">${slokGestuurd === rk() ? 'Verstuurd…' : over ? `Nog <b>${over}</b> te verdelen` : 'Alles verdeeld. Druk op Uitdelen.'}</p>
+          ${anderen.map((x) => `<div class="wk-rij${geef[x.id] ? ' aan' : ''}">${avatarHTML(x, 'sm')}<span class="wk-naam">${esc(x.naam)}</span>
+            <button class="ghost wk-pm" data-slok="-1" data-wie="${esc(x.id)}" aria-label="Eén slok minder voor ${esc(x.naam)}"${geef[x.id] ? '' : ' disabled'}>−</button><b>${geef[x.id] || 0}</b>
+            <button class="primary wk-pm" data-slok="1" data-wie="${esc(x.id)}" aria-label="Eén slok meer voor ${esc(x.naam)}"${over ? '' : ' disabled'}>+</button></div>`).join('')}
+          <button class="primary" id="slok-ok"${over || slokGestuurd === rk() ? ' disabled' : ''}>${over ? `Eerst alle ${pod.n} verdelen` : 'Uitdelen 🥂'}</button></div>`;
+      } else if (pod) uit += '<div class="wk-blok"><p class="wk-sub">🥂 Uitgedeeld ✓ Kijk naar de tv.</p></div>';
+      const voorMij = lijst.filter((u) => u.aan === pid), terug = lijst.filter((u) => u.van === pid && u.schild);
+      if (voorMij.length || terug.length) {
+        uit += `<div class="wk-blok">${voorMij.map((u) => (u.schild
+          ? `<p class="wk-meld goed">🛡 Je schild hield ${slk(u.n)} van ${nm(u.van)} tegen</p>`
+          : `<p class="wk-meld">🥂 Je krijgt <b>${slk(u.n)}</b> van ${nm(u.van)}</p>`)).join('')}
+          ${terug.map((u) => `<p class="wk-meld">🛡 ${nm(u.aan)} had een schild: <b>${slk(u.n)}</b> terug naar jou</p>`).join('')}</div>`;
+      }
+    }
+
+    // cadeau voor wie onderaan staat
+    if (kd && (kd.onder || []).includes(pid) && ((ph === 'rondeuit' && state.stand) || kd.voor === rondeNu())) {
+      if (!keuze) {
+        const bezig = kadoGevraagd === `${state.spel}|${kd.voor}`;
+        uit += `<div class="wk-blok"><h3>🎁 Kies je cadeau</h3><p class="wk-sub">Je staat onderaan, dus jij krijgt er één gratis voor de volgende ronde.</p>
+          ${['x2', 'hint', 'schild'].filter((k) => k !== 'schild' || drank).map((k) => kaart(k, { x2: 'Dubbele punten op één vraag', hint: 'Hulp bij één vraag', schild: 'Houdt slokken tegen bij het podium' }[k],
+            { html: bezig ? '<span class="wk-vast">…</span>' : `<button class="primary wk-koop" data-kado="${k}">Kies</button>` })).join('')}</div>`;
+      } else if (ph === 'rondeuit') uit += `<div class="wk-blok"><p class="wk-meld goed">🎁 Je cadeau: <b>${NAAM[keuze]}</b>. Gratis in de volgende ronde.</p></div>`;
+    }
+
+    // de winkel zelf
+    if (['titel', 'aftel', 'question', 'reveal'].includes(ph)) {
+      const rijen = [];
+      if (mijn.x2) {
+        const r = state.results && state.results[pid];
+        if (mijn.x2 === vq) rijen.push(kaart('x2', 'Staat klaar voor de volgende vraag', vast('Ingezet ✓')));
+        else if (mijn.x2 === state.q && ph === 'question') rijen.push(kaart('x2', 'Goed antwoord telt nu dubbel', vast('Staat aan')));
+        else if (mijn.x2 === state.q && ph === 'reveal') rijen.push(kaart('x2', r && r.pts ? 'Gelukt: je punten zijn verdubbeld!' : 'Mislukt: je inzet is weg', vast(r && r.pts ? '🎉' : '😬')));
+        else if (ph !== 'question') rijen.push(kaart('x2', 'Deze ronde al gebruikt', { html: '<span class="wk-uit">op</span>' }));
+      } else if (vq) rijen.push(kaart('x2', 'Volgende vraag goed? Dubbele punten.', knop('x2')));
+      if (ph === 'question') {
+        const klaar = isS() ? sGetal != null : isW() ? wTekst != null : vast_();
+        if (mijn.hint === state.q) rijen.push(kaart('hint', esc((mijn.h && mijn.h.t) || ''), vast('💡')));
+        else if (!mijn.hint && !klaar && !dicht) rijen.push(kaart('hint', isS() ? 'Hoger of lager dan een richtgetal' : isW() ? 'De eerste letter van het antwoord' : 'De goede plek van één kaart', knop('hint')));
+      }
+      if (drank) {
+        if (mijn.schild === 1) rijen.push(kaart('schild', 'Houdt slokken tegen bij het podium', vast('Actief ✓')));
+        else if (!mijn.schild && ph !== 'question') rijen.push(kaart('schild', 'Houdt slokken tegen bij het podium', knop('schild')));
+      }
+      if (rijen.length) uit += `<div class="wk-blok"><h3>Inzetten <small>van elk één per ronde</small></h3>${rijen.join('')}</div>`;
+    }
+    return uit;
+  }
+  const vast_ = () => vast;
+  function winkel() {
+    const el = app.querySelector('#winkel');
+    if (!el) return;
+    const html = winkelHTML();
+    if (html !== wLaatst || !el.firstChild !== !html) { wLaatst = html; el.innerHTML = html; }
+    const b = app.querySelector('header.me b');
+    if (b) b.textContent = myScore();
+  }
+  app.addEventListener('click', (e) => {
+    const k = e.target.closest('[data-koop]'), c = e.target.closest('[data-kado]'), s = e.target.closest('[data-slok]');
+    if (k) {
+      const wat = k.dataset.koop, w = wat === 'x2' ? volgendeQ() : wat === 'hint' ? state.q : 1;
+      if (!w) return;
+      verzoek = { ...verzoek, rk: rk(), [wat]: w };
+      DB.set(`${base}/answers/koop/${pid}`, verzoek);
+      if (navigator.vibrate) navigator.vibrate(20);
+      return winkel();
+    }
+    if (c && state.kado) {
+      kadoGevraagd = `${state.spel}|${state.kado.voor}`;
+      DB.set(`${base}/answers/cadeau/${pid}`, { s: state.spel, voor: state.kado.voor, k: c.dataset.kado });
+      return winkel();
+    }
+    if (s) {
+      const wie = s.dataset.wie, n = (geef[wie] || 0) + Number(s.dataset.slok);
+      if (n > 0) geef[wie] = n; else delete geef[wie];
+      return winkel();
+    }
+    if (e.target.closest('#slok-ok')) {
+      slokGestuurd = rk();
+      DB.set(`${base}/answers/slok/${pid}`, { rk: rk(), geef });
+      return winkel();
+    }
+  });
+
   function body() {
     const rank = ranglijst(players, state.scores);
     const pos = rank.findIndex((p) => p.id === pid) + 1;
@@ -405,7 +530,8 @@
         <div class="demo-nav"><button class="ghost" id="demo-terug">◀</button><button class="primary" id="demo-verder">Volgende ▶</button></div>`;
     }
     if (state.phase === 'intro' || state.phase === 'titel') return '<div class="big">📅</div><h2>Op een rij!</h2><p class="sub">Kijk naar de tv voor de uitleg. Zo meteen zet je hier vier nieuwsfeiten op volgorde.</p>';
-    return `<div class="big wave">👋</div><h2>Je bent binnen, ${esc(me.naam)}!</h2><p class="sub">Kijk naar de tv. De show begint zo.</p>`;
+    return `<div class="big wave">👋</div><h2>Je bent binnen, ${esc(me.naam)}!</h2><p class="sub">Kijk naar de tv. De show begint zo.</p>
+      <p class="hint">Je begint met ${S.startPunten == null ? 100 : S.startPunten} punten. Daarmee koop je per ronde een verdubbelaar (${PRIJS.x2}) of een hint (${PRIJS.hint}). Fout? Dan ben je alleen de prijs kwijt.</p>`;
   }
 
   // Draait deze telefoon een andere versie dan de tv, of kent hij een nieuwsfeit niet?
@@ -441,7 +567,7 @@
     if (/^[A-Z]{4}$/.test(state.naar || '')) return location.replace('index.html?room=' + state.naar + '&v=' + (window.V || ''));
     if (!joined) return;
     if (verouderd()) return herlaad();
-    try { teken(); } catch (e) { console.error(e); herlaad(); }
+    try { teken(); winkel(); } catch (e) { console.error(e); herlaad(); }
   }
 
   function teken() {
@@ -453,7 +579,8 @@
     viewKey = key;
     if (live) laadOrde();
     app.innerHTML = `<header class="me">${avatarHTML(me, 'sm')}<span>${esc(me.naam)}</span>${mijnPlek().pos && mijnPlek().rank[0].score ? `<i class="nr">#${mijnPlek().pos}</i>` : ''}<b>${myScore()}</b></header>
-      <section class="view ${fresh ? 'in' : ''}">${body()}</section>`;
+      <section class="view ${fresh ? 'in' : ''}">${body()}</section><div id="winkel" class="winkel"></div>`;
+    wLaatst = '';
     clearInterval(tick);
     if (uitleg) { demoN = 0; demo(); }
     if (state.phase === 'aftel' && !state.showScores) {
@@ -484,7 +611,7 @@
         const left = Math.max(0, 1 - (Date.now() - t0) / dur);
         const bar = document.querySelector('#pbar');
         if (bar) bar.style.width = left * 100 + '%';
-        if (!left) { clearInterval(tick); los(); dicht = true; markChoice(); wzMark(); scMark(); }
+        if (!left) { clearInterval(tick); los(); dicht = true; markChoice(); wzMark(); scMark(); winkel(); }
       }, 100);
     }
   }
@@ -498,7 +625,7 @@
     sGetal = n;
     localStorage.setItem(ansKey(), JSON.stringify({ getal: n }));
     DB.set(`${base}/answers/s${state.q}/${pid}`, { getal: n });
-    scMark();
+    scMark(); winkel();
     if (navigator.vibrate) navigator.vibrate(30);
     document.activeElement && document.activeElement.blur();
   });
@@ -510,7 +637,7 @@
     wTekst = tekst;
     localStorage.setItem(ansKey(), JSON.stringify({ tekst }));
     DB.set(`${base}/answers/w${state.q}/${pid}`, { tekst });
-    wzMark(); scMark();
+    wzMark(); scMark(); winkel();
     if (navigator.vibrate) navigator.vibrate(30);
     document.activeElement && document.activeElement.blur();
   });
@@ -520,7 +647,7 @@
     if (e.target.closest('#klaar') && !vast && !dicht) {
       vast = true;
       stuur();
-      markChoice();
+      markChoice(); winkel();
       if (navigator.vibrate) navigator.vibrate(30);
     }
   });

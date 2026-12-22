@@ -40,7 +40,10 @@ window.SHOW = {
   },
   aftellen: 5,
   schatTijd: 30,        // seconden voor een schatvraag
-  wazigTijd: 20,        // seconden waarin een wazige foto scherp wordt
+  wazigTijd: 30,        // seconden waarin een wazige foto scherp wordt
+  startPunten: 100,     // iedereen begint hiermee, om iets in te kunnen zetten
+  prijzen: { x2: 40, hint: 60, schild: 40 },   // verdubbelaar, hint en schild: van elk één per ronde
+  slokken: [5, 3, 1],   // drankspel: zoveel slokken delen nummer 1, 2 en 3 van een ronde uit
   aftellenKort: 3,      // aftellen voor elke volgende vraag (0 = niet)       // tellen voor een ronde begint (0 = niet aftellen); bij 5 klinkt het aftelgeluid uit aftel.wav
   tijdPerVraag: 45,   // seconden
   punten: 100,        // punten voor een goed antwoord

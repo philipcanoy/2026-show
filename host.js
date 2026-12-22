@@ -31,7 +31,8 @@
   const base = 'rooms/' + room;
   const joinURL = new URL('index.html?room=' + room + '&v=' + window.V, location.href).href;
   const kortURL = new URL('./?room=' + room, location.href).href.replace(/^https?:\/\//, '');
-  const save = () => { state.v = window.V; return DB.set(base + '/state', state); };
+  let DRANK = localStorage.getItem('show-drank') !== '0';
+  const save = () => { state.v = window.V; state.drank = DRANK; return DB.set(base + '/state', state); };
   if (state.v !== window.V) await save();
 
   let players = {}, answers = {}, seen = {}, screenKey = '', lastFx = '';
@@ -85,7 +86,126 @@
   function startRound() {
     DB.set(base + '/answers', null);
     state = { phase: 'titel', spel: Date.now(), sets: kiesRijen(), q: 0, scores: state.scores || {}, basis: { ...(state.scores || {}) } };
+    startPunten();
     save();
+  }
+
+  // ---------- winkel, cadeau en drankspel ----------
+  // Iedereen begint met een startbedrag. Daarmee koop je per ronde één verdubbelaar, één hint en één schild.
+  // De tv beslist: telefoons vragen iets aan onder answers/koop, de tv controleert het en rekent af.
+  const PRIJS = Object.assign({ x2: 40, hint: 60, schild: 40 }, S.prijzen || {});
+  const START = S.startPunten == null ? 100 : S.startPunten;
+  const SLOK = S.slokken || [5, 3, 1];
+  function startPunten() {
+    if (['welkom', 'lobby'].includes(state.phase)) return false;
+    const sc = state.scores || (state.scores = {});
+    let n = 0;
+    Object.keys(players).forEach((p) => {
+      if (sc[p] == null) { sc[p] = START; state.basis = state.basis || {}; state.basis[p] = START; n++; }
+    });
+    return n > 0;
+  }
+  const rk = () => `${state.spel}|${rondeNu()}`;
+  const koopVan = (p) => (state.koop && state.koop[p]) || {};
+  const kadoVan = (p) => (state.kado && state.kado.voor === rondeNu() && state.kado.keuze && state.kado.keuze[p]) || '';
+  const prijsVoor = (p, k) => (kadoVan(p) === k && !koopVan(p)[k] ? 0 : PRIJS[k]);
+  // De vraag waarvoor je nu een verdubbelaar kunt inzetten: altijd de eerstvolgende.
+  const volgendeQ = () => (state.phase === 'titel' ? 1 : state.phase === 'aftel' ? (state.aftelNaar || 1) : state.phase === 'reveal' && state.q < total() ? state.q + 1 : 0);
+  function maakHint() {
+    if (isS()) {
+      const a = SC[state.q - 1].antwoord, f = Math.random() < .5 ? .5 + Math.random() * .3 : 1.25 + Math.random() * .55;
+      let r = Number((a * f).toPrecision(2));
+      if (r === a) r = a + (a || 1);
+      return { t: `${a > r ? 'Hoger' : 'Lager'} dan ${getal(r)}` };
+    }
+    if (isW()) {
+      const t = String(WZ[state.q - 1].toon || '').trim().replace(/^(de|het|een)\s+/i, '');
+      return { t: `Begint met de letter ${t.charAt(0).toUpperCase()}` };
+    }
+    const juist = opVolgorde(state.kaarten), i = Math.floor(Math.random() * juist.length), e = EV[juist[i]];
+    return { t: `${e.kort || e.titel}: plek ${i + 1} van boven` };
+  }
+  function koop(p, k) {
+    if (!players[p] || !PRIJS[k]) return false;
+    const sc = state.scores || (state.scores = {}), mijn = koopVan(p), pr = prijsVoor(p, k);
+    if (mijn[k] || (sc[p] || 0) < pr) return false;
+    let w = 1;
+    if (k === 'x2') { w = volgendeQ(); if (!w) return false; }
+    else if (k === 'hint') { if (state.phase !== 'question') return false; w = state.q; }
+    else if (!DRANK || !['titel', 'aftel', 'question', 'reveal'].includes(state.phase)) return false;
+    state.koop = state.koop || {};
+    state.koop[p] = { ...mijn, [k]: w };
+    if (k === 'hint') state.koop[p].h = maakHint();
+    sc[p] = (sc[p] || 0) - pr;
+    return true;
+  }
+  // Verdubbelaar verrekenen bij de uitslag: goed is dubbel, fout levert niets op (de prijs was al betaald).
+  function verdubbel(results, scores) {
+    Object.keys(results).forEach((p) => {
+      const k = koopVan(p), r = results[p];
+      if (k.x2 === state.q) { r.x2 = 1; if (r.pts) { scores[p] = (scores[p] || 0) + r.pts; r.pts *= 2; } }
+      if (k.hint === state.q) r.hint = 1;
+    });
+  }
+  const bdg = (r) => (r.x2 ? ' <s class="bdg">×2</s>' : '') + (r.hint ? ' <s class="bdg h">hint</s>' : '');
+  function inzetHTML() {
+    if (state.phase !== 'reveal') return '';
+    const k = state.koop || {}, res = state.results || {};
+    const x = Object.keys(k).filter((p) => k[p].x2 === state.q), raak = x.filter((p) => res[p] && res[p].pts > 0).length;
+    const hn = Object.keys(k).filter((p) => k[p].hint === state.q).length, d = [];
+    if (x.length) d.push(`×2 ${x.length} keer ingezet: ${raak} raak, ${x.length - raak} mis`);
+    if (hn) d.push(`${hn} ${hn === 1 ? 'hint' : 'hints'} gekocht`);
+    return d.length ? `<span class="inzet">${d.join(' · ')}</span>` : '';
+  }
+  // Einde van een ronde: wie deelt er slokken uit, en wie krijgt een cadeau voor de volgende ronde?
+  function rondeKlaar() {
+    state.pod = null; state.slok = null; state.uit = null; state.kado = null;
+    if (DRANK) state.pod = rondeLijst().slice(0, 3).filter((p) => p.score > 0).map((p, i) => ({ id: p.id, n: SLOK[i] }));
+    const voor = rondeNu() === 'rij' && WZ.length ? 'wazig' : !isS() && SC.length ? 'schat' : '';
+    const r = ranglijst(players, state.scores), n = Math.floor(r.length / 3);
+    if (voor && n) state.kado = { voor, onder: r.slice(-n).map((p) => p.id) };
+  }
+  function kiesKado(p, v) {
+    const kd = state.kado;
+    if (!kd || !v || v.s !== state.spel || v.voor !== kd.voor || !(kd.onder || []).includes(p)) return false;
+    if ((kd.keuze && kd.keuze[p]) || !PRIJS[v.k] || (v.k === 'schild' && !DRANK)) return false;
+    if (state.phase !== 'rondeuit' && kd.voor !== rondeNu()) return false;
+    kd.keuze = kd.keuze || {}; kd.keuze[p] = v.k;
+    return true;
+  }
+  function deelUit(p, v) {
+    const pod = (state.pod || []).find((x) => x.id === p);
+    if (state.phase !== 'rondeuit' || !pod || !v || v.rk !== rk() || (state.slok && state.slok[p])) return false;
+    const geef = v.geef || {}, doel = Object.keys(geef).filter((t) => geef[t] > 0);
+    if (doel.some((t) => t === p || !players[t] || geef[t] !== Math.floor(geef[t])) || doel.reduce((s, t) => s + geef[t], 0) !== pod.n) return false;
+    state.slok = state.slok || {}; state.slok[p] = 1;
+    state.uit = state.uit || [];
+    doel.forEach((t) => {
+      const sch = koopVan(t).schild === 1;       // een schild houdt één uitdeelbeurt tegen
+      if (sch) state.koop[t].schild = 2;
+      state.uit.push(sch ? { van: p, aan: t, n: geef[t], schild: 1 } : { van: p, aan: t, n: geef[t] });
+    });
+    return true;
+  }
+  function verwerk() {
+    let ch = false;
+    const k = answers.koop || {}, c = answers.cadeau || {}, s = answers.slok || {};
+    Object.keys(k).forEach((p) => {
+      const v = k[p] || {};
+      if (v.rk !== rk()) return;
+      if (v.x2 && v.x2 === volgendeQ() && koop(p, 'x2')) ch = true;
+      if (v.hint && v.hint === state.q && koop(p, 'hint')) ch = true;
+      if (v.schild && koop(p, 'schild')) ch = true;
+    });
+    Object.keys(c).forEach((p) => { if (kiesKado(p, c[p])) ch = true; });
+    Object.keys(s).forEach((p) => { if (deelUit(p, s[p])) ch = true; });
+    if (ch) save();
+  }
+  function toggleDrank() {
+    DRANK = !DRANK;
+    localStorage.setItem('show-drank', DRANK ? '1' : '0');
+    save();
+    melding(DRANK ? '🥂 Drankspel aan: de top 3 van elke ronde deelt slokken uit' : '🥂 Drankspel uit');
   }
 
   // Eigen venster in de pagina; pop-ups van de browser worden niet overal getoond.
@@ -138,7 +258,7 @@
     state = ronde === 'schat' ? { phase: 'titel', ronde: 'schat', spel, q: 0, scores }
       : ronde === 'wazig' ? { phase: 'titel', ronde: 'wazig', spel, q: 0, wn: WZ.length, scores }
         : { phase: 'titel', spel, sets: bewaardeSets, q: 0, scores };
-    state.basis = { ...scores }; podiumStart = 0;
+    state.basis = { ...scores }; podiumStart = 0; startPunten();
     if (!q) return save();
     DB.set(`${base}/answers/${LETTER[ronde]}${q}`, null);
     ask(q);
@@ -191,7 +311,7 @@
   // ---------- ronde 3: Dichtst erbij! ----------
   const ST = S.schatTijd || 30;
   function startSchat() {
-    state = { phase: 'titel', ronde: 'schat', spel: state.spel, q: 0, scores: state.scores || {}, basis: { ...(state.scores || {}) } };
+    state = { phase: 'titel', ronde: 'schat', spel: state.spel, q: 0, scores: state.scores || {}, basis: { ...(state.scores || {}) }, kado: state.kado || null };
     save();
   }
   function askS(q) {
@@ -217,6 +337,7 @@
       results[pid] = { ok: raak, raak, pts, getal: given[pid].getal, naast: d };
       scores[pid] = (scores[pid] || 0) + pts;
     });
+    verdubbel(results, scores);
     rangschik(results);
     Object.values(results).forEach((r) => { delete r.snelste; });   // snelheid telt hier niet
     state.antwoord = s.antwoord; state.results = results; state.scores = scores; state.phase = 'reveal';
@@ -224,7 +345,7 @@
   }
 
   function startWazig() {
-    state = { phase: 'titel', ronde: 'wazig', spel: state.spel, q: 0, wn: WZ.length, scores: state.scores || {}, basis: { ...(state.scores || {}) } };
+    state = { phase: 'titel', ronde: 'wazig', spel: state.spel, q: 0, wn: WZ.length, scores: state.scores || {}, basis: { ...(state.scores || {}) }, kado: state.kado || null };
     save();
   }
   // Nakijken van een ingetypt antwoord. Hoofdletters, accenten en spaties tellen niet,
@@ -300,6 +421,7 @@
       results[pid] = { ok, pts, bonus, tekst: a.tekst.slice(0, 40) };
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
+    verdubbel(results, scores);
     rangschik(results);
     state.antwoord = w.toon; state.results = results; state.scores = scores; state.phase = 'reveal';
     save();
@@ -343,6 +465,7 @@
       results[pid] = { ok, goed, pts, volgorde: a.volgorde };
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
+    verdubbel(results, scores);
     rangschik(results);
     state.juist = juist;
     state.results = results;
@@ -372,7 +495,7 @@
       case 'reveal':
         if (state.q < total()) return aftellen(state.q + 1);
         // eerst het podium van deze ronde, daarna pas verder
-        podiumStart = 0; state.phase = 'rondeuit'; state.showScores = false; return save();
+        podiumStart = 0; state.phase = 'rondeuit'; state.showScores = false; rondeKlaar(); return save();
       case 'rondeuit':
         if (!state.stand) { state.stand = true; return save(); }     // na het podium eerst de stand
         podiumStart = 0; state.stand = null;
@@ -402,7 +525,7 @@
     Object.keys(players).forEach((p) => { r[p] = (sc[p] || 0) - (b[p] || 0); });
     return ranglijst(players, r);
   }
-  function podiumHTML(list, titel, sub) {
+  function podiumHTML(list, titel, sub, ronde) {
     if (!podiumStart) podiumStart = Date.now();
     const t = ((Date.now() - podiumStart) / 1000).toFixed(2);
     const plek = (i) => {
@@ -411,14 +534,22 @@
       return `<div class="pod p${i + 1} score-row-pod" data-pid="${esc(p.id)}">
         <div class="pod-wie">${i === 0 ? '<span class="pod-kroon">👑</span>' : ''}${avatarHTML(p)}
           <span class="pod-naam">${esc(p.naam)}</span><span class="pod-pts">${p.score} punten</span></div>
-        <div class="pod-blok"><b>${i + 1}</b></div></div>`;
+        <div class="pod-blok${slok[p.id] ? ' met' : ''}"><b>${i + 1}</b>${slok[p.id] ? `<span class="pod-slok">🥂 deelt <i>${slok[p.id]} ${slok[p.id] === 1 ? 'slok' : 'slokken'}</i> uit</span>` : ''}</div></div>`;
     };
+    const slok = {}, nm = (id) => esc((players[id] || {}).naam || '?');
+    if (ronde) (state.pod || []).forEach((x) => { slok[x.id] = x.n; });
+    const uit = ronde ? state.uit || [] : [];
+    const proost = !ronde || !(state.pod || []).length ? '' : `<div class="pod-proost"><b>Proost</b>${uit.length
+      ? (state.pod || []).filter((x) => uit.some((u) => u.van === x.id)).map((x) => `<span><u>${nm(x.id)} →</u> ${uit.filter((u) => u.van === x.id)
+        .map((u) => `${nm(u.aan)} <i>${u.n}</i>${u.schild ? ' <em>🛡 schild, terug</em>' : ''}`).join(' · ')}</span>`).join('')
+      : '<span class="wacht">De top 3 deelt uit op de telefoon…</span>'}</div>`;
     const rest = list.slice(3);
-    return `<section class="scores eind" style="--t:-${t}s">
+    return `<section class="scores eind${proost ? ' proost' : ''}" style="--t:-${t}s">
       <h1>${titel || '🎆 Eindstand'}</h1>${sub ? `<p class="pod-sub">${sub}</p>` : ''}
       <div class="podium">${plek(1)}${plek(0)}${plek(2)}</div>
       ${rest.length ? `<div class="pod-rest">${rest.map((p, i) => `<div class="score-row" data-pid="${esc(p.id)}">
         <span class="rank">${i + 4}</span>${avatarHTML(p)}<span class="nm">${esc(p.naam)}</span><span class="pts">${p.score}</span></div>`).join('')}</div>` : ''}
+      ${proost}
     </section>`;
   }
   // De beste spelers van deze vraag als rijtjes: plek, plaatje, naam, wat ze deden en hun punten.
@@ -426,7 +557,7 @@
     const res = state.results || {};
     return Object.keys(res).filter((p) => players[p] && res[p].plek).sort((a, b) => res[a].plek - res[b].plek).slice(0, max)
       .map((p, i) => `<div class="sc-rij${res[p].plek === 1 && res[p].pts ? ' raak' : ''}" style="--n:${i}">
-        <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}</span>${wat(res[p])}<u>+${res[p].pts}${res[p].bonus ? ' ⭐' : ''}</u></div>`).join('');
+        <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}${bdg(res[p])}</span>${wat(res[p])}<u>+${res[p].pts}${res[p].bonus ? ' ⭐' : ''}</u></div>`).join('');
   }
   function top3HTML() { return ''; }
   // De stand na een ronde. Iedereen staat eerst op de plek van vóór de ronde en schuift dan
@@ -448,6 +579,7 @@
           <b class="st-plek">${i + 1}</b><span class="st-av">${avatarHTML(p)}${medaille[p.id] ? `<i class="st-med">${medaille[p.id]}</i>` : ''}</span>
           <span class="st-naam">${esc(p.naam)}</span><em class="st-wissel"></em><u class="st-erbij"></u><span class="st-pts">${p.score}</span></div>`).join('')}
       </div>
+      ${state.kado && (state.kado.onder || []).length ? `<p class="stand-kado">🎁 Cadeau voor de onderste ${state.kado.onder.length}: kies er één op je telefoon</p>` : ''}
     </section>`;
   }
   function standAnimatie() {
@@ -521,12 +653,12 @@
     const s = state.s || {}, rev = state.phase === 'reveal', res = state.results || {}, src = fotos[s.id];
     const rij = Object.keys(res).filter((p) => players[p]).sort((a, b) => res[a].plek - res[b].plek);
     return `<section class="sc">
-      <p class="kicker">Vraag ${state.q} van ${total()}</p>
+      <p class="kicker">Vraag ${state.q} van ${total()}${inzetHTML()}</p>
       <h1 class="rij-vraag">${esc(s.vraag || '')}</h1>
       ${rev ? `<div class="sc-uit">
         <div class="sc-antwoord">${src ? `<img class="sc-foto klein" src="${src}" alt="">` : ''}<p class="wz-label">Het antwoord</p><p class="sc-getal">${getal(state.antwoord)}</p><p class="sc-eenheid">${esc(s.eenheid || '')}</p></div>
         <div class="sc-lijst groot${rij.length > 8 ? ' veel' : ''}" style="--rijen:${Math.max(4, rij.length > 8 ? Math.ceil(rij.length / 2) : rij.length)};--kolom:${Math.ceil(rij.length / 2)}">${rij.map((p, i) => `<div class="sc-rij${res[p].raak ? ' raak' : ''}" style="--n:${i}">
-          <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}</span>
+          <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}${bdg(res[p])}</span>
           <i>${getal(res[p].getal)}</i><em>${res[p].raak ? '🎯 precies!' : getal(res[p].naast) + ' ernaast'}</em><u>+${res[p].pts}</u></div>`).join('')
     || '<p class="hint">Niemand heeft iets ingestuurd.</p>'}</div>
       </div>${top3HTML()}`
@@ -543,7 +675,7 @@
     const fout = Object.keys(res).filter((p) => !res[p].ok && players[p] && res[p].plek > 5);
     const beste = rev ? besteRijen(5, (r) => `<em class="${r.ok ? '' : 'mis'}">${esc(r.tekst || '')}</em>`) : '';
     return `<section class="wz${rev ? ' rev' : ''}">
-      <p class="kicker">Foto ${state.q} van ${total()}</p>
+      <p class="kicker">Foto ${state.q} van ${total()}${inzetHTML()}</p>
       <h1 class="rij-vraag">${esc(w.vraag || '')}</h1>
       <div class="wz-midden">
         <div class="wz-foto">${src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
@@ -571,7 +703,7 @@
     if (state.phase === 'rondeuit' && !state.showScores && state.stand) return standHTML();
     if (state.phase === 'rondeuit' && !state.showScores) {
       const R = isS() ? RONDE3 : isW() ? RONDE2 : RONDE1, lijst = rondeLijst().slice(0, 5);
-      return lijst.length ? podiumHTML(lijst, `🏅 Winnaars van ${esc(R.titel)}`, 'De top 5 van deze ronde')
+      return lijst.length ? podiumHTML(lijst, `🏅 Winnaars van ${esc(R.titel)}`, 'De top 5 van deze ronde', true)
         : '<section class="scores"><h1>🏅 Ronde klaar</h1><p class="hint">Nog geen spelers</p></section>';
     }
     if (state.phase === 'end') return scoreHTML('🎆 Eindstand');
@@ -623,7 +755,7 @@
       return `<div class="rij-kaart" style="--n:${i}"><span class="rij-emo">${e.emoji}</span><span class="rij-tekst">${e.bron ? `<em>${esc(e.bron)}</em>` : ''}<b>${esc(e.titel)}</b></span></div>`;
     };
     return `<section class="rij">
-      <p class="kicker">Rij ${state.q} van ${total()}</p>
+      <p class="kicker">Rij ${state.q} van ${total()}${inzetHTML()}</p>
       <h1 class="rij-vraag">${isReveal ? 'Zo was de volgorde' : 'Wat gebeurde het eerst, wat het laatst?'}</h1>
       <div class="${isReveal ? 'zo-rij' : 'rij-kaarten'}">${(isReveal ? state.juist : state.kaarten).map(kaart).join('')}</div>
       ${isReveal ? `<div class="sc-lijst plat">${besteRijen(3, (r) => `<em>${r.goed == null ? '' : r.goed + ' van 4 goed'}</em>`)}</div><div id="result" class="result"></div>` + top3HTML()
@@ -652,7 +784,8 @@
     if ($('#alist')) {
       const given = answers[akey()] || {};
       const done = list.filter((p) => given[p.id]);
-      $('#acount').textContent = `${done.length} van ${list.length} hebben ${isS() ? 'geschat' : isW() ? 'geantwoord' : 'een rij gemaakt'}`;
+      $('#acount').textContent = `${done.length} van ${list.length} hebben ${isS() ? 'geschat' : isW() ? 'geantwoord' : 'een rij gemaakt'}`
+        + ((n2) => (n2 ? ` · ×2 ${n2} keer ingezet` : ''))(Object.keys(state.koop || {}).filter((p) => state.koop[p].x2 === state.q).length);
       $('#alist').innerHTML = done.map((p) => avatarHTML(p, 'sm')).join('');
     }
     if ($('#result')) {
@@ -776,7 +909,7 @@
 
   // ---------- gegevens ----------
   DB.on(base + '/state', (s) => { if (s) { state = s; render(); } });
-  DB.on(base + '/players', (v) => { players = v || {}; render(); });
+  DB.on(base + '/players', (v) => { players = v || {}; if (startPunten()) save(); render(); });
   DB.on(base + '/answers', (v) => {
     answers = v || {};
     const given = answers[akey()] || {};
@@ -784,6 +917,7 @@
       const k = isS() ? String(given[pid].getal) : isW() ? String(given[pid].tekst) : (given[pid].volgorde || []).join();
         if (!seen[pid] || seen[pid].k !== k) seen[pid] = { k, t: Date.now() };
     });
+    verwerk();
     render();
   });
 
@@ -890,6 +1024,33 @@
     }, 1500 + Math.random() * Math.max(1500, duur * .55)));
   }, 400);
 
+  // De nepspelers kopen af en toe iets, kiezen hun cadeau en delen slokken uit.
+  const botGedaan = {};
+  const eens = (k) => (botGedaan[k] ? false : (botGedaan[k] = true));
+  setInterval(() => {
+    const bots = botIds();
+    if (!bots.length || state.showScores || state.titelscherm) return;
+    let ch = false;
+    const vq = volgendeQ();
+    if (vq && eens(`x2|${rk()}|${vq}`)) bots.forEach((p) => { if (kans(.12) && koop(p, 'x2')) ch = true; });
+    if (state.phase === 'titel' && eens(`sch|${rk()}`)) bots.forEach((p) => { if (kans(.2) && koop(p, 'schild')) ch = true; });
+    if (state.phase === 'question' && eens(`hint|${rk()}|${state.q}`)) bots.forEach((p) => { if (kans(.08) && koop(p, 'hint')) ch = true; });
+    if (state.phase === 'rondeuit') {
+      const t = (botGedaan.sinds = botGedaan.sindsKey === rk() ? botGedaan.sinds : Date.now()); botGedaan.sindsKey = rk();
+      (state.pod || []).forEach((x, i) => {
+        if (!bots.includes(x.id) || (state.slok && state.slok[x.id]) || Date.now() - t < 9000 + i * 1500) return;
+        const rest = Object.keys(players).filter((p) => p !== x.id), geef = {};
+        for (let n = 0; n < x.n && rest.length; n++) { const d = rest[Math.floor(Math.random() * Math.min(rest.length, 4))]; geef[d] = (geef[d] || 0) + 1; }
+        if (deelUit(x.id, { rk: rk(), geef })) ch = true;
+      });
+    }
+    const kd = state.kado;
+    if (kd && state.phase === 'rondeuit' && state.stand) (kd.onder || []).forEach((p) => {
+      if (bots.includes(p) && !(kd.keuze && kd.keuze[p]) && kans(.25)) { if (kiesKado(p, { s: state.spel, voor: kd.voor, k: ['x2', 'hint', DRANK ? 'schild' : 'x2'][Math.floor(Math.random() * 3)] })) ch = true; }
+    });
+    if (ch) save();
+  }, 700);
+
   // Menu (A): alle knoppen bij elkaar. De letters werken ook zonder het menu.
   function menu() {
     if ($('.modal')) return;
@@ -901,6 +1062,7 @@
       ['k', '', kopieerLink, 'link'],
       ['l', '🎚 Volume en geluiden', geluidspaneel, 'inst'], ['', heeftMuziek ? '🎵 Ander muzieknummer' : '🎵 Muzieknummer kiezen', () => kiezer.click(), 'inst'],
       ['d', '📂 Materiaal laden', () => fkiezer.click(), 'inst'], ['', '💾 Materiaal opslaan', bewaarMateriaal, 'inst'],
+      ['', '🥂 Drankspel', toggleDrank, 'inst', DRANK],
       ['', '🤖 Simulatie', botIds().length ? () => { botsWeg(); melding('🤖 Simulatie uit: de nepspelers zijn weg'); } : botsErbij, 'inst', botIds().length > 0],
       ['', '↩ Terug naar de lobby', naarLobby, 'inst'], ['', '✨ Nieuwe show', nieuweShow, 'inst']
     ];
