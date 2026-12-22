@@ -55,11 +55,12 @@ window.WAZIG = [
 ];
 
 // Ronde "Dichtst erbij!": een schatvraag met een getal. Wie er het dichtst bij zit krijgt de meeste punten.
+// id = de naam van het fotobestand (schat-milka.jpg); laden met toets D, net als de andere foto's.
 // antwoord = het juiste getal, eenheid = wat erachter staat, bron = waar het getal vandaan komt (alleen voor jezelf).
 window.SCHAT = [
-  { vraag: 'Hoe hoog is de London Eye?', antwoord: 135, eenheid: 'meter', bron: 'londoneye.com' },
-  { vraag: 'Hoeveel gram suiker zit er in een reep Milka Alpenmelk van 100 gram?', antwoord: 55, eenheid: 'gram', bron: 'etiket, ah.nl en plus.nl' },
-  { vraag: 'Hoeveel treden heeft de Domtoren in Utrecht?', antwoord: 465, eenheid: 'treden', bron: 'domtoren.nl' },
-  { vraag: 'Hoeveel landen zijn lid van de Verenigde Naties?', antwoord: 193, eenheid: 'landen', bron: 'un.org' },
-  { vraag: 'Hoeveel toetsen heeft een piano?', antwoord: 88, eenheid: 'toetsen', bron: 'standaard piano' }
+  { id: 'schat-londoneye', vraag: 'Hoe hoog is de London Eye?', antwoord: 135, eenheid: 'meter', bron: 'londoneye.com' },
+  { id: 'schat-milka', vraag: 'Hoeveel gram suiker zit er in 100 gram Milka Alpenmelk?', antwoord: 55, eenheid: 'gram', bron: 'etiket, ah.nl en plus.nl' },
+  { id: 'schat-domtoren', vraag: 'Hoeveel treden heeft de Domtoren in Utrecht?', antwoord: 465, eenheid: 'treden', bron: 'domtoren.nl' },
+  { id: 'schat-vn', vraag: 'Hoeveel landen zijn lid van de Verenigde Naties?', antwoord: 193, eenheid: 'landen', bron: 'un.org' },
+  { id: 'schat-piano', vraag: 'Hoeveel toetsen heeft een piano?', antwoord: 88, eenheid: 'toetsen', bron: 'standaard piano' }
 ];

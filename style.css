@@ -564,3 +564,7 @@ form.sc-form .sc-veld { display: grid; gap: .3rem; text-align: center; }
 form.sc-form input { width: 100%; box-sizing: border-box; font-size: 1.8rem; text-align: center; padding: .8rem; font-variant-numeric: tabular-nums; }
 form.sc-form input:disabled { color: #fff; -webkit-text-fill-color: #fff; opacity: 1; border-color: var(--teal); }
 form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppercase; letter-spacing: .14em; font-size: .85rem; }
+.sc-wacht.met-foto { gap: 1.6vh; }
+.sc-foto { display: block; margin: 0 auto; max-height: 46vh; max-width: 62vw; border-radius: 1.4vh; border: .5vh solid rgba(255, 255, 255, .9); box-shadow: 0 2vh 5vh rgba(0, 0, 0, .5); object-fit: contain; }
+.sc-foto.klein { max-height: 22vh; max-width: 100%; margin-bottom: 2vh; border-width: .35vh; }
+.sc-antwoord .sc-getal { font-size: 16vh; }

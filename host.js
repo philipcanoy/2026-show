@@ -170,7 +170,7 @@
       ${WZ.length ? `<h3>Ronde 2 · Wazig!</h3>
       <div class="spring-rij">${knop('wazig', 0, 'Titelkaart')}${WZ.map((w, i) => knop('wazig', i + 1, `Foto ${i + 1}${fotos[w.id] ? '' : ' (niet geladen)'}`)).join('')}</div>` : ''}
       ${SC.length ? `<h3>Ronde 3 · Dichtst erbij!</h3>
-      <div class="spring-rij">${knop('schat', 0, 'Titelkaart')}${SC.map((s, i) => knop('schat', i + 1, `Vraag ${i + 1}`)).join('')}</div>` : ''}
+      <div class="spring-rij">${knop('schat', 0, 'Titelkaart')}${SC.map((s, i) => knop('schat', i + 1, `Vraag ${i + 1}${!s.id || fotos[s.id] ? '' : ' (geen foto)'}`)).join('')}</div>` : ''}
       <h3>Slot</h3>
       <div class="spring-rij">${knop('eind', 0, 'Eindstand met podium')}</div>
       <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
@@ -195,7 +195,7 @@
     seen = {};
     const s = SC[q - 1];
     state.phase = 'question'; state.q = q;
-    state.s = { vraag: s.vraag, eenheid: s.eenheid || '' };
+    state.s = { vraag: s.vraag, eenheid: s.eenheid || '', id: s.id || '' };
     state.dur = ST; state.start = Date.now(); state.deadline = state.start + ST * 1000;
     state.results = null; state.antwoord = null; state.showScores = false;
     save();
@@ -451,19 +451,19 @@
     return Math.pow(Math.max(0, 1 - p / 0.85), 2.4) * 6.5;      // in vmin
   }
   function schatHTML() {
-    const s = state.s || {}, rev = state.phase === 'reveal', res = state.results || {};
+    const s = state.s || {}, rev = state.phase === 'reveal', res = state.results || {}, src = fotos[s.id];
     const rij = Object.keys(res).filter((p) => players[p]).sort((a, b) => res[a].plek - res[b].plek);
     return `<section class="sc">
       <p class="kicker">Vraag ${state.q} van ${total()}</p>
       <h1 class="rij-vraag">${esc(s.vraag || '')}</h1>
       ${rev ? `<div class="sc-uit">
-        <div class="sc-antwoord"><p class="wz-label">Het antwoord</p><p class="sc-getal">${getal(state.antwoord)}</p><p class="sc-eenheid">${esc(s.eenheid || '')}</p></div>
+        <div class="sc-antwoord">${src ? `<img class="sc-foto klein" src="${src}" alt="">` : ''}<p class="wz-label">Het antwoord</p><p class="sc-getal">${getal(state.antwoord)}</p><p class="sc-eenheid">${esc(s.eenheid || '')}</p></div>
         <div class="sc-lijst${rij.length > 8 ? ' veel' : ''}">${rij.map((p, i) => `<div class="sc-rij${res[p].raak ? ' raak' : ''}" style="--n:${i}">
           <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}</span>
           <i>${getal(res[p].getal)}</i><em>${res[p].raak ? '🎯 precies!' : getal(res[p].naast) + ' ernaast'}</em><u>+${res[p].pts}</u></div>`).join('')
     || '<p class="hint">Niemand heeft iets ingestuurd.</p>'}</div>
       </div>`
-    : `<div class="sc-wacht"><p class="sc-vraagteken">?</p><p class="sc-eenheid">${esc(s.eenheid || '')}</p>
+    : `<div class="sc-wacht${src ? ' met-foto' : ''}">${src ? `<img class="sc-foto" src="${src}" alt="">` : '<p class="sc-vraagteken">?</p>'}<p class="sc-eenheid">Antwoord in ${esc(s.eenheid || '')}</p>
         <p class="wz-typ">⌨️ Typ je schatting op je telefoon</p>
         <p class="wz-uitleg">Eén kans. Wie er het dichtst bij zit, krijgt de meeste punten.</p></div>
       <div class="status"><div id="timer" class="timer"></div><div class="answered"><b id="acount"></b><div id="alist" class="alist"></div></div></div>`}
@@ -771,7 +771,7 @@
     d.className = 'modal';
     const st = (ok, t) => `<span class="${ok ? 'ja' : 'nee'}">${ok ? '✓' : '✗'} ${t}</span>`;
     const status = st(heeftMuziek, 'eigen muziek') + st(Geluid.gekozen('aftel'), 'aftelgeluid') + st(Geluid.gekozen('scorebord'), 'scorebord') + st(Geluid.gekozen('eindstand'), 'eindstand')
-      + '<br>' + st(window.TIJDLIJN.every((e) => fotos[e.id]), "foto's Op een rij") + st(WZ.length > 0 && WZ.every((w) => fotos[w.id]), `foto's Wazig (${WZ.filter((w) => fotos[w.id]).length} van ${WZ.length})`);
+      + '<br>' + st(window.TIJDLIJN.every((e) => fotos[e.id]), "foto's Op een rij") + st(WZ.length > 0 && WZ.every((w) => fotos[w.id]), `foto's Wazig (${WZ.filter((w) => fotos[w.id]).length} van ${WZ.length})`) + st(SC.every((s) => !s.id || fotos[s.id]), `foto's Dichtst erbij (${SC.filter((s) => fotos[s.id]).length} van ${SC.filter((s) => s.id).length})`);
     d.innerHTML = `<div class="modal-box menu"><h2>Menu</h2>
       <p class="menu-code">Code van dit spel <b>${esc(room)}</b><span>${Object.keys(players).length} ${Object.keys(players).length === 1 ? 'speler' : 'spelers'} binnen</span></p>
       <div class="menu-lijst">${items.map(([k, label], i) => `<button class="ghost" data-i="${i}"><kbd>${k ? k.toUpperCase() : ''}</kbd><span>${esc(label)}</span></button>`).join('')}</div>
@@ -875,7 +875,7 @@
     v.onsuccess = () => { k.result.forEach((id, i) => zetFoto(id, v.result[i])); toonFotos(); };
   }).catch(() => {});
   fkiezer.onchange = () => {
-    const files = [...fkiezer.files].map((f) => [f.name.replace(/\.[^.]+$/, '').toLowerCase(), f]).filter(([id]) => EV[id] || (window.WAZIG || []).some((w) => w.id === id));
+    const files = [...fkiezer.files].map((f) => [f.name.replace(/\.[^.]+$/, '').toLowerCase(), f]).filter(([id]) => EV[id] || (window.WAZIG || []).some((w) => w.id === id) || (window.SCHAT || []).some((s) => s.id === id));
     if (!files.length) return;
     files.forEach(([id, f]) => zetFoto(id, f));
     toonFotos();
