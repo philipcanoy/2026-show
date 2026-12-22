@@ -30,6 +30,7 @@
   }
   const base = 'rooms/' + room;
   const joinURL = new URL('index.html?room=' + room + '&v=' + window.V, location.href).href;
+  const kortURL = new URL('./?room=' + room, location.href).href.replace(/^https?:\/\//, '');
   const save = () => { state.v = window.V; return DB.set(base + '/state', state); };
   if (state.v !== window.V) await save();
 
@@ -891,25 +892,35 @@
   // Menu (A): alle knoppen bij elkaar. De letters werken ook zonder het menu.
   function menu() {
     if ($('.modal')) return;
+    // [toets, tekst, actie, groep]: 'show' staat meteen in beeld, 'inst' zit onder Instellingen.
     const items = [
-      ['h', '▶ Verder', next], ['z', state.titelscherm || state.phase === 'welkom' ? '🎬 Titelscherm weg' : '🎬 Titelscherm (pauze)', titelscherm],
-      ['e', '🧭 Navigeren: kies een ronde of vraag…', springMenu], ['g', '🏆 Scorebord', toggleScores], ['k', `🔗 Link kopiëren (code ${room})`, kopieerLink],
-      ['s', Geluid.speeltEigen() ? '🎵 Eigen muziek uit' : '🎵 Eigen muziek aan', () => toggleMuziek()], ['', '🎵 Ander muzieknummer kiezen…', () => kiezer.click()],
-      ['l', '🎚 Geluid en eigen geluiden…', geluidspaneel], ['m', Geluid.inst.dempen ? '🔊 Geluid weer aan' : '🔇 Alles dempen', dempen],
-      ['d', "🖼 Foto's laden…", () => fkiezer.click()], ['f', '⛶ Volledig scherm', fullscreen],
-      ['', botIds().length ? '🤖 Testspelers weghalen' : '🤖 20 testspelers erbij (spelen vanzelf mee)', botIds().length ? botsWeg : botsErbij],
-      ['', '↩ Terug naar de lobby (punten op nul)', naarLobby], ['', '✨ Helemaal nieuwe show (nieuwe code)', nieuweShow]
+      ['h', '▶ Verder', next, 'show'], ['e', '🧭 Navigeren', springMenu, 'show'],
+      ['g', '🏆 Scorebord', toggleScores, 'show'], ['z', state.titelscherm || state.phase === 'welkom' ? '🎬 Titelscherm weg' : '🎬 Titelscherm', titelscherm, 'show'],
+      ['m', Geluid.inst.dempen ? '🔊 Geluid aan' : '🔇 Geluid uit', dempen, 'show'], ['f', '⛶ Volledig scherm', fullscreen, 'show'],
+      ['k', '', kopieerLink, 'link'],
+      ['l', '🎚 Volume en geluiden', geluidspaneel, 'inst'], ['', heeftMuziek ? '🎵 Ander muzieknummer' : '🎵 Muzieknummer kiezen', () => kiezer.click(), 'inst'],
+      ['d', "🖼 Foto's laden", () => fkiezer.click(), 'inst'], ['', botIds().length ? '🤖 Testspelers weghalen' : '🤖 20 testspelers erbij', botIds().length ? botsWeg : botsErbij, 'inst'],
+      ['', '↩ Terug naar de lobby', naarLobby, 'inst'], ['', '✨ Nieuwe show', nieuweShow, 'inst']
     ];
     const d = document.createElement('div');
     d.className = 'modal';
     const st = (ok, t) => `<span class="${ok ? 'ja' : 'nee'}">${ok ? '✓' : '✗'} ${t}</span>`;
-    const status = st(heeftMuziek, 'eigen muziek') + st(Geluid.gekozen('aftel'), 'aftelgeluid') + st(Geluid.gekozen('scorebord'), 'scorebord') + st(Geluid.gekozen('eindstand'), 'eindstand')
-      + '<br>' + st(window.TIJDLIJN.every((e) => fotos[e.id]), "foto's Op een rij") + st(WZ.length > 0 && WZ.every((w) => fotos[w.id]), `foto's Wazig (${WZ.filter((w) => fotos[w.id]).length} van ${WZ.length})`) + st(SC.every((s) => !s.id || fotos[s.id]), `foto's Dichtst erbij (${SC.filter((s) => fotos[s.id]).length} van ${SC.filter((s) => s.id).length})`);
+    const status = st(heeftMuziek, 'muziek') + st(Geluid.gekozen('aftel'), 'aftelgeluid') + st(Geluid.gekozen('scorebord'), 'scorebord') + st(Geluid.gekozen('eindstand'), 'eindstand')
+      + '<br>' + st(window.TIJDLIJN.every((e) => fotos[e.id]), "foto's Op een rij") + st(WZ.length > 0 && WZ.every((w) => fotos[w.id]), `foto's Wazig (${WZ.filter((w) => fotos[w.id]).length}/${WZ.length})`) + st(SC.every((s) => !s.id || fotos[s.id]), `foto's Dichtst erbij (${SC.filter((s) => fotos[s.id]).length}/${SC.filter((s) => s.id).length})`);
+    const knop = (it) => `<button class="ghost" data-i="${items.indexOf(it)}"><kbd>${it[0] ? it[0].toUpperCase() : ''}</kbd><span>${esc(it[1])}</span></button>`;
+    const groep = (g) => items.filter((it) => it[3] === g).map(knop).join('');
+    const n = Object.keys(players).length;
     d.innerHTML = `<div class="modal-box menu"><h2>Menu</h2>
-      <p class="menu-code">Code van dit spel <b>${esc(room)}</b><span>${Object.keys(players).length} ${Object.keys(players).length === 1 ? 'speler' : 'spelers'} binnen</span></p>
-      <div class="menu-lijst">${items.map(([k, label], i) => `<button class="ghost" data-i="${i}"><kbd>${k ? k.toUpperCase() : ''}</kbd><span>${esc(label)}</span></button>`).join('')}</div>
-      <p class="menu-status">Eigen geluiden in deze browser: ${status}<br>Kiezen doe je met L. Wat niet gekozen is, hoor je niet.</p>
-      <p class="menu-status">${esc(geluidStatus())}</p>
+      <div class="menu-kop">
+        <p class="menu-code"><b>${esc(room)}</b><span>${n} ${n === 1 ? 'speler' : 'spelers'} binnen</span></p>
+        <button class="menu-link" data-i="${items.findIndex((it) => it[3] === 'link')}"><span>Meedoen:</span><b>${esc(kortURL)}</b><kbd>K</kbd><i>kopieer</i></button>
+      </div>
+      <div class="menu-lijst">${groep('show')}</div>
+      <details class="menu-meer"><summary><kbd>I</kbd>⚙️ Instellingen</summary>
+        <div class="menu-lijst">${groep('inst')}</div>
+        <p class="menu-status">${status}</p>
+        <p class="menu-status">${esc(geluidStatus())}</p>
+      </details>
       <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
     document.body.appendChild(d);
     const sluit = () => { d.remove(); document.removeEventListener('keydown', toets, true); };
@@ -918,13 +929,13 @@
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase(), i = items.findIndex((it) => it[0] === k);
       e.stopPropagation(); e.preventDefault();
-      if (k === 'escape' || k === 'a') sluit(); else if (i >= 0) doe(i);
+      if (k === 'escape' || k === 'a') sluit(); else if (k === 'i') { const m = d.querySelector('.menu-meer'); m.open = !m.open; } else if (k && i >= 0) doe(i);
     };
     document.addEventListener('keydown', toets, true);
     d.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (e.target === d || (b && 'sluit' in b.dataset)) return sluit();
-      if (b) doe(Number(b.dataset.i));
+      if (b && b.dataset.i) doe(Number(b.dataset.i));
     });
   }
   $('#btn-new').onclick = (e) => { e.currentTarget.blur(); menu(); };
@@ -943,11 +954,11 @@
     muziek.src = URL.createObjectURL(file);
     heeftMuziek = true;
     muziekNaam = file.name;
-    mknop.title = `Eigen muziek: ${file.name}. S = aan of uit, Shift+S = ander nummer`;
-    muziek.onerror = () => melding(`⚠️ "${file.name}" is geen afspeelbaar muziekbestand. Kies een ander nummer met Shift+S.`);
+    mknop.title = `Eigen muziek: ${file.name}. Klik voor een ander nummer`;
+    mknop.classList.add('on');
+    muziek.onerror = () => melding(`⚠️ "${file.name}" is geen afspeelbaar muziekbestand. Kies een ander nummer via het menu (A).`);
   }
-  const speel = () => Geluid.eigenAan(true);
-  Geluid.bij(() => mknop.classList.toggle('on', Geluid.speeltEigen()));
+  const speel = () => Geluid.nieuwNummer();
   opslag().then((d) => {
     const q = d.transaction('f').objectStore('f').get('muziek');
     q.onsuccess = () => { if (q.result) { zetMuziek(q.result); speel(); } };
@@ -962,13 +973,12 @@
   function geluidStatus() {
     const t = Geluid.toestand(), g = Geluid.inst, d = [];
     d.push(g.dempen ? 'ALLES GEDEMPT (druk op M)' : 'niet gedempt');
-    d.push(!g.muziek ? 'MUZIEK STAAT UIT (zet aan met L)' : `muziekvolume ${Math.round(g.volMuziek * 100)}%`);
+    d.push(`muziekvolume ${Math.round(g.volMuziek * 100)}%`);
     d.push(t.ctx === 'running' ? 'browsergeluid aan' : 'BROWSERGELUID NOG NIET GESTART (druk op een toets)');
-    if (!heeftMuziek) d.push('GEEN EIGEN MUZIEK GEKOZEN (Shift+S)');
+    if (!heeftMuziek) d.push('GEEN EIGEN MUZIEK GEKOZEN (kies een nummer in dit menu)');
     else {
       let s = `eigen muziek "${muziekNaam}": `;
       if (t.fout) s += 'BESTAND NIET AF TE SPELEN';
-      else if (!t.eigenAan) s += 'STAAT UIT (druk op S)';
       else if (t.wil !== 'eigen') s += 'wacht, hoort niet bij dit scherm';
       else if (t.pauze) s += t.blok ? `DOOR DE BROWSER TEGENGEHOUDEN (${t.blok})` : 'STAAT STIL';
       else s += `speelt, volume ${Math.round(t.vol * 100)}%`;
@@ -977,12 +987,7 @@
     if (t.synth) d.push(`ingebouwde muziek: ${t.synth}`);
     return 'Geluid nu: ' + d.join(' · ');
   }
-  function toggleMuziek(e) {
-    if (!heeftMuziek || (e && e.shiftKey)) return kiezer.click();
-    Geluid.eigenAan(!Geluid.speeltEigen());
-    melding(Geluid.speeltEigen() ? 'Eigen muziek aan: speelt in de lobby, bij het scorebord en na de eindstand' : 'Eigen muziek uit');
-  }
-  mknop.onclick = (e) => { e.currentTarget.blur(); toggleMuziek(e); };
+  mknop.onclick = (e) => { e.currentTarget.blur(); kiezer.click(); };
   // Scorebordgeluid: ook een eigen bestand, op dezelfde manier alleen in deze browser bewaard.
   const skiezer = document.createElement('input');
   skiezer.type = 'file'; skiezer.accept = 'audio/*'; skiezer.hidden = true;
@@ -1047,7 +1052,10 @@
   }
   // Dempen en het geluidspaneel
   const dknop = $('#btn-dempen');
-  const toonDempen = () => { dknop.textContent = Geluid.inst.dempen ? '🔇 Gedempt' : '🔊 Dempen'; dknop.classList.toggle('on', Geluid.inst.dempen); };
+  const dbadge = document.createElement('div');
+  dbadge.id = 'dempbadge'; dbadge.textContent = '🔇 Geluid staat uit · M = weer aan'; dbadge.hidden = true;
+  document.body.appendChild(dbadge);
+  const toonDempen = () => { dknop.textContent = Geluid.inst.dempen ? '🔇 Gedempt' : '🔊 Dempen'; dknop.classList.toggle('on', Geluid.inst.dempen); dbadge.hidden = !Geluid.inst.dempen; };
   Geluid.bij(toonDempen); toonDempen();
   function dempen() {
     Geluid.zet({ dempen: !Geluid.inst.dempen });
@@ -1062,12 +1070,12 @@
     d.className = 'modal';
     d.innerHTML = `<div class="modal-box geluid">
       <h2>Geluid</h2>
-      <label class="g-rij"><input type="checkbox" data-k="muziek" ${g.muziek ? 'checked' : ''}><span>Muziek</span>
+      <label class="g-rij"><i></i><span>Muziek</span>
         <input type="range" min="0" max="100" data-v="volMuziek" value="${Math.round(g.volMuziek * 100)}"></label>
-      <label class="g-rij"><input type="checkbox" data-k="fx" ${g.fx ? 'checked' : ''}><span>Geluidseffecten</span>
+      <label class="g-rij"><i></i><span>Geluidseffecten</span>
         <input type="range" min="0" max="100" data-v="volFx" value="${Math.round(g.volFx * 100)}"></label>
       <label class="g-rij"><input type="checkbox" data-k="aftellen" ${g.aftellen ? 'checked' : ''}><span>Aftellen: ${AFTEL} tellen voor de eerste vraag, ${AFTEL_KORT} voor elke volgende</span></label>
-      <label class="g-rij"><input type="checkbox" data-k="dempen" ${g.dempen ? 'checked' : ''}><span>Alles dempen</span></label>
+      <p class="menu-status">Geluid helemaal uit of aan doe je met M.</p>
       ${Object.keys(EIGEN).map((naam) => `<p class="g-kop">${EIGEN[naam]}</p>
       <div class="g-rij g-bestand"><button class="ghost" data-kies="${naam}">Kies bestand…</button><span id="g-${naam}">${Geluid.gekozen(naam) ? esc(namen[naam] || 'Geladen') : 'Niets gekozen'}</span>
         ${Geluid.gekozen(naam) ? `<button class="ghost" data-wis="${naam}">Weghalen</button>` : ''}</div>`).join('')}
@@ -1120,7 +1128,6 @@
     else if (k === 'a') menu();
     else if (k === 'e') springMenu();
     else if (k === 'arrowleft') { e.preventDefault(); vorige(); }
-    else if (k === 's') toggleMuziek(e);
     else if (k === 'd') fkiezer.click();
     else if (k === 'f') fullscreen();
     else if (k === 'g') toggleScores();

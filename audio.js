@@ -9,12 +9,16 @@ window.Geluid = (function () {
   const OPSLAG = 'show-geluid';
   const inst = { muziek: true, fx: true, volMuziek: 0.7, volFx: 0.8, dempen: false, aftellen: true };
   try { Object.assign(inst, JSON.parse(localStorage.getItem(OPSLAG) || '{}')); } catch (e) { /* standaard */ }
+  // Er is maar één knop voor stil: M. Die begint elke keer op 'aan', en muziek en effecten kunnen niet los uit staan.
+  inst.muziek = true; inst.fx = true; inst.dempen = false;
+  if (!(inst.volMuziek >= 0.1)) inst.volMuziek = 0.7;
+  if (!(inst.volFx >= 0.1)) inst.volFx = 0.8;
 
   let ctx = null, master, busM, busF, galm, ruisBuf;
   let wil = null;            // de achtergrondtrack die nu hoort te spelen
   let actief = null;         // de synthtrack die nu loopt
   let speelFout = '';
-  let eigenEl = null, eigenAan = false, eigenF = 0, eigenTimer = null;   // eigen mp3 van de presentator
+  let eigenEl = null, eigenAan = true, eigenF = 0, eigenTimer = null, vrij = false;   // eigen mp3 van de presentator
   const luisteraars = [];
   // Opgenomen geluiden. Staat hier een bestand voor een naam, dan wint dat van het gemaakte geluid met dezelfde naam.
   const BESTANDEN = { aftel: 'aftel.wav' };      // aftel.wav: vijf tikken en een lange toon, precies een seconde uit elkaar
@@ -69,6 +73,17 @@ window.Geluid = (function () {
   // Browsers laten pas geluid toe na een toets of klik van de gebruiker.
   function ontgrendel() {
     if (!ctx && !bouw()) return;
+    // Safari start een muziekbestand alleen binnen de toetsaanslag of klik zelf. Daarom hier meteen, en niet pas even later.
+    if (eigenEl && eigenEl.src && eigenEl.paused && !eigenEl.error) {
+      const moet = () => wil === 'eigen' && eigenAan;
+      if (moet() || !vrij) {
+        if (!moet()) { eigenF = 0; volumes(); }
+        try {
+          eigenEl.play().then(() => { vrij = true; speelFout = ''; if (moet()) zetMuziek(); else if (!eigenF) eigenEl.pause(); },
+            (e) => { if (!e || e.name !== 'AbortError') speelFout = (e && e.name) || 'fout'; });
+        } catch (e) { /* oude browser */ }
+      }
+    }
     if (ctx.state !== 'running') ctx.resume().then(() => zetMuziek(), () => {});
     else zetMuziek();
   }
@@ -403,7 +418,7 @@ window.Geluid = (function () {
   function fadeEigen(doel) {
     if (!eigenEl) return;
     clearInterval(eigenTimer);
-    if (doel > 0 && eigenEl.paused) eigenEl.play().then(() => { speelFout = ''; }, (e) => { speelFout = (e && e.name) || 'fout'; });
+    if (doel > 0 && eigenEl.paused) eigenEl.play().then(() => { vrij = true; speelFout = ''; }, (e) => { if (!e || e.name !== 'AbortError') speelFout = (e && e.name) || 'fout'; });
     eigenTimer = setInterval(() => {
       eigenF += Math.sign(doel - eigenF) * 0.06;
       if (Math.abs(doel - eigenF) < 0.07) {
@@ -455,6 +470,7 @@ window.Geluid = (function () {
     },
     // De eigen mp3 van de presentator loopt ook via dit systeem, zodat er nooit twee tracks tegelijk spelen.
     eigen(el) { eigenEl = el; el.loop = true; eigenF = 0; volumes(); },
+    nieuwNummer() { eigenF = 0; volumes(); zetMuziek(); },
     eigenAan(aan) { eigenAan = !!aan; zetMuziek(); luisteraars.forEach((f) => f()); },
     speeltEigen: () => eigenAan,
     // Voor de statusregel in het menu: wat doet het geluid op dit moment?
