@@ -594,19 +594,37 @@
     setTimeout(() => {
       if (!veld.isConnected) return;
       veld.classList.add('schuif');
+      // Soepel schuiven: elke rij krijgt meteen zijn eindplek en eindmaat, en wordt met een verschuiving en schaal
+      // teruggezet naar waar hij stond. Daarna laten we alleen die verschuiving wegglijden; dat tekent de browser
+      // zonder de hele pagina steeds opnieuw in te delen.
+      const rijen = nieuw.map((p) => veld.querySelector(`.stand-rij[data-id="${CSS.escape(p.id)}"]`));
+      const oudR = rijen.map((el) => el && el.getBoundingClientRect());
       nieuw.forEach((p, i) => {
-        const el = veld.querySelector(`.stand-rij[data-id="${CSS.escape(p.id)}"]`); if (!el) return;
+        const el = rijen[i]; if (!el) return;
         const was = oud.findIndex((o) => o.id === p.id), erbij = p.score - (b[p.id] || 0), van = b[p.id] || 0;
-        el.style.cssText = standZet(i, n) + `;transition-delay:${i * 45}ms`;      // van boven naar beneden, niet alles tegelijk
+        el.style.cssText = standZet(i, n) + ';transition:none';
         el.className = standKlas(i) + (was > i ? ' op' : was < i ? ' neer' : '');
         el.querySelector('.st-plek').textContent = i + 1;
         el.querySelector('.st-wissel').textContent = was > i ? `▲ ${was - i}` : was < i ? `▼ ${i - was}` : '';
         el.querySelector('.st-erbij').textContent = erbij > 0 ? `+${erbij}` : '';
         const pts = el.querySelector('.st-pts'), t0 = performance.now() + i * 45;
-        const tel = (t) => { const f = Math.max(0, Math.min(1, (t - t0) / 1800)); pts.textContent = Math.round(van + (p.score - van) * (1 - Math.pow(1 - f, 3))); if (f < 1 && pts.isConnected) requestAnimationFrame(tel); };
+        let beurt = 0;      // de teller hoeft niet elk beeldje te verspringen; dat scheelt rekenwerk tijdens het schuiven
+        const tel = (t) => { const f = Math.max(0, Math.min(1, (t - t0) / 1800)); if (beurt++ % 4 === 0 || f >= 1) pts.textContent = Math.round(van + (p.score - van) * (1 - Math.pow(1 - f, 3))); if (f < 1 && pts.isConnected) requestAnimationFrame(tel); };
         requestAnimationFrame(tel);
         setTimeout(() => { if (pts.isConnected) pts.textContent = p.score; }, 2000 + i * 45);   // ook als het scherm niet in beeld is
       });
+      rijen.forEach((el, i) => {
+        if (!el || !oudR[i]) return;
+        const nu = el.getBoundingClientRect(), s = nu.height ? oudR[i].height / nu.height : 1;
+        el.style.transformOrigin = '0 0';
+        el.style.transform = `translate3d(${(oudR[i].left - nu.left).toFixed(1)}px, ${(oudR[i].top - nu.top).toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
+      });
+      veld.getBoundingClientRect();          // de beginstand vastleggen voordat het glijden begint
+      requestAnimationFrame(() => requestAnimationFrame(() => rijen.forEach((el, i) => {
+        if (!el) return;
+        el.style.transition = `transform 1.5s cubic-bezier(.4, 0, .15, 1) ${i * 40}ms, box-shadow .8s, background .8s`;   // van boven naar beneden, niet alles tegelijk
+        el.style.transform = 'translate3d(0, 0, 0) scale(1)';
+      })));
     }, wacht);
   }
   function scoreHTML(title) {

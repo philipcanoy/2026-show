@@ -767,3 +767,4 @@ body.alarm #alarm { opacity: 1; }
 #alarm .al-balk.onder { bottom: 0; }
 body.alarm .timer { background: #c1121f; color: #fff; border-color: #ff6b6b; box-shadow: 0 0 calc(1vh + 5vh * var(--al-p, 0)) rgba(255, 40, 40, .95); transform: scale(calc(1 + .22 * var(--al-p, 0))); }
 body.alarm .timer.low { animation: none; color: #fff; border-color: #ff6b6b; }
+.stand-veld .stand-rij { will-change: transform; backface-visibility: hidden; }
