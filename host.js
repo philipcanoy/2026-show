@@ -60,8 +60,30 @@
   // De naam in de bestandsnaam is het antwoord. De volgorde is door elkaar, maar elke keer dezelfde.
   const wSlug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const wHash = (s) => { let x = 7; for (const c of wSlug(s)) x = (x * 31 + c.charCodeAt(0)) % 9973; return x; };
+  // Een topgenre van twee regels schuift de lijstjes op de afbeelding omhoog. Per afbeelding meten we waar
+  // het kopje 'Topartiesten' begint; de vakjes schuiven evenveel mee (in procenten van de hoogte).
+  const WRDY = {};
+  function meetWR(k) {
+    if (k in WRDY || !fotos[k]) return;
+    WRDY[k] = 0;
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = 270; c.height = 480;
+        const g = c.getContext('2d'); g.drawImage(im, 0, 0, 270, 480);
+        const d = g.getImageData(20, 250, 55, 36).data;   // links, tussen 52% en 60% van de hoogte
+        for (let y = 0; y < 36; y++) {
+          let n = 0;
+          for (let x = 0; x < 55; x++) { const i = (y * 55 + x) * 4; if (d[i] > 120 && d[i + 2] < 200) n++; }
+          if (n > 2) { WRDY[k] = Math.max(-4, Math.min(2, (250 + y) / 480 * 100 - 56.9)); break; }
+        }
+      } catch (e) { /* dan blijven de vakjes op de gewone plek */ }
+    };
+    im.src = fotos[k];
+  }
   function bouwWR() {
     const beelden = Object.keys(fotos).filter((k) => /^wrapped-./.test(k)), gebruikt = {};
+    beelden.forEach(meetWR);
     const lijst = WJ.map((w) => {
       const b = beelden.find((k) => k === 'wrapped-' + wSlug(w.naam) || k === 'wrapped-' + wSlug(w.naam.split(/\s+/)[0]));
       if (b) gebruikt[b] = 1;
@@ -938,10 +960,10 @@
 
   // Afdekvakjes op de afbeelding, in procenten (links, boven, breedte, hoogte), in de volgorde waarin ze opengaan:
   // minuten, topartiest met de foto, topnummer, daarna artiest 2 tot en met 5.
-  const wrRij = (i) => 59.2 + i * 2.92;
-  const WR_DEK = [[[6, 80.2, 40, 6.2]], [[6, wrRij(0), 41, 3], [15, 5.5, 70, 39.4]], [[51, wrRij(0), 43, 3]],
-    [[6, wrRij(1), 41, 3]], [[6, wrRij(2), 41, 3]], [[6, wrRij(3), 41, 3]], [[6, wrRij(4), 41, 3]],
-    [[51, wrRij(1), 43, 3]], [[51, wrRij(2), 43, 3]], [[51, wrRij(3), 43, 3]], [[51, wrRij(4), 43, 3]], [[51, 80.2, 44, 6.2]]];   // daarna topnummer 2 tot 5 en het topgenre
+  const wrRij = (i) => 59.1 + i * 2.92;
+  const WR_DEK = [[[6, 80.2, 40, 6.2]], [[6, wrRij(0), 42, 3.4], [15, 5.5, 70, 39.4]], [[51, wrRij(0), 43, 3.4]],
+    [[6, wrRij(1), 42, 3.4]], [[6, wrRij(2), 42, 3.4]], [[6, wrRij(3), 42, 3.4]], [[6, wrRij(4), 42, 3.4]],
+    [[51, wrRij(1), 43, 3.4]], [[51, wrRij(2), 43, 3.4]], [[51, wrRij(3), 43, 3.4]], [[51, wrRij(4), 43, 3.4]], [[51, 80.2, 44, 9.2]]];   // daarna topnummer 2 tot 5 en het topgenre
   const WR_REST = [];
   function wrapHTML() {
     const w = WR[state.q - 1] || { naam: '?', artiesten: [] }, rev = state.phase === 'reveal', res = state.results || {};
@@ -949,7 +971,7 @@
     const regels = wrapRegels(w), open = wrapOpen(src ? WR_DEK.length : regels.length);
     // De afbeelding van Spotify heeft altijd dezelfde indeling: de vakjes dekken de gegevens af en verdwijnen één voor één.
     const kaart = src ? `<div class="wr-beeld" id="wr-kaart"><div class="wr-plaat"><img src="${src}" alt="">${WR_DEK.map((vakken, i) => vakken.map(([x, y, b, hh]) =>
-      `<i class="wr-dek${i < open ? ' open' : ''}" data-stap="${i}" style="left:${x}%;top:${y}%;width:${b}%;height:${hh}%"></i>`).join('')).join('')}${WR_REST.map(([x, y, b, hh]) =>
+      `<i class="wr-dek${i < open ? ' open' : ''}" data-stap="${i}" style="left:${x}%;top:${y > 50 ? y + (WRDY[w.beeld] || 0) : y}%;width:${b}%;height:${hh}%"></i>`).join('')).join('')}${WR_REST.map(([x, y, b, hh]) =>
       `<i class="wr-dek${rev ? ' open' : ''}" data-stap="99" style="left:${x}%;top:${y}%;width:${b}%;height:${hh}%"></i>`).join('')}</div></div>`
       : `<div class="wr-kaart" id="wr-kaart">${regels.map(([ic, kop, tekst], i) => `<div class="wr-regel${i === 0 ? ' groot' : ''}${i < open ? ' open' : ''}" data-stap="${i}" style="--n:${i}">
           <span class="wr-ic">${ic}</span><span class="wr-kop">${esc(kop)}</span><b>${esc(tekst)}</b><i class="wr-dicht">?</i></div>`).join('')}</div>`;
