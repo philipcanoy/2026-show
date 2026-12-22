@@ -54,8 +54,26 @@
   // de presentator laadt het bestand wrapped.json op de tv (toets D), net als de foto's.
   const leesWrapped = (v) => (Array.isArray(v) ? v : []).filter((w) => w && typeof w.naam === 'string' && w.naam.trim())
     .map((w) => ({ naam: w.naam.trim(), ook: [].concat(w.ook || []).map(String), minuten: w.minuten, nummer: String(w.nummer || ''), artiesten: [].concat(w.artiesten || []).map(String).slice(0, 5) }));
-  let WR = [];
-  try { WR = leesWrapped(JSON.parse(localStorage.getItem('show-wrapped') || '[]')); } catch (e) { WR = []; }
+  let WR = [], WJ = [];
+  try { WJ = leesWrapped(JSON.parse(localStorage.getItem('show-wrapped') || '[]')); } catch (e) { WJ = []; }
+  // Een Wrapped kan ook een afbeelding zijn: het plaatje dat Spotify laat delen, opgeslagen als wrapped-NAAM.jpg.
+  // De naam in de bestandsnaam is het antwoord. De volgorde is door elkaar, maar elke keer dezelfde.
+  const wSlug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const wHash = (s) => { let x = 7; for (const c of wSlug(s)) x = (x * 31 + c.charCodeAt(0)) % 9973; return x; };
+  function bouwWR() {
+    const beelden = Object.keys(fotos).filter((k) => /^wrapped-./.test(k)), gebruikt = {};
+    const lijst = WJ.map((w) => {
+      const b = beelden.find((k) => k === 'wrapped-' + wSlug(w.naam) || k === 'wrapped-' + wSlug(w.naam.split(/\s+/)[0]));
+      if (b) gebruikt[b] = 1;
+      return { ...w, beeld: b || '' };
+    });
+    beelden.filter((k) => !gebruikt[k]).forEach((k) => {
+      const naam = k.slice(8).split('-').filter(Boolean).map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(' ');
+      lijst.push({ naam, ook: [], artiesten: [], nummer: '', beeld: k });
+    });
+    WR = lijst.sort((a, b) => wHash(a.naam) - wHash(b.naam) || (a.naam < b.naam ? -1 : 1));
+  }
+  bouwWR();
   const PT = S.wrapTijd || 40;
   const isW = () => state.ronde === 'wazig';
   const isS = () => state.ronde === 'schat';
@@ -365,7 +383,7 @@
       ${SC.length ? `<h3>Ronde 3 · Dichtst erbij!</h3>
       <div class="spring-rij">${knop('schat', 0, 'Titelkaart')}${SC.map((s, i) => knop('schat', i + 1, `Vraag ${i + 1}${!s.id || fotos[s.id] ? '' : ' (geen foto)'}`)).join('')}</div>` : ''}
       ${WR.length ? `<h3>Ronde 4 · Spotify Wrapped</h3>
-      <div class="spring-rij">${knop('wrap', 0, 'Titelkaart')}${WR.map((w, i) => knop('wrap', i + 1, `${i + 1}. ${w.naam}`)).join('')}</div>` : ''}
+      <div class="spring-rij">${knop('wrap', 0, 'Titelkaart')}${WR.map((w, i) => knop('wrap', i + 1, `${i + 1}. ${w.naam}${w.beeld ? ' 🖼' : ''}`)).join('')}</div>` : ''}
       <h3>Slot</h3>
       <div class="spring-rij">${knop('eind', 0, 'Eindstand met podium')}</div>
       <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
@@ -918,9 +936,22 @@
     </section>`;
   }
 
+  // Afdekvakjes op de afbeelding, in procenten (links, boven, breedte, hoogte), in de volgorde waarin ze opengaan:
+  // minuten, topartiest met de foto, topnummer, daarna artiest 2 tot en met 5.
+  const wrRij = (i) => 59.2 + i * 2.92;
+  const WR_DEK = [[[6, 80.2, 40, 6.2]], [[6, wrRij(0), 41, 3], [15, 5.5, 70, 39.4]], [[51, wrRij(0), 43, 3]],
+    [[6, wrRij(1), 41, 3]], [[6, wrRij(2), 41, 3]], [[6, wrRij(3), 41, 3]], [[6, wrRij(4), 41, 3]]];
+  const WR_REST = [[51, wrRij(1), 43, 3], [51, wrRij(2), 43, 3], [51, wrRij(3), 43, 3], [51, wrRij(4), 43, 3], [51, 80.2, 44, 6.2]];   // topnummers 2 tot 5 en het topgenre: pas bij het antwoord
   function wrapHTML() {
     const w = WR[state.q - 1] || { naam: '?', artiesten: [] }, rev = state.phase === 'reveal', res = state.results || {};
-    const regels = wrapRegels(w), open = wrapOpen(regels.length);
+    const src = w.beeld && fotos[w.beeld];
+    const regels = wrapRegels(w), open = wrapOpen(src ? WR_DEK.length : regels.length);
+    // De afbeelding van Spotify heeft altijd dezelfde indeling: de vakjes dekken de gegevens af en verdwijnen één voor één.
+    const kaart = src ? `<div class="wr-beeld" id="wr-kaart"><div class="wr-plaat"><img src="${src}" alt="">${WR_DEK.map((vakken, i) => vakken.map(([x, y, b, hh]) =>
+      `<i class="wr-dek${i < open ? ' open' : ''}" data-stap="${i}" style="left:${x}%;top:${y}%;width:${b}%;height:${hh}%"></i>`).join('')).join('')}${WR_REST.map(([x, y, b, hh]) =>
+      `<i class="wr-dek${rev ? ' open' : ''}" data-stap="99" style="left:${x}%;top:${y}%;width:${b}%;height:${hh}%"></i>`).join('')}</div></div>`
+      : `<div class="wr-kaart" id="wr-kaart">${regels.map(([ic, kop, tekst], i) => `<div class="wr-regel${i === 0 ? ' groot' : ''}${i < open ? ' open' : ''}" data-stap="${i}" style="--n:${i}">
+          <span class="wr-ic">${ic}</span><span class="wr-kop">${esc(kop)}</span><b>${esc(tekst)}</b><i class="wr-dicht">?</i></div>`).join('')}</div>`;
     const eig = Object.keys(res).filter((p) => res[p].eigen && players[p]);
     const fout = Object.keys(res).filter((p) => !res[p].ok && !res[p].eigen && players[p] && res[p].plek > 5);
     const beste = rev ? besteRijen(5, (r) => `<em class="${r.ok ? '' : 'mis'}">${esc(r.tekst || '')}</em>`) : '';
@@ -928,8 +959,7 @@
       <p class="kicker">Wrapped ${state.q} van ${total()}${inzetHTML()}</p>
       <h1 class="rij-vraag">Van wie is deze Wrapped?</h1>
       <div class="wz-midden">
-        <div class="wr-kaart" id="wr-kaart">${regels.map(([ic, kop, tekst], i) => `<div class="wr-regel${i === 0 ? ' groot' : ''}${i < open ? ' open' : ''}" style="--n:${i}">
-          <span class="wr-ic">${ic}</span><span class="wr-kop">${esc(kop)}</span><b>${esc(tekst)}</b><i class="wr-dicht">?</i></div>`).join('')}</div>
+        ${kaart}
         <div class="wz-zij">${rev ? `<p class="wz-label">Deze Wrapped is van</p><p class="wz-antwoord">${esc(state.antwoord || '')}</p>
           ${eig.map((p) => `<p class="wr-eigen">${avatarHTML(players[p], 'sm')} ${res[p].mis} van ${res[p].van} wisten het niet: <b>+${res[p].pts}</b></p>`).join('')}
           ${beste ? `<div class="sc-lijst smal">${beste}</div>` : ''}
@@ -1224,8 +1254,8 @@
       if (img) img.style.filter = `blur(${wazigheid().toFixed(2)}vmin)`;
     }
     if (isP()) {
-      const rg = document.querySelectorAll('#wr-kaart .wr-regel'), open = wrapOpen(rg.length);
-      rg.forEach((el, i) => { if (i < open && !el.classList.contains('open')) { el.classList.add('open'); Geluid.cue && Geluid.cue('tik', 0); } });
+      const rg = document.querySelectorAll('#wr-kaart [data-stap]'), open = wrapOpen(Math.max(0, ...[...rg].map((el) => Number(el.dataset.stap)).filter((x) => x < 99)) + 1);
+      rg.forEach((el) => { if (Number(el.dataset.stap) < open) el.classList.add('open'); });
     }
     const kd = Geluid.duur('klok'), rest = (state.deadline - Date.now()) / 1000, kk = [state.spel, rondeNu(), state.q, state.deadline].join('|');
     if (kd && rest > 0.4 && rest <= kd && klokKey !== kk) { klokKey = kk; Geluid.cue('klok', 0, { vanaf: kd - rest }); }
@@ -1522,6 +1552,7 @@
     r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
   });
   function toonFotos() {
+    bouwWR();
     const n = window.TIJDLIJN.filter((e) => fotos[e.id]).length;
     fknop.classList.toggle('on', n > 0);
     fknop.title = n ? `${n} van ${window.TIJDLIJN.length} foto's geladen. Klik om andere te kiezen` : "Kies de foto's bij de nieuwsfeiten van je computer";
@@ -1536,7 +1567,7 @@
   // ---------- materiaal: foto's en geluiden in één keer laden, of alles in één bestand opslaan om te delen ----------
   const SOORT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', aac: 'audio/aac' };
   const uitgang = (naam) => ((naam || '').match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
-  const fotoId = (id) => EV[id] || (window.WAZIG || []).some((w) => w.id === id) || (window.SCHAT || []).some((s) => s.id === id);
+  const fotoId = (id) => /^wrapped-./.test(id) || EV[id] || (window.WAZIG || []).some((w) => w.id === id) || (window.SCHAT || []).some((s) => s.id === id);
   const crc32 = (() => {
     const t = new Uint32Array(256);
     for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
@@ -1589,7 +1620,7 @@
     const nf = [], ng = [];
     let nw = -1;
     for (const f of alle.filter((x) => /^wrapped.*\.json$/i.test(x.name))) {
-      try { const v = leesWrapped(JSON.parse(await f.text())); localStorage.setItem('show-wrapped', JSON.stringify(v)); WR = v; nw = v.length; screenKey = ''; render(); }
+      try { const v = leesWrapped(JSON.parse(await f.text())); localStorage.setItem('show-wrapped', JSON.stringify(v)); WJ = v; bouwWR(); nw = v.length; screenKey = ''; render(); }
       catch (e) { melding(`⚠️ "${f.name}" kan ik niet lezen. Klopt de opmaak?`, 7000); }
     }
     alle = alle.filter((x) => !/\.json$/i.test(x.name));
