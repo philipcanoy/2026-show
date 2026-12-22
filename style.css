@@ -875,3 +875,32 @@ body.alarm .timer.low { animation: none; color: #fff; border-color: #ff6b6b; }
 .wr-dek { position: absolute; background: #1e1e1e; transition: opacity .6s; }
 /* geen rand en geen vraagteken: de vakjes hebben de kleur van de kaart en vallen niet op */
 .wr-dek.open { opacity: 0; }
+/* Ronde 5: de Top 10. Op de tv twee kolommen van vijf; plek 10 is het meeste waard. */
+.tp .wz-midden { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); }
+.tp-lijst { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4vw; align-self: stretch; min-height: 0; }
+.tp-kolom { display: grid; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 1.2vh; min-height: 0; }
+.tp-rij { display: flex; align-items: center; gap: .7em; padding: 0 1em 0 .7em; border-radius: 1em; background: rgba(255, 255, 255, .06); min-width: 0; }
+.tp-rij > b { flex: none; width: 1.9em; height: 1.9em; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .1); font-family: var(--font-display); font-size: 1.15em; }
+.tp-rij > span { flex: 1; min-width: 0; display: grid; text-align: left; line-height: 1.15; }
+.tp-rij strong { font-family: var(--font-display); font-size: 1.05em; line-height: 1.1; color: var(--gold); overflow-wrap: anywhere; }
+.tp-rij span i { font-style: normal; font-weight: 800; font-size: .8em; color: var(--muted, #b9b3d6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-rij em { flex: none; font-style: normal; font-weight: 800; font-size: .72em; color: var(--muted, #b9b3d6); }
+.tp-rij u { flex: none; text-decoration: none; font-weight: 800; color: var(--muted, #b9b3d6); min-width: 2.6em; text-align: right; }
+.tp-rij.open { background: rgba(255, 255, 255, .12); }
+.tp-rij.open > b { background: var(--gold); color: #17122e; }
+.tp-rij.open u { color: var(--gold); }
+.tp-rij.nieuw { box-shadow: 0 0 0 .3vh var(--gold) inset; background: rgba(255, 209, 102, .16); }
+.tp-leeg { height: .5em; border-radius: 1em; background: rgba(255, 255, 255, .07); max-width: 70%; }
+.tp-bron { font-size: .7em; font-weight: 800; color: var(--muted, #b9b3d6); margin: 1vh 0 0; }
+/* telefoon */
+form.tp-form { grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+form.tp-form input { font-size: 1.1rem; text-align: left; }
+.tp-gok { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; min-height: 1rem; }
+.tp-gok span { display: inline-flex; align-items: center; gap: .3rem; padding: .35rem .4rem .35rem .8rem; border-radius: 2rem; background: var(--panel2); font-weight: 800; font-size: .95rem; }
+.tp-gok button { border: 0; background: rgba(255, 255, 255, .14); color: inherit; width: 1.6rem; height: 1.6rem; border-radius: 50%; font: inherit; font-weight: 800; line-height: 1; }
+.tp-uit { display: grid; gap: .35rem; text-align: left; }
+.tp-uit span { display: grid; grid-template-columns: 2.4rem 1fr auto; align-items: center; gap: .5rem; padding: .5rem .8rem; border-radius: .8rem; background: var(--panel2); font-weight: 800; }
+.tp-uit i { font-style: normal; color: var(--muted, #b9b3d6); }
+.tp-uit .raak { background: rgba(255, 209, 102, .18); }
+.tp-uit .raak i, .tp-uit .raak b { color: var(--gold); }
+.tp-uit .mis { opacity: .5; }

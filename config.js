@@ -40,6 +40,8 @@ window.SHOW = {
   },
   aftellen: 5,
   schatTijd: 30,        // seconden voor een schatvraag
+  topTijd: 90,          // seconden om de Top 10 in te vullen
+  topPunten: 10,        // punten per plek: plek 10 is 10 keer zoveel, plek 1 één keer
   wrapTijd: 40,         // seconden waarin een Wrapped regel voor regel in beeld komt
   wazigTijd: 30,        // seconden waarin een wazige foto scherp wordt
   startPunten: 0,       // niemand begint met punten: ronde 1 is zonder winkel

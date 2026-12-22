@@ -64,3 +64,25 @@ window.SCHAT = [
   { id: 'schat-vn', vraag: 'Hoeveel landen zijn lid van de Verenigde Naties?', antwoord: 193, eenheid: 'landen', bron: 'un.org' },
   { id: 'schat-piano', vraag: 'Hoeveel toetsen heeft een piano?', antwoord: 88, eenheid: 'toetsen', bron: 'standaard piano' }
 ];
+
+// Ronde 5: de Top 10. Een echte lijst van tien, op volgorde van plek 1 naar plek 10.
+// t = titel, a = artiest, ook = andere schrijfwijzen die ook goed zijn. bron = waar de lijst vandaan komt.
+window.TOP10 = [
+  {
+    titel: 'Top 2000 van 2026',
+    vraag: 'Welke nummers staan in de top 10 van de Top 2000?',
+    bron: 'NPO Radio 2, bekendgemaakt op 7 december 2026',
+    lijst: [
+      { t: 'Bohemian Rhapsody', a: 'Queen', ook: ['Bohemian'] },
+      { t: 'Piano Man', a: 'Billy Joel' },
+      { t: 'Hotel California', a: 'Eagles' },
+      { t: 'Fix You', a: 'Coldplay' },
+      { t: 'Black', a: 'Pearl Jam' },
+      { t: 'Avond', a: 'Boudewijn de Groot' },
+      { t: 'Roller Coaster', a: 'Danny Vera' },
+      { t: 'Stairway To Heaven', a: 'Led Zeppelin', ook: ['Stairway'] },
+      { t: 'Wish You Were Here', a: 'Pink Floyd' },
+      { t: 'Jolene', a: 'Dolly Parton' },
+    ],
+  },
+];
