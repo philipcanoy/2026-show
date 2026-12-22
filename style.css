@@ -655,3 +655,5 @@ form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppe
 .stand-rij .st-med { animation: none; }
 /* rustiger schuiven: langzamer, zonder doorveren */
 .stand-veld.schuif .stand-rij { transition: transform 1.8s cubic-bezier(.45, 0, .2, 1), box-shadow .8s, background .8s; }
+/* twee kolommen: eerst naar beneden lezen, dan de rechterkolom */
+.sc-lijst.groot.veel { grid-auto-flow: column; grid-template-rows: repeat(var(--kolom), auto); }

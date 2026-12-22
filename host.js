@@ -524,7 +524,7 @@
       <h1 class="rij-vraag">${esc(s.vraag || '')}</h1>
       ${rev ? `<div class="sc-uit">
         <div class="sc-antwoord">${src ? `<img class="sc-foto klein" src="${src}" alt="">` : ''}<p class="wz-label">Het antwoord</p><p class="sc-getal">${getal(state.antwoord)}</p><p class="sc-eenheid">${esc(s.eenheid || '')}</p></div>
-        <div class="sc-lijst groot${rij.length > 8 ? ' veel' : ''}" style="--rijen:${Math.max(4, rij.length > 8 ? Math.ceil(rij.length / 2) : rij.length)}">${rij.map((p, i) => `<div class="sc-rij${res[p].raak ? ' raak' : ''}" style="--n:${i}">
+        <div class="sc-lijst groot${rij.length > 8 ? ' veel' : ''}" style="--rijen:${Math.max(4, rij.length > 8 ? Math.ceil(rij.length / 2) : rij.length)};--kolom:${Math.ceil(rij.length / 2)}">${rij.map((p, i) => `<div class="sc-rij${res[p].raak ? ' raak' : ''}" style="--n:${i}">
           <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}</span>
           <i>${getal(res[p].getal)}</i><em>${res[p].raak ? '🎯 precies!' : getal(res[p].naast) + ' ernaast'}</em><u>+${res[p].pts}</u></div>`).join('')
     || '<p class="hint">Niemand heeft iets ingestuurd.</p>'}</div>
