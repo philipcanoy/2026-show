@@ -253,7 +253,7 @@
     const scores = state.scores || {};
     bewaardeSets = state.sets || bewaardeSets || kiesRijen();
     const spel = Date.now();            // nieuw spelnummer: telefoons vergeten hun oude antwoord
-    Geluid.stop && ['aftel', 'scorebord', 'eindstand'].forEach((n) => Geluid.stop(n));
+    Geluid.stop && ['aftel', 'scorebord', 'eindstand', 'klok'].forEach((n) => Geluid.stop(n));
     if (ronde === 'eind') { state = { phase: 'end', spel, scores, ronde: SC.length ? 'schat' : WZ.length ? 'wazig' : null, wn: WZ.length, sets: SC.length || WZ.length ? null : bewaardeSets }; return save(); }
     state = ronde === 'schat' ? { phase: 'titel', ronde: 'schat', spel, q: 0, scores }
       : ronde === 'wazig' ? { phase: 'titel', ronde: 'wazig', spel, q: 0, wn: WZ.length, scores }
@@ -840,12 +840,16 @@
 
   // ---------- geluid ----------
   // Welke achtergrondmuziek hoort bij de stand van het spel? En welk los geluid bij een wissel?
-  let muziekVanaf = 0, faseKey = '', stondOpScores = false;
+  let muziekVanaf = 0, faseKey = '', stondOpScores = false, klokKey = '';
   function gewenst() {
     if (state.titelscherm) return 'eigen';
     if (Date.now() < muziekVanaf) return null;
     if (state.showScores || ['welkom', 'lobby', 'titel', 'end', 'rondeuit'].includes(state.phase)) return 'eigen';
-    if (state.phase === 'question') return state.deadline - Date.now() <= 10000 ? 'spanning' : 'quiz';
+    if (state.phase === 'question') {
+      const rest = state.deadline - Date.now();
+      if (Geluid.heeft('klok') && rest <= Geluid.duur('klok') * 1000) return null;     // dan klinkt alleen het klokgeluid
+      return rest <= 10000 ? 'spanning' : 'quiz';
+    }
     return null;
   }
   function stilte(sec) {
@@ -864,6 +868,7 @@
     stondOpScores = bord;
     if (fk === faseKey) return;
     if (state.phase !== 'end') Geluid.stop('eindstand');
+    if (state.phase !== 'question') Geluid.stop('klok');
     const wasAftel = faseKey.split('|')[1] === 'aftel';
     const eerste = faseKey === '';           // pagina net geladen: geen geluid voor een stand die er al was
     faseKey = fk;
@@ -933,6 +938,8 @@
       const img = $('#wz-img');
       if (img) img.style.filter = `blur(${wazigheid().toFixed(2)}vmin)`;
     }
+    const kd = Geluid.duur('klok'), rest = (state.deadline - Date.now()) / 1000, kk = [state.spel, rondeNu(), state.q, state.deadline].join('|');
+    if (kd && rest > 0.4 && rest <= kd && klokKey !== kk) { klokKey = kk; Geluid.cue('klok', 0, { vanaf: kd - rest }); }
     Geluid.muziek(gewenst());
     if (rem <= 0) reveal();
   }, 200);
@@ -1072,7 +1079,7 @@
     const d = document.createElement('div');
     d.className = 'modal';
     const st = (ok, t) => `<span class="${ok ? 'ja' : 'nee'}">${ok ? '✓' : '✗'} ${t}</span>`;
-    const status = st(heeftMuziek, 'muziek') + st(Geluid.gekozen('aftel'), 'aftelgeluid') + st(Geluid.gekozen('scorebord'), 'scorebord') + st(Geluid.gekozen('eindstand'), 'eindstand')
+    const status = st(heeftMuziek, 'muziek') + st(Geluid.gekozen('aftel'), 'aftelgeluid') + st(Geluid.gekozen('scorebord'), 'scorebord') + st(Geluid.gekozen('eindstand'), 'eindstand') + st(Geluid.gekozen('klok'), 'klok laatste 5 s')
       + '<br>' + st(window.TIJDLIJN.every((e) => fotos[e.id]), "foto's Op een rij") + st(WZ.length > 0 && WZ.every((w) => fotos[w.id]), `foto's Wazig (${WZ.filter((w) => fotos[w.id]).length}/${WZ.length})`) + st(SC.every((s) => !s.id || fotos[s.id]), `foto's Dichtst erbij (${SC.filter((s) => fotos[s.id]).length}/${SC.filter((s) => s.id).length})`);
     const knop = (it) => `<button class="ghost" data-i="${items.indexOf(it)}"><kbd>${it[0] ? it[0].toUpperCase() : ''}</kbd><span>${esc(it[1])}</span>${it.length > 4 ? `<em class="schuif${it[4] ? ' aan' : ''}">${it[4] ? 'aan' : 'uit'}</em>` : ''}</button>`;
     const groep = (g) => items.filter((it) => it[3] === g).map(knop).join('');
@@ -1161,7 +1168,7 @@
   const skiezer = document.createElement('input');
   skiezer.type = 'file'; skiezer.accept = 'audio/*'; skiezer.hidden = true;
   document.body.appendChild(skiezer);
-  const EIGEN = { scorebord: 'Geluid bij het scorebord', aftel: 'Eigen aftelgeluid (in plaats van het standaardgeluid)', eindstand: 'Geluid bij de eindstand' };
+  const EIGEN = { scorebord: 'Geluid bij het scorebord', aftel: 'Eigen aftelgeluid (in plaats van het standaardgeluid)', eindstand: 'Geluid bij de eindstand', klok: 'Geluid bij de laatste 5 seconden van de klok in een vraag' };
   const namen = {};
   opslag().then((d) => {
     Object.keys(EIGEN).forEach((naam) => {
@@ -1250,7 +1257,7 @@
     }
     return uit;
   }
-  // Bestandsnaam bepaalt wat het is: muziek, scorebord, eindstand, aftel, of het id van een foto.
+  // Bestandsnaam bepaalt wat het is: muziek, scorebord, eindstand, aftel, klok, of het id van een foto.
   async function laadBestanden(lijst) {
     let alle = [];
     for (const f of lijst) {
@@ -1258,7 +1265,8 @@
     }
     const nf = [], ng = [];
     alle.forEach((f) => {
-      const id = f.name.replace(/\.[^.]+$/, '').toLowerCase();
+      let id = f.name.replace(/\.[^.]+$/, '').toLowerCase();
+      if (/^audio\//.test(f.type) && /second-countdown|^klok/.test(id)) id = 'klok';
       if (id === 'muziek' || (alle.length === 1 && /^audio\//.test(f.type) && !EIGEN[id])) { zetMuziek(f); speel(); ng.push(['muziek', f]); }
       else if (EIGEN[id]) { namen[id] = f.name; Geluid.laad(id, f); ng.push([id, f]); }
       else if (fotoId(id)) { zetFoto(id, f); nf.push([id, f]); }
@@ -1306,7 +1314,7 @@
     melding(Geluid.inst.dempen ? '🔇 Geluid uit' : '🔊 Geluid aan');
   }
   dknop.onclick = (e) => { e.currentTarget.blur(); dempen(); };
-  const CUE_NAMEN = { aftel: 'Aftelgeluid', scorebord: 'Scorebord', eindstand: 'Eindstand', ronde: 'Nieuwe ronde', sting: 'Ronde-start', vraag: 'Vraag verschijnt', goed: 'Goed', fout: 'Fout', score: 'Score',
+  const CUE_NAMEN = { klok: 'Klok laatste 5 s', aftel: 'Aftelgeluid', scorebord: 'Scorebord', eindstand: 'Eindstand', ronde: 'Nieuwe ronde', sting: 'Ronde-start', vraag: 'Vraag verschijnt', goed: 'Goed', fout: 'Fout', score: 'Score',
     tussenstand: 'Tussenstand', finale: 'Finale', winnaar: 'Winnaar', tel: 'Tel (gemaakt)', go: 'GO! (gemaakt)' };
   function geluidspaneel() {
     if ($('.modal')) return;
@@ -1324,7 +1332,7 @@
       <div class="g-rij g-bestand"><button class="ghost" data-kies="${naam}">Kies bestand…</button><span id="g-${naam}">${Geluid.gekozen(naam) ? esc(namen[naam] || 'Geladen') : 'Niets gekozen'}</span>
         ${Geluid.gekozen(naam) ? `<button class="ghost" data-wis="${naam}">Weghalen</button>` : ''}</div>`).join('')}
       <p class="g-kop">Geluidstest</p>
-      <div class="g-test">${['scorebord', 'eindstand'].filter((c) => Geluid.gekozen(c)).concat(Geluid.cues).map((c) => `<button class="ghost" data-cue="${c}">${CUE_NAMEN[c] || c}</button>`).join('')}
+      <div class="g-test">${['scorebord', 'eindstand', 'klok'].filter((c) => Geluid.gekozen(c)).concat(Geluid.cues).map((c) => `<button class="ghost" data-cue="${c}">${CUE_NAMEN[c] || c}</button>`).join('')}
         <button class="ghost" data-track="quiz">Quizmuziek</button><button class="ghost" data-track="spanning">Laatste 10 seconden</button></div>
       <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
     document.body.appendChild(d);
