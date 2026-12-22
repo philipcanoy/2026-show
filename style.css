@@ -876,20 +876,24 @@ body.alarm .timer.low { animation: none; color: #fff; border-color: #ff6b6b; }
 /* geen rand en geen vraagteken: de vakjes hebben de kleur van de kaart en vallen niet op */
 .wr-dek.open { opacity: 0; }
 /* Ronde 5: de Top 10. Op de tv twee kolommen van vijf; plek 10 is het meeste waard. */
-.tp .wz-midden { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); }
+.wz.tp .wz-midden, .wz.tp.rev .wz-midden { grid-template-columns: minmax(0, 2.8fr) minmax(0, 1fr); gap: 1.6vw; }
+.tp .wz-zij { font-size: .88em; }
 .tp-lijst { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4vw; align-self: stretch; min-height: 0; }
 .tp-kolom { display: grid; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 1.2vh; min-height: 0; }
-.tp-rij { display: flex; align-items: center; gap: .7em; padding: 0 1em 0 .7em; border-radius: 1em; background: rgba(255, 255, 255, .06); min-width: 0; }
+.tp-rij { display: flex; align-items: center; gap: .6em; padding: 0 .8em 0 .6em; border-radius: 1em; background: rgba(255, 255, 255, .06); min-width: 0; }
 .tp-rij > b { flex: none; width: 1.9em; height: 1.9em; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .1); font-family: var(--font-display); font-size: 1.15em; }
 .tp-rij > span { flex: 1; min-width: 0; display: grid; text-align: left; line-height: 1.15; }
-.tp-rij strong { font-family: var(--font-display); font-size: 1.05em; line-height: 1.1; color: var(--gold); overflow-wrap: anywhere; }
+.tp-rij strong { font-family: var(--font-display); font-size: 1.05em; line-height: 1.1; color: var(--gold); overflow-wrap: break-word; }
+.tp-rij span i.tp-n { font-size: .68em; opacity: .8; }
 .tp-rij span i { font-style: normal; font-weight: 800; font-size: .8em; color: var(--muted, #b9b3d6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tp-rij em { flex: none; font-style: normal; font-weight: 800; font-size: .72em; color: var(--muted, #b9b3d6); }
-.tp-rij u { flex: none; text-decoration: none; font-weight: 800; color: var(--muted, #b9b3d6); min-width: 2.6em; text-align: right; }
+.tp-rij u { flex: none; text-decoration: none; font-weight: 800; color: var(--muted, #b9b3d6); min-width: 2.2em; text-align: right; }
 .tp-rij.open { background: rgba(255, 255, 255, .12); }
 .tp-rij.open > b { background: var(--gold); color: #17122e; }
 .tp-rij.open u { color: var(--gold); }
 .tp-rij.nieuw { box-shadow: 0 0 0 .3vh var(--gold) inset; background: rgba(255, 209, 102, .16); }
+.tp-hoes { flex: none; width: min(9vh, 6.2vw); height: min(9vh, 6.2vw); border-radius: .5em; object-fit: cover; box-shadow: 0 .4vh 1.4vh rgba(0, 0, 0, .45); }
+.tp-hoes.leeg { display: grid; place-items: center; background: rgba(255, 255, 255, .06); box-shadow: none; font-style: normal; font-family: var(--font-display); font-size: 1.4em; color: rgba(255, 255, 255, .18); }
 .tp-leeg { height: .5em; border-radius: 1em; background: rgba(255, 255, 255, .07); max-width: 70%; }
 .tp-bron { font-size: .7em; font-weight: 800; color: var(--muted, #b9b3d6); margin: 1vh 0 0; }
 /* telefoon */

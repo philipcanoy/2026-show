@@ -66,23 +66,24 @@ window.SCHAT = [
 ];
 
 // Ronde 5: de Top 10. Een echte lijst van tien, op volgorde van plek 1 naar plek 10.
-// t = titel, a = artiest, ook = andere schrijfwijzen die ook goed zijn. bron = waar de lijst vandaan komt.
+// t = titel, a = artiest, hoes = adres van de albumhoes (wordt van Apple Music geladen, staat niet op deze site),
+// ook = andere schrijfwijzen die ook goed zijn. bron = waar de lijst vandaan komt.
 window.TOP10 = [
   {
     titel: 'Top 2000 van 2026',
     vraag: 'Welke nummers staan in de top 10 van de Top 2000?',
     bron: 'NPO Radio 2, bekendgemaakt op 7 december 2026',
     lijst: [
-      { t: 'Bohemian Rhapsody', a: 'Queen', ook: ['Bohemian'] },
-      { t: 'Piano Man', a: 'Billy Joel' },
-      { t: 'Hotel California', a: 'Eagles' },
-      { t: 'Fix You', a: 'Coldplay' },
-      { t: 'Black', a: 'Pearl Jam' },
-      { t: 'Avond', a: 'Boudewijn de Groot' },
-      { t: 'Roller Coaster', a: 'Danny Vera' },
-      { t: 'Stairway To Heaven', a: 'Led Zeppelin', ook: ['Stairway'] },
-      { t: 'Wish You Were Here', a: 'Pink Floyd' },
-      { t: 'Jolene', a: 'Dolly Parton' },
+      { t: 'Bohemian Rhapsody', hoes: 'https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/8b/0a/ea/8b0aea60-6f4a-195b-5958-cdf459c2333b/602527644271.jpg/400x400bb.jpg', a: 'Queen', ook: ['Bohemian'] },
+      { t: 'Piano Man', hoes: 'https://is1-ssl.mzstatic.com/image/thumb/Features125/v4/67/f9/8d/67f98d03-7896-153f-4965-a92458c06965/dj.aiuntmgo.jpg/400x400bb.jpg', a: 'Billy Joel' },
+      { t: 'Hotel California', hoes: 'https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/88/16/2c/88162c3d-46db-8321-61f3-3a47404cfe76/075596050920.jpg/400x400bb.jpg', a: 'Eagles' },
+      { t: 'Fix You', hoes: 'https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/0c/82/48/0c8248a8-4a5b-d30d-8056-f32d650d2fc9/190295978068.jpg/400x400bb.jpg', a: 'Coldplay' },
+      { t: 'Black', hoes: 'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/e0/e1/7c/e0e17cf0-62e5-6312-f3df-2462960cc8f1/884977724745.jpg/400x400bb.jpg', a: 'Pearl Jam' },
+      { t: 'Avond', hoes: 'https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/2e/78/10/2e7810ab-ac17-b33c-7937-680e4a9ebc63/00602537842414.rgb.jpg/400x400bb.jpg', a: 'Boudewijn de Groot' },
+      { t: 'Roller Coaster', hoes: 'https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/fe/7c/ef/fe7cef40-344b-5508-a61e-866f0ad18ba7/8714374065443.jpg/400x400bb.jpg', a: 'Danny Vera' },
+      { t: 'Stairway To Heaven', hoes: 'https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/47/31/8e/47318e93-c0fa-35d1-8b84-809691955124/603497926121.jpg/400x400bb.jpg', a: 'Led Zeppelin', ook: ['Stairway'] },
+      { t: 'Wish You Were Here', hoes: 'https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/aa/e0/ab/aae0ab6a-d906-a189-81bf-70b56aa43f7a/886445635843.jpg/400x400bb.jpg', a: 'Pink Floyd' },
+      { t: 'Jolene', hoes: 'https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/0b/f8/1e/0bf81e88-de6e-aba3-9fd4-e7407bfbcc31/886445438048.jpg/400x400bb.jpg', a: 'Dolly Parton' },
     ],
   },
 ];

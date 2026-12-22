@@ -103,7 +103,7 @@
   const isT = () => isW() || isP();                 // rondes waarin je een antwoord intypt
   // Ronde 5: de Top 10. Een echte lijst van tien; raad zoveel mogelijk. Hoe lager op de lijst, hoe meer punten.
   const TP = (window.TOP10 || []).filter((l) => l && Array.isArray(l.lijst) && l.lijst.length === 10 && l.lijst.every((x) => x && x.t));
-  const TT = S.topTijd || 90, TPP = S.topPunten || 10, TMAX = 10, TSTAP = 2500;
+  const TT = S.topTijd || 90, TPP = S.topPunten || 10, TMAX = 10, TSTAP = (S.topStap || 2.5) * 1000;
   const isL = () => state.ronde === 'top';
   const LETTER = { rij: 'q', wazig: 'w', schat: 's', wrap: 'p', top: 't' };
   const rondeNu = () => (isW() ? 'wazig' : isS() ? 'schat' : isP() ? 'wrap' : isL() ? 'top' : 'rij');
@@ -582,8 +582,9 @@
     rangschik(results);
     Object.values(results).forEach((r) => { delete r.snelste; });   // snelheid telt hier niet
     telRonde(results);
-    // De tv onthult de lijst van plek 10 naar plek 1; 'open' is hoeveel plekken er al te zien zijn.
-    state.top = { lijst: l.lijst.map((x) => ({ t: x.t, a: x.a || '' })), tel, open: 0, bron: l.bron || '' };
+    // 'open' is hoeveel plekken er te zien zijn. Standaard staat de hele lijst er in één keer;
+    // met topStap in config.js (seconden) komt hij plek voor plek, van 10 naar 1.
+    state.top = { lijst: l.lijst.map((x) => ({ t: x.t, a: x.a || '', h: x.hoes || '' })), tel, open: S.topStap ? 0 : 10, bron: l.bron || '' };
     state.antwoord = l.titel || ''; state.results = results; state.scores = scores; state.phase = 'reveal';
     topKlok = Date.now();
     save();
@@ -1038,7 +1039,7 @@
     const rev = state.phase === 'reveal', tp = state.top || {}, open = rev ? tp.open || 0 : 0, klaar = rev && open >= 10;
     const rij = (r) => {
       const x = rev && r > 10 - open ? tp.lijst[r - 1] : null, n = x ? tp.tel[r - 1] : 0;
-      return `<div class="tp-rij${x ? ' open' : ''}${x && r === 11 - open && !klaar ? ' nieuw' : ''}"><b>${r}</b>${x ? `<span><strong>${esc(x.t)}</strong><i>${esc(x.a)} · ${n ? `${n}× geraden` : 'niemand'}</i></span>` : '<span class="tp-leeg"></span>'}<u>+${r * TPP}</u></div>`;
+      return `<div class="tp-rij${x ? ' open' : ''}${x && r === 11 - open && !klaar ? ' nieuw' : ''}"><b>${r}</b>${x && x.h ? `<img class="tp-hoes" src="${esc(x.h)}" alt="" onerror="this.remove()">` : x ? '' : '<i class="tp-hoes leeg">?</i>'}${x ? `<span><strong>${esc(x.t)}</strong><i>${esc(x.a)}</i><i class="tp-n">${n ? `${n}× geraden` : 'niemand geraden'}</i></span>` : '<span class="tp-leeg"></span>'}<u>+${r * TPP}</u></div>`;
     };
     const rijen = Array.from({ length: 10 }, (_, i) => rij(i + 1));
     const beste = klaar ? besteRijen(5, (r) => `<em>${r.n} van 10</em>`) : '';
