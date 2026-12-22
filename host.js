@@ -909,6 +909,7 @@
       <p class="menu-code">Code van dit spel <b>${esc(room)}</b><span>${Object.keys(players).length} ${Object.keys(players).length === 1 ? 'speler' : 'spelers'} binnen</span></p>
       <div class="menu-lijst">${items.map(([k, label], i) => `<button class="ghost" data-i="${i}"><kbd>${k ? k.toUpperCase() : ''}</kbd><span>${esc(label)}</span></button>`).join('')}</div>
       <p class="menu-status">Eigen geluiden in deze browser: ${status}<br>Kiezen doe je met L. Wat niet gekozen is, hoor je niet.</p>
+      <p class="menu-status">${esc(geluidStatus())}</p>
       <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
     document.body.appendChild(d);
     const sluit = () => { d.remove(); document.removeEventListener('keydown', toets, true); };
@@ -931,7 +932,7 @@
   // wordt alleen in deze browser bewaard en nergens naartoe geüpload.
   const muziek = new Audio();
   Geluid.eigen(muziek);
-  let heeftMuziek = false;
+  let heeftMuziek = false, muziekNaam = '';
   const kiezer = $('#muziek-file'), mknop = $('#btn-music');
   const opslag = () => new Promise((ok, fail) => {
     const r = indexedDB.open('show-muziek', 1);
@@ -941,6 +942,7 @@
   function zetMuziek(file) {
     muziek.src = URL.createObjectURL(file);
     heeftMuziek = true;
+    muziekNaam = file.name;
     mknop.title = `Eigen muziek: ${file.name}. S = aan of uit, Shift+S = ander nummer`;
     muziek.onerror = () => melding(`⚠️ "${file.name}" is geen afspeelbaar muziekbestand. Kies een ander nummer met Shift+S.`);
   }
@@ -956,6 +958,25 @@
     zetMuziek(f); speel();
     opslag().then((d) => d.transaction('f', 'readwrite').objectStore('f').put(f, 'muziek')).catch(() => {});
   };
+  // Eén regel die zegt wat het geluid nu doet, om snel te zien waarom het stil is.
+  function geluidStatus() {
+    const t = Geluid.toestand(), g = Geluid.inst, d = [];
+    d.push(g.dempen ? 'ALLES GEDEMPT (druk op M)' : 'niet gedempt');
+    d.push(!g.muziek ? 'MUZIEK STAAT UIT (zet aan met L)' : `muziekvolume ${Math.round(g.volMuziek * 100)}%`);
+    d.push(t.ctx === 'running' ? 'browsergeluid aan' : 'BROWSERGELUID NOG NIET GESTART (druk op een toets)');
+    if (!heeftMuziek) d.push('GEEN EIGEN MUZIEK GEKOZEN (Shift+S)');
+    else {
+      let s = `eigen muziek "${muziekNaam}": `;
+      if (t.fout) s += 'BESTAND NIET AF TE SPELEN';
+      else if (!t.eigenAan) s += 'STAAT UIT (druk op S)';
+      else if (t.wil !== 'eigen') s += 'wacht, hoort niet bij dit scherm';
+      else if (t.pauze) s += t.blok ? `DOOR DE BROWSER TEGENGEHOUDEN (${t.blok})` : 'STAAT STIL';
+      else s += `speelt, volume ${Math.round(t.vol * 100)}%`;
+      d.push(s);
+    }
+    if (t.synth) d.push(`ingebouwde muziek: ${t.synth}`);
+    return 'Geluid nu: ' + d.join(' · ');
+  }
   function toggleMuziek(e) {
     if (!heeftMuziek || (e && e.shiftKey)) return kiezer.click();
     Geluid.eigenAan(!Geluid.speeltEigen());

@@ -13,6 +13,7 @@ window.Geluid = (function () {
   let ctx = null, master, busM, busF, galm, ruisBuf;
   let wil = null;            // de achtergrondtrack die nu hoort te spelen
   let actief = null;         // de synthtrack die nu loopt
+  let speelFout = '';
   let eigenEl = null, eigenAan = false, eigenF = 0, eigenTimer = null;   // eigen mp3 van de presentator
   const luisteraars = [];
   // Opgenomen geluiden. Staat hier een bestand voor een naam, dan wint dat van het gemaakte geluid met dezelfde naam.
@@ -402,7 +403,7 @@ window.Geluid = (function () {
   function fadeEigen(doel) {
     if (!eigenEl) return;
     clearInterval(eigenTimer);
-    if (doel > 0 && eigenEl.paused) eigenEl.play().catch(() => {});
+    if (doel > 0 && eigenEl.paused) eigenEl.play().then(() => { speelFout = ''; }, (e) => { speelFout = (e && e.name) || 'fout'; });
     eigenTimer = setInterval(() => {
       eigenF += Math.sign(doel - eigenF) * 0.06;
       if (Math.abs(doel - eigenF) < 0.07) {
@@ -456,6 +457,9 @@ window.Geluid = (function () {
     eigen(el) { eigenEl = el; el.loop = true; eigenF = 0; volumes(); },
     eigenAan(aan) { eigenAan = !!aan; zetMuziek(); luisteraars.forEach((f) => f()); },
     speeltEigen: () => eigenAan,
+    // Voor de statusregel in het menu: wat doet het geluid op dit moment?
+    toestand: () => ({ ctx: ctx ? ctx.state : 'uit', wil, eigenAan, pauze: eigenEl ? eigenEl.paused : true, vol: eigenEl ? eigenEl.volume : 0,
+      fout: eigenEl && eigenEl.error ? eigenEl.error.code : 0, blok: speelFout, synth: actief ? actief.naam : '' }),
     // Zelftest: rekent een geluid of track door zonder het af te spelen en geeft piek en gemiddeld niveau.
     async meet(naam, sec) {
       const oud = [ctx, busM, busF, ruisBuf];
