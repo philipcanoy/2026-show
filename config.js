@@ -3,6 +3,7 @@ window.SHOW = {
   titel: 'De Grote 2026 Show',
   gif: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExYXl0MTVpZXJjcmV3aTBvNG5idHpnOGlsZ3lhNW84bmU0aXRmcGZobSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/K1oN6kACJnRlRwS54c/giphy.gif', // bewegend plaatje op de voorpagina
   aftellen: 5,
+  wazigTijd: 20,        // seconden waarin een wazige foto scherp wordt
   aftellenKort: 3,      // aftellen voor elke volgende vraag (0 = niet)       // tellen voor een ronde begint (0 = niet aftellen); bij 5 klinkt het aftelgeluid uit aftel.wav
   tijdPerVraag: 45,   // seconden
   punten: 100,        // punten voor een goed antwoord

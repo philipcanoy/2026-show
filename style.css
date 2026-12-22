@@ -480,3 +480,23 @@ body.tv #stage { padding-bottom: 3vh; }
 @keyframes pod-kroon { from { transform: rotate(-8deg) translateY(0); } to { transform: rotate(8deg) translateY(-.12em); } }
 .foto-keuze { display: grid; grid-template-columns: 1fr 1fr; gap: .6em; }
 .foto-keuze .selfie { padding: .8em .4em; font-size: .95em; }
+/* ronde Wazig!: tv */
+.wz { display: flex; flex-direction: column; gap: 1.6vh; min-height: 0; height: 100%; }
+.wz-midden { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 2.5vw; align-items: center; }
+.wz-foto { height: 100%; min-height: 0; border-radius: 1.4em; overflow: hidden; background: #0b0820; display: grid; place-items: center; box-shadow: 0 1vh 4vh rgba(0, 0, 0, .5); }
+.wz-foto img { width: 100%; height: 100%; object-fit: contain; transform: scale(1.04); transition: filter .25s linear; will-change: filter; }
+.wz-opties { display: grid; gap: 1.4vh; transition: opacity .5s, transform .5s; }
+.wz-opties.wacht { opacity: 0; transform: translateX(3vw); }
+.wz-optie { display: grid; grid-template-columns: 2.2em 1fr; align-items: center; gap: .7em; padding: .55em .8em; border-radius: 1em; background: var(--kl); color: #17122e; font-weight: 800; font-size: 1.25em; transition: opacity .4s, transform .4s; }
+.wz-optie b, .wz-knop b { font-family: var(--font-display); font-weight: 400; background: rgba(255, 255, 255, .45); border-radius: .5em; height: 1.9em; display: grid; place-items: center; }
+.k0 { --kl: #ffd166; } .k1 { --kl: #ff8fab; } .k2 { --kl: #4cc9f0; } .k3 { --kl: #c8a2ff; }
+.wz-optie.fout { opacity: .22; }
+.wz-optie.goed { transform: scale(1.06); box-shadow: 0 0 0 .18em #fff, 0 0 2em var(--kl); }
+/* ronde Wazig!: telefoon */
+.wz-knoppen { display: grid; gap: .7rem; }
+.wz-knop { display: grid; grid-template-columns: 2.4rem 1fr; align-items: center; gap: .7rem; text-align: left; padding: .9rem .8rem; border: 0; border-radius: 1rem; background: var(--kl); color: #17122e; font: inherit; font-weight: 800; font-size: 1.1rem; }
+.wz-knoppen.vast .wz-knop { opacity: .3; }
+.wz-knoppen.vast .wz-knop.gekozen { opacity: 1; box-shadow: 0 0 0 .2rem #fff; }
+.wz-antwoord { font-size: 1.8rem; }
+.wz-knoppen[hidden], #wz-wacht[hidden] { display: none !important; }
+#wz-wacht { font-size: 1.3rem; padding: 2rem 0; }

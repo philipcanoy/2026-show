@@ -100,7 +100,9 @@
   }
 
   // ---------- spelen ----------
-  const ansKey = () => `show-ans-${room}-${state.spel || 0}-${state.q}`;
+  const isW = () => state.ronde === 'wazig';
+  const ansKey = () => `show-ans-${room}-${state.spel || 0}-${isW() ? 'w' : ''}${state.q}`;
+  let wKeuze = null;        // gekozen antwoord in de ronde Wazig!
   const myScore = () => (state.scores && state.scores[pid]) || 0;
 
   // De rij zoals de speler hem nu heeft staan, en of hij is vastgezet.
@@ -156,7 +158,33 @@
     });
   }
 
+  function wazigVraagHTML() {
+    const w = state.w || { opties: [] };
+    return `<p class="s-vraag">${esc(w.vraag || '')}</p>
+      <p class="sub" id="wz-wacht">👀 Kijk goed naar de tv…</p>
+      <div class="wz-knoppen" id="wz-knoppen" hidden>${(w.opties || []).map((o, i) =>
+    `<button type="button" class="wz-knop k${i}" data-w="${i}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>
+      <div class="pbar"><i id="pbar"></i></div>
+      <p class="hint" id="wz-hint">Je mag één keer kiezen. Hoe eerder goed, hoe meer punten.</p>`;
+  }
+  function wzMark() {
+    const k = app.querySelector('#wz-knoppen');
+    if (!k) return;
+    k.querySelectorAll('button').forEach((b) => {
+      b.disabled = wKeuze != null || dicht;
+      b.classList.toggle('gekozen', Number(b.dataset.w) === wKeuze);
+    });
+    k.classList.toggle('vast', wKeuze != null || dicht);
+    app.querySelector('#wz-hint').textContent = wKeuze != null ? 'Vastgezet ✓ Kijk naar de tv' : dicht ? 'Tijd is om' : 'Je mag één keer kiezen. Hoe eerder goed, hoe meer punten.';
+  }
+
   function laadOrde() {
+    if (isW()) {
+      let b = null;
+      try { b = JSON.parse(localStorage.getItem(ansKey()) || 'null'); } catch (e) { /* niets bewaard */ }
+      wKeuze = b && typeof b.keuze === 'number' ? b.keuze : null;
+      return;
+    }
     let bewaard = null;
     try { bewaard = JSON.parse(localStorage.getItem(ansKey()) || 'null'); } catch (e) { /* niets bewaard */ }
     const kaarten = state.kaarten || [];
@@ -209,7 +237,19 @@
         <p class="score-big">${myScore()} punten</p>
         <div class="mini">${rank.slice(0, 3).map((p, i) => `<div>${['🥇', '🥈', '🥉'][i]} ${esc(p.naam)} <b>${p.score}</b></div>`).join('')}</div>`;
     }
-    if (state.phase === 'aftel') return '<p class="s-vraag">' + (state.aftelNaar > 1 ? 'Volgende rij!' : 'Daar gaan we!') + '</p><div class="p-aftel" id="p-aftel"></div><p class="sub">Kijk naar de tv</p>';
+    if (state.phase === 'aftel') return '<p class="s-vraag">' + (state.aftelNaar > 1 ? (isW() ? 'Volgende foto!' : 'Volgende rij!') : 'Daar gaan we!') + '</p><div class="p-aftel" id="p-aftel"></div><p class="sub">Kijk naar de tv</p>';
+    if (isW() && state.phase === 'question') return wazigVraagHTML();
+    if (isW() && state.phase === 'reveal') {
+      const r = state.results && state.results[pid], w = state.w || { opties: [] };
+      const head = r && r.ok ? `<div class="big">🎉</div><h2>Goed! +${r.pts}</h2>`
+        : r ? '<div class="big">😬</div><h2>Helaas, fout</h2>' : '<div class="big">⏰</div><h2>Niet gekozen</h2>';
+      return `${head}<p class="sub">Het goede antwoord:</p><p class="score-big wz-antwoord">${esc(w.opties[state.goed] || '')}</p>`;
+    }
+    if (isW() && (state.phase === 'intro' || state.phase === 'titel')) {
+      return `<div class="big">🔍</div><h2>Wazig!</h2>
+        <p class="sub">Op de tv komt een wazige foto die langzaam scherp wordt. Kies hier het goede antwoord.</p>
+        <p class="sub">Je mag één keer kiezen. Hoe eerder je het goed hebt, hoe meer punten: van 150 naar 50.</p>`;
+    }
     if (state.phase === 'question') return questionHTML();
     if (state.phase === 'reveal') {
       const r = state.results && state.results[pid];
@@ -243,6 +283,7 @@
   // Dan één keer vers laden; lukt dat niet, dan zeggen wat er aan de hand is.
   function verouderd() {
     if (state.v && window.V && state.v !== window.V) return true;
+    if (isW()) return false;
     const ids = state.phase === 'question' ? state.kaarten : state.phase === 'reveal' ? state.juist : [];
     return !Array.isArray(ids) || !ids.every((id) => EV[id]);
   }
@@ -275,9 +316,9 @@
   }
 
   function teken() {
-    const key = [state.spel, state.phase, state.q, !!state.showScores, !!state.titelscherm].join('|');
+    const key = [state.spel, state.ronde, state.phase, state.q, !!state.showScores, !!state.titelscherm].join('|');
     const live = state.phase === 'question' && !state.showScores;
-    const uitleg = (state.phase === 'intro' || state.phase === 'titel') && !state.showScores && !state.titelscherm;
+    const uitleg = !isW() && (state.phase === 'intro' || state.phase === 'titel') && !state.showScores && !state.titelscherm;
     if ((live || uitleg || state.phase === 'aftel') && key === viewKey) return;        // tijdens een vraag of de uitleg niet opnieuw opbouwen
     const fresh = key !== viewKey;
     viewKey = key;
@@ -308,13 +349,16 @@
     }
     if (live) {
       dicht = false;
-      markChoice();
+      markChoice(); wzMark();
       const t0 = Date.now(), dur = (state.dur || S.tijdPerVraag) * 1000;
       tick = setInterval(() => {
         const left = Math.max(0, 1 - (Date.now() - t0) / dur);
         const bar = document.querySelector('#pbar');
         if (bar) bar.style.width = left * 100 + '%';
-        if (!left) { clearInterval(tick); los(); dicht = true; markChoice(); }
+        // Wazig!: de antwoorden komen pas na vijf seconden, of meteen als je al gekozen had
+        const kn = document.querySelector('#wz-knoppen');
+        if (kn && kn.hidden && (Date.now() - t0 >= 5000 || wKeuze != null)) { kn.hidden = false; document.querySelector('#wz-wacht').hidden = true; }
+        if (!left) { clearInterval(tick); los(); dicht = true; markChoice(); wzMark(); }
       }, 100);
     }
   }
@@ -322,6 +366,15 @@
   app.addEventListener('click', (e) => {
     if (e.target.closest('#demo-verder')) { demoN = (demoN + 1) % DEMO_STAPPEN.length; return demo(); }
     if (e.target.closest('#demo-terug')) { demoN = Math.max(0, demoN - 1); return demo(); }
+    const wk = e.target.closest('[data-w]');
+    if (wk && isW() && state.phase === 'question' && wKeuze == null && !dicht) {
+      wKeuze = Number(wk.dataset.w);
+      localStorage.setItem(ansKey(), JSON.stringify({ keuze: wKeuze }));
+      DB.set(`${base}/answers/w${state.q}/${pid}`, { keuze: wKeuze });
+      wzMark();
+      if (navigator.vibrate) navigator.vibrate(30);
+      return;
+    }
     if (e.target.closest('#klaar') && !vast && !dicht) {
       vast = true;
       stuur();

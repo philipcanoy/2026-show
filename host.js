@@ -25,7 +25,7 @@
   // Een kamer die nog halverwege een ronde van een oudere versie zit, gaat terug naar de lobby.
   const kent = (id) => !id || !!EV[id];
   if (!(state.sets || []).flat().every(kent) || state.order
-      || (['question', 'reveal'].includes(state.phase) && !state.kaarten)) {
+      || (['question', 'reveal'].includes(state.phase) && !state.kaarten && state.ronde !== 'wazig')) {
     state = { phase: 'lobby', scores: state.scores || {} };
   }
   const base = 'rooms/' + room;
@@ -44,7 +44,12 @@
   const fotos = {};
   const RIJEN = S.rijen || 3;       // aantal keer dat je een rij moet maken
   const PER_RIJ = 4;                 // nieuwsfeiten per rij
-  const total = () => (state.sets ? state.sets.length : RIJEN);
+  // Ronde 2, "Wazig!": foto's die langzaam scherp worden
+  const WZ = (window.WAZIG || []).filter((w) => w.goed && (w.fout || []).length === 3);
+  const WT = S.wazigTijd || 20, W_WACHT = 5;      // na W_WACHT seconden verschijnen de antwoorden
+  const isW = () => state.ronde === 'wazig';
+  const akey = () => (isW() ? 'w' : 'q') + state.q;
+  const total = () => (isW() ? state.wn || WZ.length : state.sets ? state.sets.length : RIJEN);
   const schud = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
   const opVolgorde = (ids) => [...ids].sort((a, b) => (eerder(EV[a], EV[b]) ? -1 : 1));
 
@@ -114,7 +119,39 @@
     save();
   }
 
+  function startWazig() {
+    state = { phase: 'titel', ronde: 'wazig', spel: state.spel, q: 0, wn: WZ.length, scores: state.scores || {} };
+    save();
+  }
+  function askW(q) {
+    seen = {};
+    const w = WZ[q - 1];
+    state.phase = 'question'; state.q = q;
+    state.w = { id: w.id, vraag: w.vraag, opties: schud([w.goed, ...w.fout]) };
+    state.dur = WT; state.start = Date.now(); state.deadline = state.start + WT * 1000;
+    state.results = null; state.goed = null; state.showScores = false;
+    save();
+  }
+  // Goed antwoord: 150 punten aan het begin, aflopend naar 50 als de foto scherp is.
+  function revealW() {
+    const w = WZ[state.q - 1], given = answers[akey()] || {}, scores = state.scores || {}, results = {};
+    const goed = state.w.opties.indexOf(w.goed);
+    Object.keys(players).forEach((pid) => {
+      const a = given[pid];
+      if (!a || typeof a.keuze !== 'number') return;
+      const ok = a.keuze === goed;
+      const t = seen[pid] ? seen[pid].t : state.deadline;
+      const frac = Math.max(0, Math.min(1, (state.deadline - t) / (state.dur * 1000)));
+      const pts = ok ? 50 + Math.round(100 * frac) : 0;
+      results[pid] = { ok, pts, keuze: a.keuze };
+      if (pts) scores[pid] = (scores[pid] || 0) + pts;
+    });
+    state.goed = goed; state.results = results; state.scores = scores; state.phase = 'reveal';
+    save();
+  }
+
   function ask(q) {
+    if (isW()) return askW(q);
     seen = {};
     state.phase = 'question';
     state.q = q;
@@ -129,6 +166,7 @@
 
   function reveal() {
     if (state.phase !== 'question') return;
+    if (isW()) return revealW();
     const juist = opVolgorde(state.kaarten);
     const given = answers['q' + state.q] || {};
     const scores = state.scores || {};
@@ -175,6 +213,7 @@
       case 'question': return reveal();
       case 'reveal':
         if (state.q < total()) return aftellen(state.q + 1);
+        if (!isW() && WZ.length) return startWazig();
         state.phase = 'end'; state.showScores = false; return save();
     }
   }
@@ -232,7 +271,8 @@
 
   // Titelkaart waarmee een ronde binnenkomt: de titel schuift het beeld in en
   // wordt daarna in omlijnde kopieën naar boven en beneden uit elkaar getrokken.
-  const RONDE = { kicker: 'Ronde 1 · De tijdlijn van 2026', titel: 'Op een rij!' };
+  const RONDE1 = { kicker: 'Ronde 1 · De tijdlijn van 2026', titel: 'Op een rij!' };
+  const RONDE2 = { kicker: 'Ronde 2 · Steeds scherper', titel: 'Wazig!' };
   function titelkaart(kicker, titel) {
     const t = esc(titel);
     const echo = [-4, -3, -2, -1, 1, 2, 3, 4].map((i) =>
@@ -243,6 +283,29 @@
       <div class="tk-beams">${stralen}</div>
       <p class="tk-kicker"><b>${esc(kicker.split(" · ")[0])}</b><span>${esc(kicker.split(" · ")[1] || "")}</span></p>
       <h1 class="tk-stack">${echo}<span class="tk-main">${t}</span></h1>
+    </section>`;
+  }
+
+  // Hoe wazig is de foto nu? Helemaal wazig aan het begin, scherp op 90% van de tijd.
+  function wazigheid() {
+    if (state.phase !== 'question') return 0;
+    const p = (Date.now() - state.start) / (state.dur * 1000);
+    return Math.pow(Math.max(0, 1 - p / 0.9), 1.3) * 7;      // in vmin
+  }
+  function wazigHTML() {
+    const w = state.w || { opties: [] }, src = fotos[w.id], rev = state.phase === 'reveal';
+    const wacht = !rev && Date.now() - state.start < W_WACHT * 1000;
+    return `<section class="wz">
+      <p class="kicker">Foto ${state.q} van ${total()}</p>
+      <h1 class="rij-vraag">${esc(w.vraag || '')}</h1>
+      <div class="wz-midden">
+        <div class="wz-foto">${src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
+    : `<p class="hint">Foto niet geladen.<br>Druk op D en kies ${esc(w.id || '')}.jpg</p>`}</div>
+        <div class="wz-opties ${wacht ? 'wacht' : ''}" id="wz-opties">${(w.opties || []).map((o, i) =>
+    `<div class="wz-optie k${i} ${rev ? (i === state.goed ? 'goed' : 'fout') : ''}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></div>`).join('')}</div>
+      </div>
+      ${rev ? '<div id="result" class="result"></div>'
+    : '<div class="status"><div id="timer" class="timer"></div><div class="answered"><b id="acount"></b><div id="alist" class="alist"></div></div></div>'}
     </section>`;
   }
 
@@ -269,6 +332,7 @@
         </div>
       </section>`;
     }
+    const RONDE = isW() ? RONDE2 : RONDE1;
     if (state.phase === 'titel') return titelkaart(RONDE.kicker, RONDE.titel);
     if (state.phase === 'intro') {
       return `<section class="intro">
@@ -282,6 +346,7 @@
       </section>`;
     }
     if (state.phase === 'aftel') return '<section class="aftel" id="aftel"><i class="af-stralen"></i><div class="af-stap" id="af-stap"></div></section>';
+    if (isW()) return wazigHTML();
     const isReveal = state.phase === 'reveal';
     const kaart = (id, i) => {
       const e = EV[id];
@@ -327,9 +392,9 @@
       list.forEach((p) => known.add(p.id));
     }
     if ($('#alist')) {
-      const given = answers['q' + state.q] || {};
+      const given = answers[akey()] || {};
       const done = list.filter((p) => given[p.id]);
-      $('#acount').textContent = `${done.length} van ${list.length} hebben een rij gemaakt`;
+      $('#acount').textContent = `${done.length} van ${list.length} hebben ${isW() ? 'gekozen' : 'een rij gemaakt'}`;
       $('#alist').innerHTML = done.map((p) => avatarHTML(p, 'sm')).join('');
     }
     if ($('#result')) {
@@ -337,18 +402,18 @@
       const good = list.filter((p) => res[p.id] && res[p.id].ok);
       const punten = list.filter((p) => res[p.id] && res[p.id].pts).sort((a, b) => res[b.id].pts - res[a.id].pts);
       const n = Object.keys(res).length;
-      $('#result').innerHTML = `<b>${good.length} van ${list.length} hadden alles goed</b>
+      $('#result').innerHTML = `<b>${good.length} van ${list.length} hadden ${isW() ? 'het' : 'alles'} goed</b>
         <div class="alist">${punten.map((p) => `<span class="win">${avatarHTML(p, 'sm')}<i>+${res[p.id].pts}</i></span>`).join('')}</div>
         ${n < list.length ? `<p class="hint">${list.length - n} zonder antwoord</p>` : ''}`;
     }
-    const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', question: 'Onthul volgorde ▶',
-      reveal: state.q < total() ? 'Volgende rij ▶' : 'Eindstand ▶', end: 'Afgelopen' };
+    const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', question: isW() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
+      reveal: state.q < total() ? (isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : !isW() && WZ.length ? 'Volgende ronde ▶' : 'Eindstand ▶', end: 'Afgelopen' };
     $('#btn-next').textContent = state.titelscherm ? 'Verder ▶' : state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
     $('#btn-next').disabled = state.phase === 'end';
   }
 
   function render() {
-    const key = [state.spel, state.phase, state.q, !!state.showScores, !!state.titelscherm].join('|');
+    const key = [state.spel, state.ronde, state.phase, state.q, !!state.showScores, !!state.titelscherm].join('|');
     const isScores = (state.phase === 'end' || state.showScores) && !state.titelscherm;
     if (key !== screenKey || isScores) {
       screenKey = key;
@@ -441,9 +506,9 @@
   DB.on(base + '/players', (v) => { players = v || {}; render(); });
   DB.on(base + '/answers', (v) => {
     answers = v || {};
-    const given = answers['q' + state.q] || {};
+    const given = answers[akey()] || {};
     Object.keys(given).forEach((pid) => {
-      const k = (given[pid].volgorde || []).join();
+      const k = isW() ? String(given[pid].keuze) : (given[pid].volgorde || []).join();
         if (!seen[pid] || seen[pid].k !== k) seen[pid] = { k, t: Date.now() };
     });
     render();
@@ -454,6 +519,11 @@
     const rem = Math.ceil((state.deadline - Date.now()) / 1000);
     const el = $('#timer');
     if (el) { el.textContent = Math.max(0, rem); el.classList.toggle('low', rem <= 5); }
+    if (isW()) {
+      const img = $('#wz-img'), op = $('#wz-opties');
+      if (img) img.style.filter = `blur(${wazigheid().toFixed(2)}vmin)`;
+      if (op) op.classList.toggle('wacht', Date.now() - state.start < W_WACHT * 1000);
+    }
     Geluid.muziek(gewenst());
     if (rem <= 0) reveal();
   }, 200);
@@ -516,7 +586,8 @@
     const d = document.createElement('div');
     d.className = 'modal';
     const st = (ok, t) => `<span class="${ok ? 'ja' : 'nee'}">${ok ? '✓' : '✗'} ${t}</span>`;
-    const status = st(heeftMuziek, 'eigen muziek') + st(Geluid.gekozen('aftel'), 'aftelgeluid') + st(Geluid.gekozen('scorebord'), 'scorebord') + st(Geluid.gekozen('eindstand'), 'eindstand');
+    const status = st(heeftMuziek, 'eigen muziek') + st(Geluid.gekozen('aftel'), 'aftelgeluid') + st(Geluid.gekozen('scorebord'), 'scorebord') + st(Geluid.gekozen('eindstand'), 'eindstand')
+      + '<br>' + st(window.TIJDLIJN.every((e) => fotos[e.id]), "foto's Op een rij") + st(WZ.length > 0 && WZ.every((w) => fotos[w.id]), `foto's Wazig (${WZ.filter((w) => fotos[w.id]).length} van ${WZ.length})`);
     d.innerHTML = `<div class="modal-box menu"><h2>Menu</h2>
       <div class="menu-lijst">${items.map(([k, label], i) => `<button class="ghost" data-i="${i}"><kbd>${k ? k.toUpperCase() : ''}</kbd><span>${esc(label)}</span></button>`).join('')}</div>
       <p class="menu-status">Eigen geluiden in deze browser: ${status}<br>Kiezen doe je met L. Wat niet gekozen is, hoor je niet.</p>
@@ -619,7 +690,7 @@
     v.onsuccess = () => { k.result.forEach((id, i) => zetFoto(id, v.result[i])); toonFotos(); };
   }).catch(() => {});
   fkiezer.onchange = () => {
-    const files = [...fkiezer.files].map((f) => [f.name.replace(/\.[^.]+$/, '').toLowerCase(), f]).filter(([id]) => EV[id]);
+    const files = [...fkiezer.files].map((f) => [f.name.replace(/\.[^.]+$/, '').toLowerCase(), f]).filter(([id]) => EV[id] || (window.WAZIG || []).some((w) => w.id === id));
     if (!files.length) return;
     files.forEach(([id, f]) => zetFoto(id, f));
     toonFotos();
