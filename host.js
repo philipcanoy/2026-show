@@ -703,6 +703,7 @@
     const status = st(heeftMuziek, 'eigen muziek') + st(Geluid.gekozen('aftel'), 'aftelgeluid') + st(Geluid.gekozen('scorebord'), 'scorebord') + st(Geluid.gekozen('eindstand'), 'eindstand')
       + '<br>' + st(window.TIJDLIJN.every((e) => fotos[e.id]), "foto's Op een rij") + st(WZ.length > 0 && WZ.every((w) => fotos[w.id]), `foto's Wazig (${WZ.filter((w) => fotos[w.id]).length} van ${WZ.length})`);
     d.innerHTML = `<div class="modal-box menu"><h2>Menu</h2>
+      <p class="menu-code">Code van dit spel <b>${esc(room)}</b><span>${Object.keys(players).length} ${Object.keys(players).length === 1 ? 'speler' : 'spelers'} binnen</span></p>
       <div class="menu-lijst">${items.map(([k, label], i) => `<button class="ghost" data-i="${i}"><kbd>${k ? k.toUpperCase() : ''}</kbd><span>${esc(label)}</span></button>`).join('')}</div>
       <p class="menu-status">Eigen geluiden in deze browser: ${status}<br>Kiezen doe je met L. Wat niet gekozen is, hoor je niet.</p>
       <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
