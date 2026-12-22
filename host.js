@@ -140,6 +140,13 @@
     return true;
   }
   // Verdubbelaar verrekenen bij de uitslag: goed is dubbel, fout levert niets op (de prijs was al betaald).
+  // Rondepunten: per vraag onthouden wat iedereen verdiende. Het rondepodium telt die vragen bij elkaar op.
+  // Los van de stand, zodat inzetten kopen of terugspringen naar een vraag de rondepunten niet verandert.
+  function telRonde(results) {
+    const v = {};
+    Object.keys(results).forEach((p) => { if (results[p].pts > 0) v[p] = results[p].pts; });
+    state.rq = state.rq || {}; state.rq['q' + state.q] = Object.keys(v).length ? v : { _: 0 };
+  }
   function verdubbel(results, scores) {
     Object.keys(results).forEach((p) => {
       const k = koopVan(p), r = results[p];
@@ -251,6 +258,7 @@
   let bewaardeSets = null;
   function spring(ronde, q) {
     const scores = state.scores || {};
+    const zelfde = q > 0 && state.phase !== 'end' && rondeNu() === ronde, oudRq = state.rq, oudBasis = state.basis;   // binnen dezelfde ronde blijven de rondepunten staan
     bewaardeSets = state.sets || bewaardeSets || kiesRijen();
     const spel = Date.now();            // nieuw spelnummer: telefoons vergeten hun oude antwoord
     Geluid.stop && ['aftel', 'scorebord', 'eindstand', 'klok'].forEach((n) => Geluid.stop(n));
@@ -258,7 +266,7 @@
     state = ronde === 'schat' ? { phase: 'titel', ronde: 'schat', spel, q: 0, scores }
       : ronde === 'wazig' ? { phase: 'titel', ronde: 'wazig', spel, q: 0, wn: WZ.length, scores }
         : { phase: 'titel', spel, sets: bewaardeSets, q: 0, scores };
-    state.basis = { ...scores }; podiumStart = 0; startPunten();
+    state.basis = zelfde && oudBasis ? oudBasis : { ...scores }; if (zelfde && oudRq) state.rq = oudRq; podiumStart = 0; startPunten();
     if (!q) return save();
     DB.set(`${base}/answers/${LETTER[ronde]}${q}`, null);
     ask(q);
@@ -337,7 +345,7 @@
       results[pid] = { ok: raak, raak, pts, getal: given[pid].getal, naast: d };
       scores[pid] = (scores[pid] || 0) + pts;
     });
-    verdubbel(results, scores);
+    verdubbel(results, scores); telRonde(results);
     rangschik(results);
     Object.values(results).forEach((r) => { delete r.snelste; });   // snelheid telt hier niet
     state.antwoord = s.antwoord; state.results = results; state.scores = scores; state.phase = 'reveal';
@@ -421,7 +429,7 @@
       results[pid] = { ok, pts, bonus, tekst: a.tekst.slice(0, 40) };
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
-    verdubbel(results, scores);
+    verdubbel(results, scores); telRonde(results);
     rangschik(results);
     state.antwoord = w.toon; state.results = results; state.scores = scores; state.phase = 'reveal';
     save();
@@ -465,7 +473,7 @@
       results[pid] = { ok, goed, pts, volgorde: a.volgorde };
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
-    verdubbel(results, scores);
+    verdubbel(results, scores); telRonde(results);
     rangschik(results);
     state.juist = juist;
     state.results = results;
@@ -519,10 +527,10 @@
   // Eindstand als erepodium: eerst nummer 3, dan 2, dan de winnaar. De animatie loopt op
   // de klok, zodat hij niet opnieuw begint als het scherm tussendoor opnieuw wordt opgebouwd.
   let podiumStart = 0;
-  // De punten die in deze ronde zijn gehaald: de stand nu min de stand bij het begin van de ronde.
+  // De punten die in deze ronde zijn gehaald: alle vragen van de ronde bij elkaar opgeteld.
   function rondeLijst() {
-    const b = state.basis || {}, sc = state.scores || {}, r = {};
-    Object.keys(players).forEach((p) => { r[p] = (sc[p] || 0) - (b[p] || 0); });
+    const rq = state.rq || {}, r = {};
+    Object.keys(players).forEach((p) => { r[p] = Object.keys(rq).reduce((s, q) => s + ((rq[q] || {})[p] || 0), 0); });
     return ranglijst(players, r);
   }
   function podiumHTML(list, titel, sub, ronde) {
