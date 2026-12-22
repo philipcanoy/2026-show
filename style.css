@@ -593,3 +593,12 @@ form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppe
 /* Bij de onthulling van een rij is de kop geen vraag meer: kleiner, zodat de kaarten passen */
 #stage .rij:has(.zo-rij) .rij-vraag { font-size: 2em; }
 #stage .rij:has(.zo-rij) { gap: 1.2vh; }
+/* Op een rij!: korte titel boven elke kaart, en alles recht */
+.rij-kol { display: flex; flex-direction: column; justify-content: center; gap: 1.4vh; min-width: 0; }
+.rij-kop { margin: 0; text-align: center; font-weight: 800; font-size: 1.55em; line-height: 1.15; text-wrap: balance; color: #fff; }
+.rij-kop span { font-size: 1.15em; }
+#stage .rij-kaart:nth-child(odd), #stage .rij-kaart:nth-child(even), #stage .zo:nth-child(odd) .zo-beeld, #stage .zo:nth-child(even) .zo-beeld { transform: none; }
+.rij-kaarten:has(.rij-kol) { align-items: start; align-content: center; }
+.rij-kol { justify-content: flex-start; }
+.rij-kop { min-height: 3.45em; display: flex; align-items: flex-end; justify-content: center; gap: .3em; }
+.rij-kol .rij-kaart.knip { align-self: stretch; }

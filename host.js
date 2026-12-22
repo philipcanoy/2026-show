@@ -416,6 +416,7 @@
   }
   // De top 3 van de totaalstand, onderaan elk onthulscherm.
   function top3HTML() {
+    return '';   // weggehaald: de ranglijst per vraag zegt al genoeg
     const list = ranglijst(players, state.scores).slice(0, 3);
     if (!list.length) return '';
     return `<div class="top3"><b>🏆 De stand</b>${list.map((p, i) => `<span class="t${i + 1}" style="--n:${i}"><i>${i + 1}</i>${avatarHTML(p, 'sm')}<em>${esc(p.naam)}</em><u>${(state.scores || {})[p.id] || 0}</u></span>`).join('')}</div>`;
@@ -551,7 +552,7 @@
       const src = fotos[id];
       // met foto: tijdens de vraag is de kaart de uitsnede zelf (foto, bron en kop)
       if (src && !isReveal) {
-        return `<div class="rij-kaart knip" style="--n:${i}"><img src="${src}" alt="${esc(e.titel)}"><span class="rij-emo">${e.emoji}</span></div>`;
+        return `<div class="rij-kol"><p class="rij-kop"><span>${e.emoji}</span> ${esc(e.kort || e.titel)}</p><div class="rij-kaart knip" style="--n:${i}"><img src="${src}" alt="${esc(e.titel)}"></div></div>`;
       }
       if (isReveal) {
         return `<div class="zo" style="--n:${i}">
