@@ -8,8 +8,7 @@ window.SHOW = {
   // Is een lijst leeg, dan staat er de gewone emoji.
   gifs: {
     snelste: [
-      'https://media.giphy.com/media/7vDu4oz8gbY3wMWiaZ/200.gif',   // Speed
-      'https://media.giphy.com/media/hTeUMPbufs7m/200.gif',   // snelle legopoppetje
+      'https://media.giphy.com/media/Jp4dchTKX6BzGkZ5DL/200.gif',   // door Philip gekozen
     ],
     top: [
       'https://media.giphy.com/media/m2Q7FEc0bEr4I/200.gif',   // jongen achter de computer, duim omhoog
