@@ -770,6 +770,47 @@
     if (['question', 'aftel'].includes(state.phase)) return melding('Tijdens een vraag kan het titelscherm niet');
     state.titelscherm = !state.titelscherm; save();
   }
+  // ---------- testspelers: vullen de zaal en antwoorden vanzelf, om alleen te kunnen oefenen ----------
+  const BOTS = [['Robo Rob', '🤖', '#4cc9f0'], ['Testje Tess', '🦊', '#f72585'], ['Proef Piet', '🐸', '#ffd166'], ['Demo Daan', '🐼', '#06d6a0'], ['Nep Noor', '🦄', '#b388ff']];
+  const botIds = () => Object.keys(players).filter((p) => players[p] && players[p].bot);
+  function botsErbij() {
+    BOTS.forEach(([naam, emoji, kleur], i) => DB.set(`${base}/players/bot${i + 1}`, { naam, emoji, kleur, t: Date.now() + i, bot: true }));
+  }
+  function botsWeg() {
+    const scores = state.scores || {};
+    botIds().forEach((p) => { DB.set(`${base}/players/${p}`, null); delete scores[p]; });
+    state.scores = scores; save();
+  }
+  const kans = (p) => Math.random() < p;
+  function botAntwoord() {
+    if (isS()) {
+      const s = SC[state.q - 1]; if (!s) return null;
+      return { getal: kans(.12) ? s.antwoord : Math.max(0, Math.round(s.antwoord * (.45 + Math.random() * 1.2))) };
+    }
+    if (isW()) {
+      const w = WZ[state.q - 1]; if (!w) return null;
+      return { tekst: kans(.6) ? w.toon : ['geen idee', 'voetbal', 'Donald Duck', 'de Eiffeltoren', 'mijn buurman'][Math.floor(Math.random() * 5)] };
+    }
+    if (!state.kaarten) return null;
+    const goed = opVolgorde(state.kaarten);
+    if (kans(.35)) return { volgorde: goed };
+    if (kans(.5)) { const v = [...goed], i = Math.floor(Math.random() * 3); [v[i], v[i + 1]] = [v[i + 1], v[i]]; return { volgorde: v }; }
+    return { volgorde: schud(goed) };
+  }
+  let botVraag = '';
+  setInterval(() => {
+    if (state.phase !== 'question' || state.showScores) return;
+    const vraag = [state.spel, state.ronde, state.q].join('|');
+    if (vraag === botVraag) return;
+    botVraag = vraag;
+    const k = akey(), al = answers[k] || {}, duur = (state.dur || 20) * 1000;
+    botIds().filter((p) => !al[p]).forEach((p) => setTimeout(() => {
+      if (state.phase !== 'question' || [state.spel, state.ronde, state.q].join('|') !== vraag || !players[p]) return;
+      const a = botAntwoord();
+      if (a) DB.set(`${base}/answers/${k}/${p}`, a);
+    }, 1500 + Math.random() * Math.max(1500, duur * .55)));
+  }, 400);
+
   // Menu (A): alle knoppen bij elkaar. De letters werken ook zonder het menu.
   function menu() {
     if ($('.modal')) return;
@@ -779,6 +820,7 @@
       ['s', Geluid.speeltEigen() ? '🎵 Eigen muziek uit' : '🎵 Eigen muziek aan', () => toggleMuziek()], ['', '🎵 Ander muzieknummer kiezen…', () => kiezer.click()],
       ['l', '🎚 Geluid en eigen geluiden…', geluidspaneel], ['m', Geluid.inst.dempen ? '🔊 Geluid weer aan' : '🔇 Alles dempen', dempen],
       ['d', "🖼 Foto's laden…", () => fkiezer.click()], ['f', '⛶ Volledig scherm', fullscreen],
+      ['', botIds().length ? '🤖 Testspelers weghalen' : '🤖 5 testspelers erbij (spelen vanzelf mee)', botIds().length ? botsWeg : botsErbij],
       ['', '↩ Terug naar de lobby (punten op nul)', naarLobby], ['', '✨ Helemaal nieuwe show (nieuwe code)', nieuweShow]
     ];
     const d = document.createElement('div');
