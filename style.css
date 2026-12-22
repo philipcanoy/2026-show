@@ -577,3 +577,19 @@ form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppe
 .top3 span u { text-decoration: none; color: var(--gold); font-variant-numeric: tabular-nums; }
 .top3 .t1 { box-shadow: 0 0 0 2px var(--gold) inset; }
 .top3 .t1 > i { color: var(--gold); opacity: 1; }
+/* Ranglijst per vraag, ook bij Wazig! en Op een rij! */
+.wz.rev .wz-midden { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.sc-lijst.smal { text-align: left; font-size: .82em; margin: .6vh 0; }
+.sc-lijst.smal .sc-rij em { min-width: 0; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-rij em.mis { text-decoration: line-through; text-decoration-color: var(--pink); }
+.sc-lijst.plat { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.2vw; font-size: .85em; flex: none; }
+.sc-lijst.plat .sc-rij em { min-width: 0; white-space: nowrap; }
+.rij .result { text-align: center; }
+/* De vraag zelf valt meer op: groot en in het midden */
+#stage .kicker { text-align: center; }
+#stage .rij-vraag { align-self: center; max-width: 100%; text-align: center; text-wrap: balance; font-size: 3em; line-height: 1.08; color: #fff;
+  text-shadow: 0 .06em .3em rgba(0, 0, 0, .5); animation: vraag-in .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes vraag-in { from { opacity: 0; transform: translateY(-.4em) scale(.92); } to { opacity: 1; transform: none; } }
+/* Bij de onthulling van een rij is de kop geen vraag meer: kleiner, zodat de kaarten passen */
+#stage .rij:has(.zo-rij) .rij-vraag { font-size: 2em; }
+#stage .rij:has(.zo-rij) { gap: 1.2vh; }

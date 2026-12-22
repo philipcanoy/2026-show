@@ -407,6 +407,13 @@
         <span class="rank">${i + 4}</span>${avatarHTML(p)}<span class="nm">${esc(p.naam)}</span><span class="pts">${p.score}</span></div>`).join('')}</div>` : ''}
     </section>`;
   }
+  // De beste spelers van deze vraag als rijtjes: plek, plaatje, naam, wat ze deden en hun punten.
+  function besteRijen(max, wat) {
+    const res = state.results || {};
+    return Object.keys(res).filter((p) => players[p] && res[p].plek).sort((a, b) => res[a].plek - res[b].plek).slice(0, max)
+      .map((p, i) => `<div class="sc-rij${res[p].plek === 1 && res[p].pts ? ' raak' : ''}" style="--n:${i}">
+        <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}</span>${wat(res[p])}<u>+${res[p].pts}${res[p].bonus ? ' ⭐' : ''}</u></div>`).join('');
+  }
   // De top 3 van de totaalstand, onderaan elk onthulscherm.
   function top3HTML() {
     const list = ranglijst(players, state.scores).slice(0, 3);
@@ -479,15 +486,17 @@
   function wazigHTML() {
     const w = state.w || {}, src = fotos[w.id], rev = state.phase === 'reveal';
     const res = state.results || {};
-    const fout = Object.keys(res).filter((p) => !res[p].ok && players[p]);
-    return `<section class="wz">
+    const fout = Object.keys(res).filter((p) => !res[p].ok && players[p] && res[p].plek > 5);
+    const beste = rev ? besteRijen(5, (r) => `<em class="${r.ok ? '' : 'mis'}">${esc(r.tekst || '')}</em>`) : '';
+    return `<section class="wz${rev ? ' rev' : ''}">
       <p class="kicker">Foto ${state.q} van ${total()}</p>
       <h1 class="rij-vraag">${esc(w.vraag || '')}</h1>
       <div class="wz-midden">
         <div class="wz-foto">${src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
     : `<p class="hint">Foto niet geladen.<br>Druk op D en kies ${esc(w.id || '')}.jpg</p>`}</div>
         <div class="wz-zij">${rev ? `<p class="wz-label">Het antwoord</p><p class="wz-antwoord">${esc(state.antwoord || '')}</p>
-          ${fout.length ? `<p class="wz-label">Niet goed</p><div class="wz-fout">${fout.map((p) => `<span>${avatarHTML(players[p], 'sm')}<i>${esc(res[p].tekst)}</i></span>`).join('')}</div>` : ''}`
+          ${beste ? `<div class="sc-lijst smal">${beste}</div>` : ''}
+          ${fout.length ? `<p class="wz-label">Ook geprobeerd</p><div class="wz-fout">${fout.map((p) => `<span>${avatarHTML(players[p], 'sm')}<i>${esc(res[p].tekst)}</i></span>`).join('')}</div>` : ''}`
     : `<p class="wz-typ">⌨️ Typ je antwoord op je telefoon</p>
           <p class="wz-uitleg">Eén kans. Hoe eerder goed, hoe meer punten.</p>
           ${w.bonus ? `<p class="wz-bonus">⭐ ${esc(w.bonus)}: +${w.bonusPts}</p>` : ''}`}</div>
@@ -557,7 +566,7 @@
       <p class="kicker">Rij ${state.q} van ${total()}</p>
       <h1 class="rij-vraag">${isReveal ? 'Zo was de volgorde' : 'Wat gebeurde het eerst, wat het laatst?'}</h1>
       <div class="${isReveal ? 'zo-rij' : 'rij-kaarten'}">${(isReveal ? state.juist : state.kaarten).map(kaart).join('')}</div>
-      ${isReveal ? '<div id="result" class="result"></div>' + top3HTML()
+      ${isReveal ? `<div class="sc-lijst plat">${besteRijen(3, (r) => `<em>${r.goed == null ? '' : r.goed + ' van 4 goed'}</em>`)}</div><div id="result" class="result"></div>` + top3HTML()
     : '<div class="status"><div id="timer" class="timer"></div><div class="answered"><b id="acount"></b><div id="alist" class="alist"></div></div></div>'}
     </section>`;
   }
@@ -592,8 +601,7 @@
       const punten = list.filter((p) => res[p.id] && res[p.id].pts).sort((a, b) => res[b.id].pts - res[a.id].pts);
       const n = Object.keys(res).length;
       $('#result').innerHTML = `<b>${good.length} van ${list.length} hadden ${isW() ? 'het' : 'alles'} goed</b>
-        <div class="alist">${punten.map((p) => `<span class="win">${avatarHTML(p, 'sm')}<i>+${res[p.id].pts}${res[p.id].bonus ? ' ⭐' : ''}</i></span>`).join('')}</div>
-        ${n < list.length ? `<p class="hint">${list.length - n} zonder antwoord</p>` : ''}`;
+        ${n < list.length ? `<span class="hint"> · ${list.length - n} zonder antwoord</span>` : ''}`;
     }
     const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isS() ? 'Eerste vraag ▶' : isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', question: isS() || isW() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
       reveal: state.q < total() ? (isS() ? 'Volgende vraag ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : (rondeNu() === 'rij' && WZ.length) || (!isS() && SC.length) ? 'Volgende ronde ▶' : 'Eindstand ▶', end: 'Afgelopen' };
