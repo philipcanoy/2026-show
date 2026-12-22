@@ -183,16 +183,32 @@
     });
   }
 
-  // Gifje bij de uitslag: per speler en per vraag een ander, maar steeds hetzelfde zolang het scherm blijft staan.
-  const GIFS = { goed: (window.SHOW.gifsGoed || []).filter(Boolean), fout: (window.SHOW.gifsFout || []).filter(Boolean) };
-  [...GIFS.goed, ...GIFS.fout].forEach((u) => { new Image().src = u; });   // alvast ophalen, dan staat hij er meteen
-  function uitslagBeeld(soort, emoji) {
-    const lijst = GIFS[soort] || [];
-    if (!lijst.length) return `<div class="big">${emoji}</div>`;
+  // Gifje bij de uitslag. Welke lijst je krijgt hangt af van je plek op die vraag (dat rekent de tv uit);
+  // binnen de lijst krijgt elke speler per vraag een ander gifje, maar steeds hetzelfde zolang het scherm staat.
+  const GIFS = window.SHOW.gifs || {};
+  function gifVan(soort) {
+    const lijst = (GIFS[soort] || []).filter(Boolean);
+    if (!lijst.length) return '';
     let h = 0;
     for (const c of `${pid}|${state.ronde || ''}|${state.q}|${state.spel || ''}`) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return `<div class="uitslag-gif"><img src="${esc(lijst[h % lijst.length])}" alt="" onerror="this.parentNode.outerHTML='<div class=&quot;big&quot;>${emoji}</div>'"></div>`;
+    return lijst[h % lijst.length];
   }
+  // Tijdens de vraag halen we alvast de gifjes op die deze speler straks kan krijgen.
+  let gehaald = '';
+  function gifsKlaarzetten() {
+    const k = `${state.ronde || ''}|${state.q}|${state.spel || ''}`;
+    if (k === gehaald) return;
+    gehaald = k;
+    Object.keys(GIFS).forEach((s) => { const u = gifVan(s); if (u) new Image().src = u; });
+  }
+  function uitslagBeeld(r, emoji) {
+    const u = r && r.snelste ? gifVan('snelste') || gifVan('top') : gifVan((r && r.niveau) || 'slecht');
+    if (!u) return `<div class="big">${emoji}</div>`;
+    return `<div class="uitslag-gif"><img src="${esc(u)}" alt="" onerror="this.parentNode.outerHTML='<div class=&quot;big&quot;>${emoji}</div>'"></div>`;
+  }
+  // Regeltje onder de uitslag: was je de snelste, en op welke plek stond je op deze vraag?
+  const plekTekst = (r) => (!r ? '' : (r.snelste ? '<p class="snelste">⚡ Je was de snelste!</p>' : '')
+    + (r.plek && r.van > 1 ? `<p class="sub plek">Plek ${r.plek} van ${r.van} op deze ${isW() ? 'foto' : 'rij'}</p>` : ''));
 
   function wazigVraagHTML() {
     const w = state.w || {};
@@ -277,11 +293,12 @@
         <div class="mini">${rank.slice(0, 3).map((p, i) => `<div>${['🥇', '🥈', '🥉'][i]} ${esc(p.naam)} <b>${p.score}</b></div>`).join('')}</div>`;
     }
     if (state.phase === 'aftel') return '<p class="s-vraag">' + (state.aftelNaar > 1 ? (isW() ? 'Volgende foto!' : 'Volgende rij!') : 'Daar gaan we!') + '</p><div class="p-aftel" id="p-aftel"></div><p class="sub">Kijk naar de tv</p>';
+    if (state.phase === 'question') gifsKlaarzetten();
     if (isW() && state.phase === 'question') return wazigVraagHTML();
     if (isW() && state.phase === 'reveal') {
       const r = state.results && state.results[pid], w = state.w || {};
-      const head = r && r.ok ? `${uitslagBeeld('goed', '🎉')}<h2>Goed! +${r.pts}</h2>${r.bonus ? `<p class="sub">⭐ Inclusief ${w.bonusPts} bonuspunten</p>` : ''}`
-        : r ? `${uitslagBeeld('fout', '😬')}<h2>Helaas, fout</h2><p class="sub">Jij typte: ${esc(r.tekst || '')}</p>` : '<div class="big">⏰</div><h2>Niets ingestuurd</h2>';
+      const head = r && r.ok ? `${uitslagBeeld(r, '🎉')}<h2>Goed! +${r.pts}</h2>${plekTekst(r)}${r.bonus ? `<p class="sub">⭐ Inclusief ${w.bonusPts} bonuspunten</p>` : ''}`
+        : r ? `${uitslagBeeld(r, '😬')}<h2>Helaas, fout</h2><p class="sub">Jij typte: ${esc(r.tekst || '')}</p>` : '<div class="big">⏰</div><h2>Niets ingestuurd</h2>';
       return `${head}<p class="sub">Het goede antwoord:</p><p class="score-big wz-antwoord">${esc(state.antwoord || '')}</p>`;
     }
     if (isW() && (state.phase === 'intro' || state.phase === 'titel')) {
@@ -292,9 +309,9 @@
     if (state.phase === 'question') return questionHTML();
     if (state.phase === 'reveal') {
       const r = state.results && state.results[pid];
-      const head = r && r.ok ? `${uitslagBeeld('goed', '🎉')}<h2>Alles goed! +${r.pts}</h2>`
-        : r && r.goed ? `${uitslagBeeld('goed', '👍')}<h2>${r.goed} van ${state.juist.length} goed, +${r.pts}</h2>`
-          : r ? `${uitslagBeeld('fout', '😬')}<h2>Helaas, geen één goed</h2>`
+      const head = r && r.ok ? `${uitslagBeeld(r, '🎉')}<h2>Alles goed! +${r.pts}</h2>${plekTekst(r)}`
+        : r && r.goed ? `${uitslagBeeld(r, '👍')}<h2>${r.goed} van ${state.juist.length} goed, +${r.pts}</h2>${plekTekst(r)}`
+          : r ? `${uitslagBeeld(r, '😬')}<h2>Helaas, geen één goed</h2>${plekTekst(r)}`
             : '<div class="big">⏰</div><h2>Geen rij ingeleverd</h2>';
       return `${head}<ol class="v-uitslag">${state.juist.map((id, i) => {
         const e = EV[id];

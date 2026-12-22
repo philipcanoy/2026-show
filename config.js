@@ -2,19 +2,43 @@
 window.SHOW = {
   titel: 'De Grote 2026 Show',
   gif: 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExYXl0MTVpZXJjcmV3aTBvNG5idHpnOGlsZ3lhNW84bmU0aXRmcGZobSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/K1oN6kACJnRlRwS54c/giphy.gif', // bewegend plaatje op de voorpagina
-  // Bewegende plaatjes op de telefoon bij de uitslag. Zet hier links naar gifjes neer (tussen
-  // aanhalingstekens, met een komma ertussen). Per vraag krijgt elke speler er willekeurig één.
+  // Bewegende plaatjes op de telefoon bij de uitslag. Per vraag krijgt elke speler er willekeurig
+  // één uit de lijst die bij zijn plek op die vraag hoort. Bij 15 spelers: plek 1-3 top,
+  // 4-7 matig, 8-12 slecht, 13-15 ergst. De snelste met een goed antwoord krijgt er één uit snelste.
   // Is een lijst leeg, dan staat er de gewone emoji.
-  gifsGoed: [
-    'https://media.giphy.com/media/m2Q7FEc0bEr4I/200.gif',   // jongen achter de computer, duim omhoog
-    'https://media.giphy.com/media/Od0QRnzwRBYmDU3eEO/200.gif',   // man in grijs pak, duimen omhoog
-    'https://media.giphy.com/media/xaWgNxCJQNQjsX1lGJ/200.gif',   // oudere man, twee duimen omhoog
-    'https://media.giphy.com/media/yJFeycRK2DB4c/200.gif',   // *click*
-    'https://media.giphy.com/media/tIeCLkB8geYtW/200.gif',   // schaap
-    'https://media.giphy.com/media/wZXOmCIaY6jdFQQbjl/200.gif',   // applaus op kantoor
-    'https://media.giphy.com/media/lFHtqqh6orvAhbiGmy/200.gif',   // ster met Well done
-  ],
-  gifsFout: [],
+  gifs: {
+    snelste: [
+      'https://media.giphy.com/media/7vDu4oz8gbY3wMWiaZ/200.gif',   // Speed
+      'https://media.giphy.com/media/hTeUMPbufs7m/200.gif',   // snelle legopoppetje
+    ],
+    top: [
+      'https://media.giphy.com/media/m2Q7FEc0bEr4I/200.gif',   // jongen achter de computer, duim omhoog
+      'https://media.giphy.com/media/Od0QRnzwRBYmDU3eEO/200.gif',   // man in grijs pak, duimen omhoog
+      'https://media.giphy.com/media/xaWgNxCJQNQjsX1lGJ/200.gif',   // oudere man, twee duimen omhoog
+      'https://media.giphy.com/media/yJFeycRK2DB4c/200.gif',   // *click*
+      'https://media.giphy.com/media/tIeCLkB8geYtW/200.gif',   // schaap
+      'https://media.giphy.com/media/wZXOmCIaY6jdFQQbjl/200.gif',   // applaus op kantoor
+      'https://media.giphy.com/media/lFHtqqh6orvAhbiGmy/200.gif',   // ster met Well done
+    ],
+    matig: [
+      'https://media.giphy.com/media/elxJNlePcPeVQfsXUA/200.gif',   // Mid
+      'https://media.giphy.com/media/jeLKZi2pyCjCQHgZ5U/200.gif',   // It's alright
+      'https://media.giphy.com/media/yauj0905dM6iVWklcQ/200.gif',   // meh
+      'https://media.giphy.com/media/lduwuz9ps2CB7yjDB9/200.gif',   // Not bad
+    ],
+    slecht: [
+      'https://media.giphy.com/media/e5uyWolyR0y30Wo1ya/200.gif',   // blauw monster, hand voor ogen
+      'https://media.giphy.com/media/vwI4mYEHP8k0w/200.gif',   // pop, geërgerd
+      'https://media.giphy.com/media/tZiLOffTNGoak/200.gif',   // blauw stripfiguur, hand voor gezicht
+      'https://media.giphy.com/media/3og0INyCmHlNylks9O/200.gif',   // hand voor gezicht
+    ],
+    ergst: [
+      'https://media.giphy.com/media/10rdcggnkSSoDwxQSZ/200w_d.gif',   // peperkoekmannetje valt
+      'https://media.giphy.com/media/yn7PQ4Ctb3QjRlynbe/200.gif',   // An epic failure
+      'https://media.giphy.com/media/KGTTNpVuGVhN6/200.gif',   // voetballer mist
+      'https://media.giphy.com/media/CLYlW2R6hYBBoSLByl/200.gif',   // Fail
+    ]
+  },
   aftellen: 5,
   wazigTijd: 20,        // seconden waarin een wazige foto scherp wordt
   aftellenKort: 3,      // aftellen voor elke volgende vraag (0 = niet)       // tellen voor een ronde begint (0 = niet aftellen); bij 5 klinkt het aftelgeluid uit aftel.wav

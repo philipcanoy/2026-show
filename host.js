@@ -210,6 +210,25 @@
     : manier.every((groep) => [].concat(groep).some((variant) => bevat(tekst, variant))));
   const isGoed = (tekst, w) => w.goed.some((m) => klopt(tekst, m));
 
+  // Na elke vraag: wie was de snelste met een goed antwoord, en op welke plek eindigde iedereen
+  // op deze vraag? De plek bepaalt welk soort gifje je op je telefoon krijgt. Bij 15 spelers:
+  // plek 1-3 top, 4-7 matig, 8-12 slecht, 13-15 ergst. Bij minder spelers schuift dat mee.
+  function rangschik(results) {
+    const tijd = (p) => (seen[p] ? seen[p].t : Infinity);
+    const ids = Object.keys(results).sort((a, b) => results[b].pts - results[a].pts || tijd(a) - tijd(b));
+    const n = Math.max(ids.length, Object.keys(players).length, 1);
+    const grens = (k) => Math.max(1, Math.ceil(k * n / 15));
+    ids.forEach((p, i) => {
+      const r = results[p], plek = i + 1;
+      let niveau = plek <= grens(3) ? 'top' : plek <= grens(7) ? 'matig' : plek <= grens(12) ? 'slecht' : 'ergst';
+      if (!r.pts && (niveau === 'top' || niveau === 'matig')) niveau = 'slecht';   // nul punten is nooit goed
+      if (r.ok && (niveau === 'slecht' || niveau === 'ergst')) niveau = 'matig';   // alles goed is nooit slecht
+      r.plek = plek; r.van = n; r.niveau = niveau;
+    });
+    const snelste = ids.filter((p) => results[p].ok && seen[p]).sort((a, b) => tijd(a) - tijd(b))[0];
+    if (snelste) results[snelste].snelste = true;
+  }
+
   function askW(q) {
     seen = {};
     const w = WZ[q - 1];
@@ -234,6 +253,7 @@
       results[pid] = { ok, pts, bonus, tekst: a.tekst.slice(0, 40) };
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
+    rangschik(results);
     state.antwoord = w.toon; state.results = results; state.scores = scores; state.phase = 'reveal';
     save();
   }
@@ -274,6 +294,7 @@
       results[pid] = { ok, goed, pts, volgorde: a.volgorde };
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
+    rangschik(results);
     state.juist = juist;
     state.results = results;
     state.scores = scores;

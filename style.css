@@ -531,3 +531,5 @@ form.wz-form input:disabled { color: #fff; -webkit-text-fill-color: #fff; opacit
 .spring-rij { display: flex; flex-wrap: wrap; gap: .5em; }
 .spring-rij button { padding: .55em .9em; font-size: .9em; }
 .spring-rij button.nu { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 2px var(--gold) inset; }
+.snelste { font-family: var(--font-display); font-size: 1.5rem; color: var(--gold); margin: .3em 0 0; animation: pod-wie .6s cubic-bezier(.2, 1.5, .4, 1) both; }
+.sub.plek { margin-top: .2em; opacity: .8; }
