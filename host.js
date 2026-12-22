@@ -373,7 +373,8 @@
         // eerst het podium van deze ronde, daarna pas verder
         podiumStart = 0; state.phase = 'rondeuit'; state.showScores = false; return save();
       case 'rondeuit':
-        podiumStart = 0;
+        if (!state.stand) { state.stand = true; return save(); }     // na het podium eerst de stand
+        podiumStart = 0; state.stand = null;
         if (rondeNu() === 'rij' && WZ.length) return startWazig();
         if (!isS() && SC.length) return startSchat();
         state.phase = 'end'; state.showScores = false; return save();
@@ -427,6 +428,50 @@
         <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}</span>${wat(res[p])}<u>+${res[p].pts}${res[p].bonus ? ' ⭐' : ''}</u></div>`).join('');
   }
   function top3HTML() { return ''; }
+  // De stand na een ronde. Iedereen staat eerst op de plek van vóór de ronde en schuift dan
+  // naar de nieuwe plek; de top 3 van de ronde draagt een medaille.
+  function standPlek(i, n) {
+    const kol = n > 20 ? 3 : n > 7 ? 2 : 1, rijen = Math.ceil(n / kol);
+    return { kol, rijen, x: Math.floor(i / rijen), y: i % rijen };
+  }
+  const standZet = (i, n) => { const p = standPlek(i, n); return `translate(calc(${p.x} * (100% + 1.4vw)), calc(${p.y} * (100% + .32em)))`; };
+  function standHTML() {
+    const oud = ranglijst(players, state.basis), n = oud.length;
+    if (!n) return '<section class="scores"><h1>🏆 De stand</h1><p class="hint">Nog geen spelers</p></section>';
+    const medaille = {}; rondeLijst().slice(0, 3).forEach((p, i) => { if (p.score > 0) medaille[p.id] = ['🥇', '🥈', '🥉'][i]; });
+    const { kol, rijen } = standPlek(0, n);
+    return `<section class="scores stand">
+      <h1>🏆 De stand</h1>
+      <div class="stand-veld k${kol}" style="--rijen:${Math.max(4, rijen)};--echt:${rijen}">
+        ${oud.map((p, i) => `<div class="stand-rij" data-id="${esc(p.id)}" style="transform:${standZet(i, n)};--n:${i}">
+          <b class="st-plek">${i + 1}</b><span class="st-av">${avatarHTML(p)}${medaille[p.id] ? `<i class="st-med">${medaille[p.id]}</i>` : ''}</span>
+          <span class="st-naam">${esc(p.naam)}</span><em class="st-wissel"></em><u class="st-erbij"></u><span class="st-pts">${p.score}</span></div>`).join('')}
+      </div>
+    </section>`;
+  }
+  function standAnimatie() {
+    const veld = $('.stand-veld'); if (!veld) return;
+    const oud = ranglijst(players, state.basis), nieuw = ranglijst(players, state.scores), n = nieuw.length, b = state.basis || {};
+    const wacht = 1400 + Math.min(1200, n * 70);
+    setTimeout(() => {
+      if (!veld.isConnected) return;
+      veld.classList.add('schuif');
+      nieuw.forEach((p, i) => {
+        const el = veld.querySelector(`.stand-rij[data-id="${CSS.escape(p.id)}"]`); if (!el) return;
+        const was = oud.findIndex((o) => o.id === p.id), erbij = p.score - (b[p.id] || 0), van = b[p.id] || 0;
+        el.style.transform = standZet(i, n);
+        el.classList.toggle('eerste', i === 0);
+        el.classList.toggle('op', was > i); el.classList.toggle('neer', was < i);
+        el.querySelector('.st-plek').textContent = i + 1;
+        el.querySelector('.st-wissel').textContent = was > i ? `▲ ${was - i}` : was < i ? `▼ ${i - was}` : '';
+        el.querySelector('.st-erbij').textContent = erbij > 0 ? `+${erbij}` : '';
+        const pts = el.querySelector('.st-pts'), t0 = performance.now();
+        const tel = (t) => { const f = Math.min(1, (t - t0) / 1100); pts.textContent = Math.round(van + (p.score - van) * (1 - Math.pow(1 - f, 3))); if (f < 1 && pts.isConnected) requestAnimationFrame(tel); };
+        requestAnimationFrame(tel);
+        setTimeout(() => { if (pts.isConnected) pts.textContent = p.score; }, 1300);   // ook als het scherm niet in beeld is
+      });
+    }, wacht);
+  }
   function scoreHTML(title) {
     const list = ranglijst(players, state.scores);
     const res = state.results || {};
@@ -521,6 +566,7 @@
         <div class="logo-adem"><h1 class="logo">${esc(S.titel)}</h1></div>
       </section>`;
     }
+    if (state.phase === 'rondeuit' && !state.showScores && state.stand) return standHTML();
     if (state.phase === 'rondeuit' && !state.showScores) {
       const R = isS() ? RONDE3 : isW() ? RONDE2 : RONDE1, lijst = rondeLijst().slice(0, 5);
       return lijst.length ? podiumHTML(lijst, `🏅 Winnaars van ${esc(R.titel)}`, 'De top 5 van deze ronde')
@@ -615,19 +661,21 @@
       $('#result').innerHTML = `<b>${good.length} van ${list.length} hadden ${isW() ? 'het' : 'alles'} goed</b>
         ${n < list.length ? `<span class="hint"> · ${list.length - n} zonder antwoord</span>` : ''}`;
     }
-    const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isS() ? 'Eerste vraag ▶' : isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', rondeuit: (rondeNu() === 'rij' && WZ.length) || (!isS() && SC.length) ? 'Volgende ronde ▶' : 'Eindstand ▶', question: isS() || isW() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
+    const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isS() ? 'Eerste vraag ▶' : isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', rondeuit: !state.stand ? 'De stand ▶' : (rondeNu() === 'rij' && WZ.length) || (!isS() && SC.length) ? 'Volgende ronde ▶' : 'Eindstand ▶', question: isS() || isW() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
       reveal: state.q < total() ? (isS() ? 'Volgende vraag ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : 'Winnaars van de ronde ▶', end: 'Afgelopen' };
     $('#btn-next').textContent = state.titelscherm ? 'Verder ▶' : state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
     $('#btn-next').disabled = state.phase === 'end';
   }
 
   function render() {
-    const key = [state.spel, state.ronde, state.phase, state.q, !!state.showScores, !!state.titelscherm,
-      state.phase === 'reveal' ? Object.keys(players).length : ''].join('|');   // de stand en de lijst met schattingen hebben de spelers nodig
-    const isScores = (state.phase === 'end' || state.phase === 'rondeuit' || state.showScores) && !state.titelscherm;
+    const key = [state.spel, state.ronde, state.phase, state.q, !!state.showScores, !!state.titelscherm, !!state.stand,
+      state.phase === 'reveal' || state.phase === 'rondeuit' ? Object.keys(players).length : ''].join('|');   // de stand en de lijst met schattingen hebben de spelers nodig
+    const opStand = state.phase === 'rondeuit' && !!state.stand && !state.showScores;   // loopt één keer af, niet steeds opnieuw opbouwen
+    const isScores = (state.phase === 'end' || state.phase === 'rondeuit' || state.showScores) && !state.titelscherm && !opStand;
     if (key !== screenKey || isScores) {
       screenKey = key;
       stage.innerHTML = skeleton();
+      if (opStand) standAnimatie();
       if (state.phase === 'lobby' && !state.showScores) drawQR();
       if (key !== lastFx) {
         lastFx = key;
@@ -784,7 +832,10 @@
     state.titelscherm = !state.titelscherm; save();
   }
   // ---------- testspelers: vullen de zaal en antwoorden vanzelf, om alleen te kunnen oefenen ----------
-  const BOTS = [['Robo Rob', '🤖', '#4cc9f0'], ['Testje Tess', '🦊', '#f72585'], ['Proef Piet', '🐸', '#ffd166'], ['Demo Daan', '🐼', '#06d6a0'], ['Nep Noor', '🦄', '#b388ff']];
+  const BOTS = [['Robo Rob', '🤖', '#4cc9f0'], ['Testje Tess', '🦊', '#f72585'], ['Proef Piet', '🐸', '#ffd166'], ['Demo Daan', '🐼', '#06d6a0'], ['Nep Noor', '🦄', '#b388ff'],
+    ['Sanne', '🐱', '#ff9f1c'], ['Bram', '🐶', '#4cc9f0'], ['Lotte', '🐰', '#f72585'], ['Joris', '🦁', '#ffd166'], ['Fleur', '🐨', '#06d6a0'],
+    ['Thijs', '🐯', '#b388ff'], ['Emma', '🐙', '#ff9f1c'], ['Ruben', '🐵', '#4cc9f0'], ['Iris', '🦉', '#f72585'], ['Koen', '🐧', '#ffd166'],
+    ['Maud', '🦋', '#06d6a0'], ['Stijn', '🐢', '#b388ff'], ['Julia', '🐝', '#ff9f1c'], ['Wouter', '🦖', '#4cc9f0'], ['Nina', '🐬', '#f72585']];
   const botIds = () => Object.keys(players).filter((p) => players[p] && players[p].bot);
   function botsErbij() {
     BOTS.forEach(([naam, emoji, kleur], i) => DB.set(`${base}/players/bot${i + 1}`, { naam, emoji, kleur, t: Date.now() + i, bot: true }));
@@ -833,7 +884,7 @@
       ['s', Geluid.speeltEigen() ? '🎵 Eigen muziek uit' : '🎵 Eigen muziek aan', () => toggleMuziek()], ['', '🎵 Ander muzieknummer kiezen…', () => kiezer.click()],
       ['l', '🎚 Geluid en eigen geluiden…', geluidspaneel], ['m', Geluid.inst.dempen ? '🔊 Geluid weer aan' : '🔇 Alles dempen', dempen],
       ['d', "🖼 Foto's laden…", () => fkiezer.click()], ['f', '⛶ Volledig scherm', fullscreen],
-      ['', botIds().length ? '🤖 Testspelers weghalen' : '🤖 5 testspelers erbij (spelen vanzelf mee)', botIds().length ? botsWeg : botsErbij],
+      ['', botIds().length ? '🤖 Testspelers weghalen' : '🤖 20 testspelers erbij (spelen vanzelf mee)', botIds().length ? botsWeg : botsErbij],
       ['', '↩ Terug naar de lobby (punten op nul)', naarLobby], ['', '✨ Helemaal nieuwe show (nieuwe code)', nieuweShow]
     ];
     const d = document.createElement('div');

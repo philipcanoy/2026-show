@@ -336,7 +336,7 @@
     const rank = ranglijst(players, state.scores);
     const pos = rank.findIndex((p) => p.id === pid) + 1;
     if (state.titelscherm) return '<div class="big">🥂</div><h2>Even pauze</h2><p class="sub">We gaan zo weer verder. Kijk naar de tv.</p>';
-    if (state.phase === 'rondeuit' && !state.showScores) {
+    if (state.phase === 'rondeuit' && !state.showScores && !state.stand) {
       const b = state.basis || {}, sc = state.scores || {};
       const rl = Object.keys(players).map((id) => ({ id, pt: (sc[id] || 0) - (b[id] || 0) })).sort((x, y) => y.pt - x.pt);
       const ik = rl.findIndex((x) => x.id === pid);
@@ -346,7 +346,7 @@
         ${ik >= 0 ? `<p class="sub">In deze ronde werd je <b>nummer ${ik + 1}</b> van ${rl.length}</p><p class="score-big">${rl[ik].pt} punten</p>` : ''}
         <p class="sub">Kijk naar de tv voor de winnaars</p>${standRegel()}`;
     }
-    if (state.phase === 'end' || state.showScores) {
+    if (state.phase === 'end' || state.showScores || (state.phase === 'rondeuit' && state.stand)) {
       return `<div class="big">${state.phase === 'end' ? '🎉' : '🏆'}</div>
         <h2>Je staat op nummer ${pos} van ${rank.length}</h2>
         <p class="score-big">${myScore()} punten</p>
@@ -445,7 +445,7 @@
   }
 
   function teken() {
-    const key = [state.spel, state.ronde, state.phase, state.q, !!state.showScores, !!state.titelscherm].join('|');
+    const key = [state.spel, state.ronde, state.phase, state.q, !!state.showScores, !!state.titelscherm, !!state.stand].join('|');
     const live = state.phase === 'question' && !state.showScores;
     const uitleg = !isW() && !isS() && (state.phase === 'intro' || state.phase === 'titel') && !state.showScores && !state.titelscherm;
     if ((live || uitleg || state.phase === 'aftel') && key === viewKey) return;        // tijdens een vraag of de uitleg niet opnieuw opbouwen

@@ -624,3 +624,32 @@ form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppe
 .scores.eind:has(.pod-sub) .podium { margin-top: 0; }
 .scores.eind:has(.pod-sub) .pod-rest { margin-top: 1.5vh; }
 .scores.eind:has(.pod-sub) .podium { margin-top: 2vh; }
+/* De stand na een ronde: rijen schuiven naar hun nieuwe plek */
+.scores.stand { height: 100%; gap: 2vh; }
+.scores.stand h1 { font-size: 7vh; }
+.stand-veld { position: relative; width: min(100%, 60vw); font-size: min(4.6vh, calc(68vh / var(--rijen) / 3.05)); height: calc(var(--echt) * 2.9em + (var(--echt) - 1) * .32em); }
+.stand-veld.k2 { width: min(100%, 84vw); font-size: min(4.6vh, 1.75vw, calc(68vh / var(--rijen) / 3.05)); }
+.stand-veld.k3 { width: 100%; font-size: min(4.6vh, 1.3vw, calc(68vh / var(--rijen) / 3.05)); }
+.stand-rij { position: absolute; left: 0; top: 0; width: 100%; height: 2.9em; box-sizing: border-box; display: flex; align-items: center; gap: .7em; padding: 0 1.2em 0 .5em;
+  background: var(--panel); border-radius: 999px; font-weight: 700; animation: stand-in .5s ease both; animation-delay: calc(var(--n) * 60ms); will-change: transform; }
+.stand-veld.k2 .stand-rij { width: calc((100% - 1.4vw) / 2); }
+.stand-veld.k3 .stand-rij { width: calc((100% - 2.8vw) / 3); }
+.stand-veld.schuif .stand-rij { transition: transform 1.2s cubic-bezier(.3, 1.25, .45, 1), box-shadow .6s, background .6s; }
+@keyframes stand-in { from { opacity: 0; } to { opacity: 1; } }
+.stand-rij .st-plek { width: 1.6em; text-align: center; font-family: var(--font-display); font-size: 1.15em; color: var(--gold); flex: none; }
+.stand-rij .st-av { position: relative; display: grid; flex: none; font-size: .86em; }
+.stand-rij .st-med { position: absolute; right: -.45em; bottom: -.3em; font-style: normal; font-size: 1.5em; line-height: 1; filter: drop-shadow(0 .05em .1em rgba(0, 0, 0, .6)); animation: pod-wie .6s cubic-bezier(.2, 1.6, .4, 1) both; animation-delay: calc(var(--n) * 60ms + 500ms); }
+.stand-rij .st-naam { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stand-rij .st-wissel { font-style: normal; font-size: .8em; font-weight: 800; white-space: nowrap; flex: none; }
+.stand-rij.op .st-wissel { color: var(--teal); }
+.stand-rij.neer .st-wissel { color: var(--pink); }
+.stand-rij .st-erbij { text-decoration: none; font-size: .8em; color: var(--teal); white-space: nowrap; flex: none; }
+.stand-rij .st-pts { font-family: var(--font-display); font-size: 1.25em; color: var(--gold); font-variant-numeric: tabular-nums; min-width: 2.6em; text-align: right; flex: none; }
+.stand-rij.eerste { box-shadow: 0 0 0 .1em var(--gold) inset; background: linear-gradient(90deg, #7a5b00, var(--panel)); }
+.stand-rij.op { z-index: 2; }
+.stand-veld.k3 .st-erbij { display: none; }
+.stand-rij .st-med { font-size: 2em; right: -.55em; bottom: -.4em; }
+.stand-rij .st-av:has(.st-med) { margin-right: .5em; }
+/* rijen staan er meteen, zodat een haperende animatie nooit een leeg scorebord geeft */
+.stand-rij { animation: none; opacity: 1; }
+.stand-rij .st-med { animation: none; }
