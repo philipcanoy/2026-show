@@ -1147,6 +1147,8 @@
     document.body.appendChild(d);
     const sluit = () => { d.remove(); document.removeEventListener('keydown', toets, true); };
     const doe = (i) => { sluit(); items[i][2](); };
+    // Instellingen open: schuif het venster door, zodat de onderste knoppen in beeld komen.
+    d.querySelector('.menu-meer').addEventListener('toggle', (e) => { if (e.target.open) { const b = d.querySelector('.modal-box'); b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }); } });
     const toets = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase(), i = items.findIndex((it) => it[0] === k);
