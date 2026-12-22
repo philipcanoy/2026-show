@@ -50,12 +50,23 @@
   const WZ = (window.WAZIG || []).filter((w) => Array.isArray(w.goed) && w.goed.length);
   const WT = S.wazigTijd || 20, W_WACHT = 5;      // na W_WACHT seconden verschijnen de antwoorden
   const SC = (window.SCHAT || []).filter((s) => s.vraag && typeof s.antwoord === 'number');
+  // Ronde 4, "Spotify Wrapped": van wie is deze Wrapped? De gegevens staan niet op de site:
+  // de presentator laadt het bestand wrapped.json op de tv (toets D), net als de foto's.
+  const leesWrapped = (v) => (Array.isArray(v) ? v : []).filter((w) => w && typeof w.naam === 'string' && w.naam.trim())
+    .map((w) => ({ naam: w.naam.trim(), ook: [].concat(w.ook || []).map(String), minuten: w.minuten, nummer: String(w.nummer || ''), artiesten: [].concat(w.artiesten || []).map(String).slice(0, 5) }));
+  let WR = [];
+  try { WR = leesWrapped(JSON.parse(localStorage.getItem('show-wrapped') || '[]')); } catch (e) { WR = []; }
+  const PT = S.wrapTijd || 40;
   const isW = () => state.ronde === 'wazig';
   const isS = () => state.ronde === 'schat';
-  const LETTER = { rij: 'q', wazig: 'w', schat: 's' };
-  const rondeNu = () => (isW() ? 'wazig' : isS() ? 'schat' : 'rij');
+  const isP = () => state.ronde === 'wrap';
+  const isT = () => isW() || isP();                 // rondes waarin je een antwoord intypt
+  const LETTER = { rij: 'q', wazig: 'w', schat: 's', wrap: 'p' };
+  const rondeNu = () => (isW() ? 'wazig' : isS() ? 'schat' : isP() ? 'wrap' : 'rij');
   const akey = () => LETTER[rondeNu()] + state.q;
-  const total = () => (isS() ? SC.length : isW() ? state.wn || WZ.length : state.sets ? state.sets.length : RIJEN);
+  const total = () => (isS() ? SC.length : isP() ? state.wn || WR.length : isW() ? state.wn || WZ.length : state.sets ? state.sets.length : RIJEN);
+  const heeftRonde = { wazig: () => WZ.length, schat: () => SC.length, wrap: () => WR.length };
+  const volgendeRonde = () => { const o = ['rij', 'wazig', 'schat', 'wrap']; return o.slice(o.indexOf(rondeNu()) + 1).find((r) => heeftRonde[r]()); };
   const getal = (n) => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 2 });
   const schud = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
   const opVolgorde = (ids) => [...ids].sort((a, b) => (eerder(EV[a], EV[b]) ? -1 : 1));
@@ -97,7 +108,7 @@
   // De prijs hangt af van je plek in de stand: onderste derde halve prijs en het eerste item gratis,
   // middenmoot de gewone prijs, bovenste derde het dubbele. Verdubbelaar en schild gelden de hele ronde;
   // hints koop je los (hooguit twee per ronde) en gebruik je bij een vraag naar keuze.
-  const PRIJS = Object.assign({ x2: 40, hint: 40, schild: 50 }, S.prijzen || {});
+  const PRIJS = Object.assign({ x2: 40, hint: 40, schild: 50, mc: 40 }, S.prijzen || {});
   const START = S.startPunten == null ? 0 : S.startPunten;
   const FACTOR = [0.5, 1, 2], GROEP = ['Losers', 'Middenmoot', 'Winnaars'], MAXHINT = 2;
   const groepVan = (p) => (state.tier && state.tier[p] != null ? state.tier[p] : 1);
@@ -143,6 +154,7 @@
       if (r === a) r = a + (a || 1);
       return { t: `${a > r ? 'Hoger' : 'Lager'} dan ${getal(r)}` };
     }
+    if (isP()) return { t: `De naam begint met de letter ${WR[state.q - 1].naam.charAt(0).toUpperCase()}` };
     if (isW()) {
       const t = String(WZ[state.q - 1].toon || '').trim().replace(/^(de|het|een)\s+/i, '');
       return { t: `Begint met de letter ${t.charAt(0).toUpperCase()}` };
@@ -151,7 +163,7 @@
     return { t: `${e.kort || e.titel}: plek ${i + 1} van boven` };
   }
   function koop(p, k) {
-    if (!players[p] || !PRIJS[k] || state.phase !== 'winkel' || (k === 'schild' && (!DRANK || groepVan(p) === 0))) return false;
+    if (!players[p] || !PRIJS[k] || state.phase !== 'winkel' || (k === 'schild' && (!DRANK || groepVan(p) === 0)) || (k === 'mc' && !isT())) return false;
     const sc = state.scores || (state.scores = {}), mijn = koopVan(p), pr = prijsVoor(p, k);
     if (k === 'hint' ? (mijn.hk || 0) >= MAXHINT : mijn[k]) return false;
     if ((sc[p] || 0) < pr) return false;
@@ -189,7 +201,7 @@
     const mis = (r) => !r || !r.pts || (isS() && !r.raak && alle.filter((x) => x > r.pts).length * 2 >= alle.length);
     Object.keys(players).forEach((p) => {
       const k = koopVan(p), r = results[p];
-      if (k.x2) {
+      if (k.x2 && !(r && r.eigen)) {
         if (mis(r)) {
           const b = Math.min(BOETE, Math.max(0, scores[p] || 0));      // onder nul kom je niet
           scores[p] = (scores[p] || 0) - b; boete[p] = b;
@@ -245,6 +257,7 @@
       if (v.rk !== rk()) return;
       if (v.x2 && koop(p, 'x2')) ch = true;
       if (v.schild && koop(p, 'schild')) ch = true;
+      if (v.mc && koop(p, 'mc')) ch = true;
       while ((koopVan(p).hk || 0) < Math.min(MAXHINT, v.hk || 0) && koop(p, 'hint')) ch = true;
       if (v.gebruik && v.gebruik === state.q && gebruikHint(p)) ch = true;
     });
@@ -306,8 +319,9 @@
     bewaardeSets = state.sets || bewaardeSets || kiesRijen();
     const spel = Date.now();            // nieuw spelnummer: telefoons vergeten hun oude antwoord
     Geluid.stop && ['aftel', 'scorebord', 'eindstand', 'klok'].forEach((n) => Geluid.stop(n));
-    if (ronde === 'eind') { state = { phase: 'end', spel, scores, ronde: SC.length ? 'schat' : WZ.length ? 'wazig' : null, wn: WZ.length, sets: SC.length || WZ.length ? null : bewaardeSets }; return save(); }
-    state = ronde === 'schat' ? { phase: 'titel', ronde: 'schat', spel, q: 0, scores }
+    if (ronde === 'eind') { state = { phase: 'end', spel, scores, ronde: WR.length ? 'wrap' : SC.length ? 'schat' : WZ.length ? 'wazig' : null, wn: WR.length || WZ.length, sets: SC.length || WZ.length ? null : bewaardeSets }; return save(); }
+    state = ronde === 'wrap' ? { phase: 'titel', ronde: 'wrap', spel, q: 0, wn: WR.length, scores }
+      : ronde === 'schat' ? { phase: 'titel', ronde: 'schat', spel, q: 0, scores }
       : ronde === 'wazig' ? { phase: 'titel', ronde: 'wazig', spel, q: 0, wn: WZ.length, scores }
         : { phase: 'titel', spel, sets: bewaardeSets, q: 0, scores };
     state.basis = zelfde && oudBasis ? oudBasis : { ...scores }; if (zelfde && oudRq) state.rq = oudRq; podiumStart = 0; startPunten();
@@ -320,7 +334,8 @@
   // Alle plekken in de show op volgorde, om doorheen te navigeren.
   const plekken = () => [...Array.from({ length: RIJEN + 1 }, (_, q) => ['rij', q]),
     ...(WZ.length ? Array.from({ length: WZ.length + 1 }, (_, q) => ['wazig', q]) : []),
-    ...(SC.length ? Array.from({ length: SC.length + 1 }, (_, q) => ['schat', q]) : []), ['eind', 0]];
+    ...(SC.length ? Array.from({ length: SC.length + 1 }, (_, q) => ['schat', q]) : []),
+    ...(WR.length ? Array.from({ length: WR.length + 1 }, (_, q) => ['wrap', q]) : []), ['eind', 0]];
   function plekNu() {
     if (state.phase === 'end') return plekken().length - 1;
     if (state.phase === 'rondeuit') return plekken().findIndex((p) => p[0] === rondeNu() && p[1] === total()) + 1;
@@ -349,6 +364,8 @@
       <div class="spring-rij">${knop('wazig', 0, 'Titelkaart')}${WZ.map((w, i) => knop('wazig', i + 1, `Foto ${i + 1}${fotos[w.id] ? '' : ' (niet geladen)'}`)).join('')}</div>` : ''}
       ${SC.length ? `<h3>Ronde 3 · Dichtst erbij!</h3>
       <div class="spring-rij">${knop('schat', 0, 'Titelkaart')}${SC.map((s, i) => knop('schat', i + 1, `Vraag ${i + 1}${!s.id || fotos[s.id] ? '' : ' (geen foto)'}`)).join('')}</div>` : ''}
+      ${WR.length ? `<h3>Ronde 4 · Spotify Wrapped</h3>
+      <div class="spring-rij">${knop('wrap', 0, 'Titelkaart')}${WR.map((w, i) => knop('wrap', i + 1, `${i + 1}. ${w.naam}`)).join('')}</div>` : ''}
       <h3>Slot</h3>
       <div class="spring-rij">${knop('eind', 0, 'Eindstand met podium')}</div>
       <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
@@ -397,6 +414,75 @@
     rangschik(results, true);
     Object.values(results).forEach((r) => { delete r.snelste; });   // snelheid telt hier niet
     state.antwoord = s.antwoord; state.results = results; state.scores = scores; state.phase = 'reveal';
+    save();
+  }
+
+  // ---------- ronde 4: Spotify Wrapped ----------
+  function startWrap() {
+    state = { phase: 'titel', ronde: 'wrap', spel: state.spel, q: 0, wn: WR.length, scores: state.scores || {}, basis: { ...(state.scores || {}) }, hints: state.hints || null };
+    openWinkel();
+    save();
+  }
+  // Wat er na elkaar in beeld komt: minuten, topartiest, topnummer, daarna artiest 2 tot en met 5.
+  function wrapRegels(w) {
+    const a = w.artiesten || [], r = [];
+    if (w.minuten != null && w.minuten !== '') r.push(['⏱', 'Geluisterde minuten', typeof w.minuten === 'number' ? getal(w.minuten) : String(w.minuten)]);
+    if (a[0]) r.push(['🎤', 'Topartiest', a[0]]);
+    if (w.nummer) r.push(['🎵', 'Topnummer', w.nummer]);
+    a.slice(1).forEach((x, i) => r.push(['🎤', `Artiest nummer ${i + 2}`, x]));
+    return r;
+  }
+  // Hoeveel regels zijn er nu open? De eerste meteen, de laatste op 80% van de tijd.
+  function wrapOpen(n) {
+    if (state.phase !== 'question') return n;
+    const p = (Date.now() - state.start) / (state.dur * 1000);
+    return Math.min(n, 1 + Math.floor(p / 0.8 * (n - 1) + 1e-9));
+  }
+  const wrapNamen = (w) => [w.naam, w.naam.split(/\s+/)[0]].concat(w.ook || []);
+  const isVan = (tekst, w) => wrapNamen(w).some((v) => bevat(tekst, v));
+  // Vier keuzes voor wie Multiple choice kocht: het goede antwoord en drie andere.
+  function maakKeuzes(goed, andere) {
+    const uit = [], al = [kaal(goed)];
+    schud(andere).forEach((x) => { if (uit.length < 3 && x && !al.includes(kaal(x))) { uit.push(x); al.push(kaal(x)); } });
+    return uit.length ? schud([goed, ...uit]) : null;
+  }
+  function askP(q) {
+    seen = {};
+    const w = WR[q - 1];
+    state.phase = 'question'; state.q = q;
+    state.w = { vraag: 'Van wie is deze Wrapped?' };
+    state.mc = maakKeuzes(w.naam, WR.filter((x) => x !== w).map((x) => x.naam).concat(Object.values(players).filter((p) => !isVan(p.naam, w)).map((p) => p.naam)));
+    state.dur = PT; state.start = Date.now(); state.deadline = state.start + PT * 1000;
+    state.results = null; state.antwoord = null; state.showScores = false;
+    save();
+  }
+  // Goed geraden: 150 punten aan het begin, aflopend naar 50. De eigenaar raadt niet mee:
+  // die krijgt punten voor iedereen die hem niet raadde, tot 150 als niemand het wist.
+  function revealP() {
+    const w = WR[state.q - 1], given = answers[akey()] || {}, scores = state.scores || {}, results = {};
+    const eigenaar = Object.keys(players).filter((p) => isVan(players[p].naam, w));
+    const rest = Object.keys(players).filter((p) => !eigenaar.includes(p));
+    let goed = 0;
+    rest.forEach((pid) => {
+      const a = given[pid];
+      if (!a || typeof a.tekst !== 'string') return;
+      const ok = isVan(a.tekst, w);
+      const t = seen[pid] ? seen[pid].t : state.deadline;
+      const frac = Math.max(0, Math.min(1, (state.deadline - t) / (state.dur * 1000)));
+      const pts = ok ? 50 + Math.round(100 * frac) : 0;
+      if (ok) goed++;
+      results[pid] = { ok, pts, tekst: a.tekst.slice(0, 40) };
+      if (pts) scores[pid] = (scores[pid] || 0) + pts;
+    });
+    verdubbel(results, scores);
+    rangschik(results);
+    eigenaar.forEach((pid) => {
+      const pts = rest.length ? Math.round(150 * (rest.length - goed) / rest.length) : 0;
+      results[pid] = { ok: false, eigen: 1, pts, mis: rest.length - goed, van: rest.length, niveau: pts >= 75 ? 'top' : 'matig' };
+      if (pts) scores[pid] = (scores[pid] || 0) + pts;
+    });
+    telRonde(results);
+    state.antwoord = w.naam; state.results = results; state.scores = scores; state.phase = 'reveal';
     save();
   }
 
@@ -460,6 +546,7 @@
     const w = WZ[q - 1];
     state.phase = 'question'; state.q = q;
     state.w = { id: w.id, vraag: w.vraag };
+    state.mc = Array.isArray(w.fout) ? maakKeuzes(w.toon, w.fout) : null;
     if (w.bonus) { state.w.bonus = w.bonus.vraag; state.w.bonusPts = w.bonus.punten; }
     state.dur = WT; state.start = Date.now(); state.deadline = state.start + WT * 1000;
     state.results = null; state.antwoord = null; state.showScores = false;
@@ -487,6 +574,7 @@
 
   function ask(q) {
     if (isS()) return askS(q);
+    if (isP()) return askP(q);
     if (isW()) return askW(q);
     seen = {};
     state.phase = 'question';
@@ -503,6 +591,7 @@
   function reveal() {
     if (state.phase !== 'question') return;
     if (isS()) return revealS();
+    if (isP()) return revealP();
     if (isW()) return revealW();
     const juist = opVolgorde(state.kaarten);
     const given = answers['q' + state.q] || {};
@@ -559,8 +648,7 @@
       case 'rondeuit':
         if (!state.stand) { state.stand = true; return save(); }     // na het podium eerst de stand
         podiumStart = 0; state.stand = null;
-        if (rondeNu() === 'rij' && WZ.length) return startWazig();
-        if (!isS() && SC.length) return startSchat();
+        { const v = volgendeRonde(); if (v === 'wazig') return startWazig(); if (v === 'schat') return startSchat(); if (v === 'wrap') return startWrap(); }
         state.phase = 'end'; state.showScores = false; return save();
     }
   }
@@ -713,17 +801,20 @@
   const RONDE1 = { kicker: 'Ronde 1 · De tijdlijn van 2026', titel: 'Op een rij!' };
   const RONDE2 = { kicker: 'Ronde 2 · Steeds scherper', titel: 'Wazig!' };
   const RONDE3 = { kicker: 'Ronde 3 · Wie schat het best?', titel: 'Dichtst erbij!' };
+  const RONDE4 = { kicker: 'Ronde 4 · Van wie is deze?', titel: 'Spotify Wrapped' };
+  const rondeInfo = () => (isP() ? RONDE4 : isS() ? RONDE3 : isW() ? RONDE2 : RONDE1);
   // Uitleg na de lobby: hoe de punten, de winkel en de drie items werken.
   const ITEMS = () => [['x2', '×2', 'Verdubbelaar', `De hele ronde: goed telt dubbel, een misser kost ${BOETE} punten.`],
     ['hint', '💡', 'Hint', `Hulp bij één vraag. Jij kiest welke. Hooguit ${MAXHINT} per ronde, bewaren mag.`]]
+    .concat([['mc', '🔠', 'Multiple choice', 'Bij Wazig! en Spotify Wrapped: de hele ronde kies je uit vier antwoorden in plaats van zelf te typen.']])
     .concat(DRANK ? [['schild', '🛡', 'Schild', 'Houdt de slokken tegen die je na die ronde krijgt.']] : []);
   function uitlegHTML() {
     return `<section class="uitleg">
       <p class="kicker">Voor we beginnen</p>
       <h1>Zo werkt het</h1>
       <div class="ul-stappen">
-        <div class="ul-stap"><b>1</b><h2>Drie rondes</h2><p>Antwoord op je telefoon. Goed en snel levert punten op. Iedereen begint op 0.</p></div>
-        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vóór ronde 2 en ronde 3 gaat de winkel open. Je betaalt met je punten.</p></div>
+        <div class="ul-stap"><b>1</b><h2>${WR.length ? 'Vier' : 'Drie'} rondes</h2><p>Antwoord op je telefoon. Goed en snel levert punten op. Iedereen begint op 0.</p></div>
+        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf ronde 2 gaat vóór elke ronde de winkel open. Je betaalt met je punten.</p></div>
         <div class="ul-stap"><b>3</b><h2>Je plek bepaalt de prijs</h2><p><i class="g2">Winnaars</i> dubbele prijs<br><i class="g1">Middenmoot</i> gewone prijs<br><i class="g0">Losers</i> halve prijs, eerste hint gratis${DRANK ? ', geen schild' : ''}<br>⭐ De allerlaatste: verdubbelaar gratis</p></div>
       </div>
       <div class="ul-items">${ITEMS().map(([k, ic, naam, tekst]) => `<div class="ul-item"><span class="ul-ic${k === 'hint' ? ' h' : ''}">${ic}</span>
@@ -752,7 +843,7 @@
             <p>${vanaf ? `Winst vanaf <b>${vanaf} ${woord}</b> van de ${n}` : 'Levert hier niets op'}</p>
             <div class="wk-tv-som">${cel}</div>
           </div>
-          <div class="wk-tv-klein"><span><i class="h">💡</i>Hint<b>${g === 0 ? '<s>1e gratis</s>' : prijsIn(g, 'hint')}</b></span>${DRANK ? `<span class="${g === 0 ? 'nee' : ''}"><i>🛡</i>Schild<b>${g === 0 ? 'niet' : prijsIn(g, 'schild')}</b></span>` : ''}</div>
+          <div class="wk-tv-klein"><span><i class="h">💡</i>Hint<b>${g === 0 ? '<s>1e gratis</s>' : prijsIn(g, 'hint')}</b></span>${DRANK ? `<span class="${g === 0 ? 'nee' : ''}"><i>🛡</i>Schild<b>${g === 0 ? 'niet' : prijsIn(g, 'schild')}</b></span>` : ''}${isT() ? `<span><i class="mc">🔠</i>Multiple choice<b>${prijsIn(g, 'mc')}</b></span>` : ''}</div>
           ${g === 0 && state.last ? '<p class="wk-tv-last">⭐ Allerlaatste: verdubbelaar gratis</p>' : ''}
           <div class="wk-tv-wie">${wie.map((p) => `<span class="${k[p.id] ? 'kocht' : ''}">${avatarHTML(p, 'sm')}${isLaatste(p.id) ? '⭐ ' : ''}${esc(p.naam)}</span>`).join('') || '<em>niemand</em>'}</div></div>`;
     };
@@ -760,7 +851,7 @@
       <p class="kicker">Voor ${esc(R.kicker.split(' · ')[0])} · ${esc(R.titel)}</p>
       <h1>🛒 De winkel is open</h1>
       <div class="wk-tv-groepen">${[2, 1, 0].map(kaart).join('')}</div>
-      <p class="wk-tv-tel">📱 Koop op je telefoon<span>Gekocht: <b>${nx}</b> ${nx === 1 ? 'verdubbelaar' : 'verdubbelaars'} · <b>${nh}</b> ${nh === 1 ? 'hint' : 'hints'}${DRANK ? ` · <b>${ns}</b> ${ns === 1 ? 'schild' : 'schilden'}` : ''}</span></p>
+      <p class="wk-tv-tel">📱 Koop op je telefoon<span>Gekocht: <b>${nx}</b> ${nx === 1 ? 'verdubbelaar' : 'verdubbelaars'} · <b>${nh}</b> ${nh === 1 ? 'hint' : 'hints'}${DRANK ? ` · <b>${ns}</b> ${ns === 1 ? 'schild' : 'schilden'}` : ''}${isT() ? ` · <b>${tel((v) => (v.mc ? 1 : 0))}</b> multiple choice` : ''}</span></p>
       <p class="wk-tv-noot">De groene en roze getallen: zoveel punten win of verlies je met een verdubbelaar. Gerekend met 100 punten per goed antwoord; ${isS() ? 'zit je bij de verste helft, dan' : 'elk fout antwoord'} kost ${BOETE}.</p>
     </section>`;
   }
@@ -827,6 +918,31 @@
     </section>`;
   }
 
+  function wrapHTML() {
+    const w = WR[state.q - 1] || { naam: '?', artiesten: [] }, rev = state.phase === 'reveal', res = state.results || {};
+    const regels = wrapRegels(w), open = wrapOpen(regels.length);
+    const eig = Object.keys(res).filter((p) => res[p].eigen && players[p]);
+    const fout = Object.keys(res).filter((p) => !res[p].ok && !res[p].eigen && players[p] && res[p].plek > 5);
+    const beste = rev ? besteRijen(5, (r) => `<em class="${r.ok ? '' : 'mis'}">${esc(r.tekst || '')}</em>`) : '';
+    return `<section class="wz wr${rev ? ' rev' : ''}">
+      <p class="kicker">Wrapped ${state.q} van ${total()}${inzetHTML()}</p>
+      <h1 class="rij-vraag">Van wie is deze Wrapped?</h1>
+      <div class="wz-midden">
+        <div class="wr-kaart" id="wr-kaart">${regels.map(([ic, kop, tekst], i) => `<div class="wr-regel${i === 0 ? ' groot' : ''}${i < open ? ' open' : ''}" style="--n:${i}">
+          <span class="wr-ic">${ic}</span><span class="wr-kop">${esc(kop)}</span><b>${esc(tekst)}</b><i class="wr-dicht">?</i></div>`).join('')}</div>
+        <div class="wz-zij">${rev ? `<p class="wz-label">Deze Wrapped is van</p><p class="wz-antwoord">${esc(state.antwoord || '')}</p>
+          ${eig.map((p) => `<p class="wr-eigen">${avatarHTML(players[p], 'sm')} ${res[p].mis} van ${res[p].van} wisten het niet: <b>+${res[p].pts}</b></p>`).join('')}
+          ${beste ? `<div class="sc-lijst smal">${beste}</div>` : ''}
+          ${fout.length ? `<p class="wz-label">Ook geprobeerd</p><div class="wz-fout">${fout.map((p) => `<span>${avatarHTML(players[p], 'sm')}<i>${esc(res[p].tekst)}</i></span>`).join('')}</div>` : ''}`
+    : `<p class="wz-typ">⌨️ Typ de naam op je telefoon</p>
+          <p class="wz-uitleg">Eén kans. Hoe eerder goed, hoe meer punten.</p>
+          <p class="wz-uitleg">Is hij van jou? Hou je gezicht in de plooi: jij krijgt punten voor iedereen die het niet raadt.</p>`}</div>
+      </div>
+      ${rev ? '<div id="result" class="result"></div>'
+    : '<div class="status"><div id="timer" class="timer"></div><div class="answered"><b id="acount"></b><div id="alist" class="alist"></div></div></div>'}
+    </section>`;
+  }
+
   function skeleton() {
     const cur = state.current && EV[state.current];
     if (state.phase === 'welkom' || state.titelscherm) {
@@ -837,7 +953,7 @@
     }
     if (state.phase === 'rondeuit' && !state.showScores && state.stand) return standHTML();
     if (state.phase === 'rondeuit' && !state.showScores) {
-      const R = isS() ? RONDE3 : isW() ? RONDE2 : RONDE1, lijst = rondeLijst().slice(0, 5);
+      const R = rondeInfo(), lijst = rondeLijst().slice(0, 5);
       return lijst.length ? podiumHTML(lijst, `🏅 Winnaars van ${esc(R.titel)}`, 'De top 5 van deze ronde', true)
         : '<section class="scores"><h1>🏅 Ronde klaar</h1><p class="hint">Nog geen spelers</p></section>';
     }
@@ -856,7 +972,7 @@
         </div>
       </section>`;
     }
-    const RONDE = isS() ? RONDE3 : isW() ? RONDE2 : RONDE1;
+    const RONDE = rondeInfo();
     if (state.phase === 'uitleg') return uitlegHTML();
     if (state.phase === 'winkel') return winkelTvHTML(RONDE);
     if (state.phase === 'titel') return titelkaart(RONDE.kicker, RONDE.titel);
@@ -873,6 +989,7 @@
     }
     if (state.phase === 'aftel') return '<section class="aftel" id="aftel"><i class="af-stralen"></i><div class="af-stap" id="af-stap"></div></section>';
     if (isS()) return schatHTML();
+    if (isP()) return wrapHTML();
     if (isW()) return wazigHTML();
     const isReveal = state.phase === 'reveal';
     const kaart = (id, i) => {
@@ -922,7 +1039,7 @@
       const given = answers[akey()] || {};
       const done = list.filter((p) => given[p.id]);
       const n2 = Object.keys(state.koop || {}).filter((p) => state.koop[p].x2 && players[p]).length;
-      const tekst = `${done.length} van ${list.length} hebben ${isS() ? 'geschat' : isW() ? 'geantwoord' : 'een rij gemaakt'}`
+      const tekst = `${done.length} van ${list.length} hebben ${isS() ? 'geschat' : isT() ? 'geantwoord' : 'een rij gemaakt'}`
         + (n2 ? `<span class="inzet"><i>×2</i>${n2} ${n2 === 1 ? 'speler verdubbelt' : 'spelers verdubbelen'}</span>` : '');
       if ($('#acount').innerHTML !== tekst) $('#acount').innerHTML = tekst;
       $('#alist').innerHTML = done.map((p) => avatarHTML(p, 'sm')).join('');
@@ -932,11 +1049,11 @@
       const good = list.filter((p) => res[p.id] && res[p.id].ok);
       const punten = list.filter((p) => res[p.id] && res[p.id].pts).sort((a, b) => res[b.id].pts - res[a.id].pts);
       const n = Object.keys(res).length;
-      $('#result').innerHTML = `<b>${good.length} van ${list.length} hadden ${isW() ? 'het' : 'alles'} goed</b>
+      $('#result').innerHTML = `<b>${good.length} van ${list.length} hadden ${isT() ? 'het' : 'alles'} goed</b>
         ${n < list.length ? `<span class="hint"> · ${list.length - n} zonder antwoord</span>` : ''}`;
     }
-    const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isS() ? 'Eerste vraag ▶' : isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', rondeuit: !state.stand ? 'De stand ▶' : (rondeNu() === 'rij' && WZ.length) || (!isS() && SC.length) ? 'Volgende ronde ▶' : 'Eindstand ▶', question: isS() || isW() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
-      reveal: state.q < total() ? (isS() ? 'Volgende vraag ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : 'Winnaars van de ronde ▶', end: 'Afgelopen' };
+    const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isS() ? 'Eerste vraag ▶' : isP() ? 'Eerste Wrapped ▶' : isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', rondeuit: !state.stand ? 'De stand ▶' : volgendeRonde() ? 'Volgende ronde ▶' : 'Eindstand ▶', question: isS() || isT() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
+      reveal: state.q < total() ? (isS() ? 'Volgende vraag ▶' : isP() ? 'Volgende Wrapped ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : 'Winnaars van de ronde ▶', end: 'Afgelopen' };
     $('#btn-next').textContent = state.titelscherm ? 'Verder ▶' : state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
     $('#btn-next').disabled = state.phase === 'end';
   }
@@ -1011,6 +1128,10 @@
     const eerste = faseKey === '';           // pagina net geladen: geen geluid voor een stand die er al was
     faseKey = fk;
     if (eerste || scores) return;
+    // Ingesproken stem: een geluid met de naam stem-rij, stem-wazig, stem-schat, stem-winkel, stem-uitleg of stem-eind
+    // klinkt vanzelf bij dat scherm, over de muziek heen.
+    const stem = 'roep-stem-' + ({ titel: rondeNu(), winkel: 'winkel', uitleg: 'uitleg', end: 'eind' }[state.phase] || '-');
+    if (Geluid.heeft(stem)) Geluid.cue(stem, state.phase === 'titel' ? 0.7 : 0.4);
     if (state.phase === 'question') {
       // na het aftellen klinkt het aftelgeluid nog even uit; anders begint de quizmuziek meteen
       if (wasAftel) stilte(0.5);      // de quizmuziek begint vrijwel meteen na GO
@@ -1062,7 +1183,7 @@
     answers = v || {};
     const given = answers[akey()] || {};
     Object.keys(given).forEach((pid) => {
-      const k = isS() ? String(given[pid].getal) : isW() ? String(given[pid].tekst) : (given[pid].volgorde || []).join();
+      const k = isS() ? String(given[pid].getal) : isT() ? String(given[pid].tekst) : (given[pid].volgorde || []).join();
         if (!seen[pid] || seen[pid].k !== k) seen[pid] = { k, t: Date.now() };
     });
     verwerk();
@@ -1101,6 +1222,10 @@
     if (isW()) {
       const img = $('#wz-img');
       if (img) img.style.filter = `blur(${wazigheid().toFixed(2)}vmin)`;
+    }
+    if (isP()) {
+      const rg = document.querySelectorAll('#wr-kaart .wr-regel'), open = wrapOpen(rg.length);
+      rg.forEach((el, i) => { if (i < open && !el.classList.contains('open')) { el.classList.add('open'); Geluid.cue && Geluid.cue('tik', 0); } });
     }
     const kd = Geluid.duur('klok'), rest = (state.deadline - Date.now()) / 1000, kk = [state.spel, rondeNu(), state.q, state.deadline].join('|');
     if (kd && rest > 0.4 && rest <= kd && klokKey !== kk) { klokKey = kk; Geluid.cue('klok', 0, { vanaf: kd - rest }); }
@@ -1174,6 +1299,11 @@
       const s = SC[state.q - 1]; if (!s) return null;
       return { getal: kans(.12) ? s.antwoord : Math.max(0, Math.round(s.antwoord * (.45 + Math.random() * 1.2))) };
     }
+    if (isP()) {
+      const w = WR[state.q - 1]; if (!w) return null;
+      const n = Object.values(players).map((p) => p.naam);
+      return { tekst: kans(.5) ? w.naam : n[Math.floor(Math.random() * n.length)] || 'geen idee' };
+    }
     if (isW()) {
       const w = WZ[state.q - 1]; if (!w) return null;
       return { tekst: kans(.6) ? w.toon : ['geen idee', 'voetbal', 'Donald Duck', 'de Eiffeltoren', 'mijn buurman'][Math.floor(Math.random() * 5)] };
@@ -1211,6 +1341,7 @@
       if (kans(isLaatste(p) ? .9 : .4) && koop(p, 'x2')) ch = true;
       if (kans(.5) && koop(p, 'hint')) ch = true;
       if (kans(.3) && koop(p, 'schild')) ch = true;
+      if (kans(.3) && koop(p, 'mc')) ch = true;
     });
     if (state.phase === 'question' && eens(`hint|${rk()}|${state.q}`)) bots.forEach((p) => { if (kans(.35) && gebruikHint(p)) ch = true; });
     if (state.phase === 'rondeuit') {
@@ -1246,7 +1377,7 @@
     const st = (ok, t) => `<span class="${ok ? 'ja' : 'nee'}">${ok ? '✓' : '✗'} ${t}</span>`;
     const status = st(heeftMuziek, 'muziek') + st(Geluid.gekozen('aftel'), 'aftelgeluid') + st(Geluid.gekozen('scorebord'), 'scorebord') + st(Geluid.gekozen('eindstand'), 'eindstand') + st(Geluid.gekozen('klok'), 'klok laatste 5 s')
       + '<br>' + st(window.TIJDLIJN.every((e) => fotos[e.id]), "foto's Op een rij") + st(WZ.length > 0 && WZ.every((w) => fotos[w.id]), `foto's Wazig (${WZ.filter((w) => fotos[w.id]).length}/${WZ.length})`) + st(SC.every((s) => !s.id || fotos[s.id]), `foto's Dichtst erbij (${SC.filter((s) => fotos[s.id]).length}/${SC.filter((s) => s.id).length})`);
-    const bord = roepen.length ? '<p class="menu-status menu-bord">🎙 Soundboard: ' + roepLijst().slice(0, ROEPTOETS.length).map((r, i) => `<span><b class="g-toets">${ROEPTOETS[i].toUpperCase()}</b>${esc(roepNaam(r))}</span>`).join('') + '</p>' : '';
+    const bord = roepLijst().length ? '<p class="menu-status menu-bord">🎙 Soundboard: ' + roepLijst().slice(0, ROEPTOETS.length).map((r, i) => `<span><b class="g-toets">${ROEPTOETS[i].toUpperCase()}</b>${esc(roepNaam(r))}</span>`).join('') + '</p>' : '';
     const knop = (it) => `<button class="ghost" data-i="${items.indexOf(it)}"><kbd>${it[0] ? it[0].toUpperCase() : ''}</kbd><span>${esc(it[1])}</span>${it.length > 4 ? `<em class="schuif${it[4] ? ' aan' : ''}">${it[4] ? 'aan' : 'uit'}</em>` : ''}</button>`;
     const groep = (g) => items.filter((it) => it[3] === g).map(knop).join('');
     const n = Object.keys(players).length;
@@ -1359,7 +1490,8 @@
   }
   // Soundboard: de roepjes zitten op de bovenste rij toetsen, op alfabet. Jij bepaalt wanneer ze klinken.
   const ROEPTOETS = 'qwertyuop';
-  const roepLijst = () => roepen.slice().sort();
+  const isStem = (id) => /^roep-stem-/.test(id);
+  const roepLijst = () => roepen.filter((id) => !isStem(id)).sort();       // stemmen horen bij een scherm, niet op het soundboard
   const roepNaam = (id) => id.slice(5).replace(/-/g, ' ');
   function roepToets(k) {
     const i = ROEPTOETS.indexOf(k), id = i < 0 ? '' : roepLijst()[i];
@@ -1455,6 +1587,12 @@
       if (uitgang(f.name) === 'zip') { try { alle = alle.concat(await leesZip(f)); } catch (e) { melding(`⚠️ "${f.name}" kan ik niet openen.`, 6000); } } else alle.push(f);
     }
     const nf = [], ng = [];
+    let nw = -1;
+    for (const f of alle.filter((x) => /^wrapped.*\.json$/i.test(x.name))) {
+      try { const v = leesWrapped(JSON.parse(await f.text())); localStorage.setItem('show-wrapped', JSON.stringify(v)); WR = v; nw = v.length; screenKey = ''; render(); }
+      catch (e) { melding(`⚠️ "${f.name}" kan ik niet lezen. Klopt de opmaak?`, 7000); }
+    }
+    alle = alle.filter((x) => !/\.json$/i.test(x.name));
     alle.forEach((f) => {
       let id = f.name.replace(/\.[^.]+$/, '').toLowerCase();
       if (/^audio\//.test(f.type) && /second-countdown|^klok/.test(id)) id = 'klok';
@@ -1463,10 +1601,11 @@
       else if (/^audio\//.test(f.type) || /^(mp3|wav|m4a|ogg|aac)$/.test(uitgang(f.name))) { const r = roepId(id); if (r !== 'roep-') { zetRoep(r, f); ng.push([r, f]); } }
       else if (fotoId(id)) { zetFoto(id, f); nf.push([id, f]); }
     });
+    if (nw >= 0 && !nf.length && !ng.length) return melding(`Geladen: ${nw} Wrappeds voor ronde 4`, 5000);
     if (!nf.length && !ng.length) return melding('Geen bestanden herkend. De naam van een bestand zegt wat het is, bijvoorbeeld muziek.mp3 of goud.jpg.', 7000);
     if (nf.length) { toonFotos(); fopslag().then((d) => { const st = d.transaction('f', 'readwrite').objectStore('f'); nf.forEach(([id, f]) => st.put(f, id)); }).catch(() => {}); }
     if (ng.length) opslag().then((d) => { const st = d.transaction('f', 'readwrite').objectStore('f'); ng.forEach(([id, f]) => st.put(f, id)); }).catch(() => {});
-    melding(`Geladen: ${nf.length} foto's en ${ng.length} ${ng.length === 1 ? 'geluid' : 'geluiden'}`, 5000);
+    melding(`Geladen: ${nf.length} foto's en ${ng.length} ${ng.length === 1 ? 'geluid' : 'geluiden'}${nw >= 0 ? ` en ${nw} Wrappeds` : ''}`, 5000);
   }
   fkiezer.onchange = () => { const l = [...fkiezer.files]; fkiezer.value = ''; if (l.length) laadBestanden(l); };
   const alles = (open) => open().then((d) => new Promise((ok) => {
@@ -1534,7 +1673,7 @@
       <p class="g-kop">Soundboard: roepjes onder de toetsen Q W E R T Y (werkt op elk scherm)</p>
       <div class="g-rij g-bestand"><span>${roepen.length ? roepen.length + ' geladen. Druk op de toets, of klik hieronder om te testen.' : 'Nog geen. Laad ze met Materiaal laden (D).'}</span>
         ${roepen.length ? '<button class="ghost" data-wisroep="1">Alle weghalen</button>' : ''}</div>
-      <div class="g-test">${roepLijst().map((r, i) => `<button class="ghost" data-cue="${r}">${ROEPTOETS[i] ? '<b class="g-toets">' + ROEPTOETS[i].toUpperCase() + '</b> ' : ''}${esc(roepNaam(r))}</button>`).join('')}</div>
+      <div class="g-test">${roepLijst().map((r, i) => `<button class="ghost" data-cue="${r}">${ROEPTOETS[i] ? '<b class="g-toets">' + ROEPTOETS[i].toUpperCase() + '</b> ' : ''}${esc(roepNaam(r))}</button>`).join('')}${roepen.filter(isStem).sort().map((r) => `<button class="ghost" data-cue="${r}">🎙 ${esc(roepNaam(r))}</button>`).join('')}</div>
       <p class="g-kop">Geluidstest</p>
       <div class="g-test">${['scorebord', 'eindstand', 'klok'].filter((c) => Geluid.gekozen(c)).concat(Geluid.cues).map((c) => `<button class="ghost" data-cue="${c}">${CUE_NAMEN[c] || c}</button>`).join('')}
         <button class="ghost" data-track="quiz">Quizmuziek</button><button class="ghost" data-track="spanning">Laatste 10 seconden</button></div>

@@ -127,7 +127,10 @@
   // ---------- spelen ----------
   const isW = () => state.ronde === 'wazig';
   const isS = () => state.ronde === 'schat';
-  const ansKey = () => `show-ans-${room}-${state.spel || 0}-${isS() ? 's' : isW() ? 'w' : ''}${state.q}`;
+  const isP = () => state.ronde === 'wrap';          // ronde 4: Spotify Wrapped
+  const isT = () => isW() || isP();                  // rondes waarin je een antwoord intypt
+  const ansKey = () => `show-ans-${room}-${state.spel || 0}-${isS() ? 's' : isP() ? 'p' : isW() ? 'w' : ''}${state.q}`;
+  const heeftMc = () => !!(state.koop && state.koop[pid] && state.koop[pid].mc && Array.isArray(state.mc) && state.mc.length);
   const getal = (n) => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 2 });
   // "1.250", "1250", "12,5" en "12.5" worden allemaal begrepen.
   function leesGetal(t) {
@@ -219,7 +222,7 @@
   }
   // Regeltje onder de uitslag: was je de snelste, en op welke plek stond je op deze vraag?
   const plekTekst = (r) => (!r ? '' : (r.snelste ? '<p class="snelste">⚡ Je was de snelste!</p>' : '')
-    + (r.plek && r.van > 1 ? `<p class="sub plek">Plek ${r.plek} van ${r.van} op deze ${isS() ? 'vraag' : isW() ? 'foto' : 'rij'}</p>` : ''));
+    + (r.plek && r.van > 1 ? `<p class="sub plek">Plek ${r.plek} van ${r.van} op deze ${isS() ? 'vraag' : isP() ? 'Wrapped' : isW() ? 'foto' : 'rij'}</p>` : ''));
 
   function schatVraagHTML() {
     const s = state.s || {};
@@ -243,17 +246,28 @@
 
   function wazigVraagHTML() {
     const w = state.w || {};
-    return `<p class="s-vraag">${esc(w.vraag || '')}</p>
-      <p class="sub">👀 Kijk naar de tv en typ wat je ziet</p>
-      <form class="wz-form" id="wz-form">
-        <input id="wz-in" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Jouw antwoord" enterkeyhint="send">
+    const invoer = heeftMc()
+      ? `<div class="wz-knoppen" id="mc-knoppen">${state.mc.map((o, i) => `<button type="button" class="wz-knop" data-mc="${i}" style="--kl:${['#ffd166', '#4cc9f0', '#ff8fab', '#c77dff'][i % 4]}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>`
+      : `<form class="wz-form" id="wz-form">
+        <input id="wz-in" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${isP() ? 'Naam' : 'Jouw antwoord'}" enterkeyhint="send">
         <button class="primary" type="submit">Stuur in</button>
-      </form>
+      </form>`;
+    return `<p class="s-vraag">${esc(w.vraag || '')}</p>
+      <p class="sub">👀 Kijk naar de tv en ${heeftMc() ? 'kies een antwoord' : isP() ? 'typ de naam' : 'typ wat je ziet'}</p>
+      ${invoer}
       ${w.bonus ? `<p class="wz-bonus">⭐ ${esc(w.bonus)}: +${w.bonusPts}</p>` : ''}
       <div class="pbar"><i id="pbar"></i></div>
       <p class="hint" id="wz-hint"></p>`;
   }
   function wzMark() {
+    const mk = app.querySelector('#mc-knoppen');
+    if (mk) {
+      const op = wTekst != null || dicht;
+      mk.classList.toggle('vast', op);
+      mk.querySelectorAll('button').forEach((b) => { b.disabled = op; b.classList.toggle('gekozen', wTekst != null && state.mc[b.dataset.mc] === wTekst); });
+      app.querySelector('#wz-hint').textContent = wTekst != null ? 'Ingestuurd ✓ Kijk naar de tv' : dicht ? 'Tijd is om' : 'Je hebt één kans. Hoe eerder goed, hoe meer punten.';
+      return;
+    }
     const f = app.querySelector('#wz-form');
     if (!f) return;
     const op = wTekst != null || dicht;
@@ -271,7 +285,7 @@
       sGetal = b && typeof b.getal === 'number' ? b.getal : null;
       return;
     }
-    if (isW()) {
+    if (isT()) {
       let b = null;
       try { b = JSON.parse(localStorage.getItem(ansKey()) || 'null'); } catch (e) { /* niets bewaard */ }
       wTekst = b && typeof b.tekst === 'string' ? b.tekst : null;
@@ -334,13 +348,13 @@
 
   // ---------- winkel, cadeau en slokken ----------
   // Staat onder het gewone scherm en wordt los daarvan bijgewerkt, zodat een aankoop meteen zichtbaar is.
-  const PRIJS = Object.assign({ x2: 40, hint: 40, schild: 50 }, S.prijzen || {});
+  const PRIJS = Object.assign({ x2: 40, hint: 40, schild: 50, mc: 40 }, S.prijzen || {});
   const FACTOR = [0.5, 1, 2], GROEP = ['de losers', 'de middenmoot', 'de winnaars'], MAXHINT = 2;
-  const NAAM = { x2: 'Verdubbelaar', hint: 'Hint', schild: 'Schild' };
-  const ICOON = { x2: '×2', hint: '💡', schild: '🛡' };
-  const rondeNu = () => (isS() ? 'schat' : isW() ? 'wazig' : 'rij');
+  const NAAM = { x2: 'Verdubbelaar', hint: 'Hint', schild: 'Schild', mc: 'Multiple choice' };
+  const ICOON = { x2: '×2', hint: '💡', schild: '🛡', mc: '🔠' };
+  const rondeNu = () => (isS() ? 'schat' : isP() ? 'wrap' : isW() ? 'wazig' : 'rij');
   const rk = () => `${state.spel}|${rondeNu()}`;
-  const aantalQ = () => (isS() ? (window.SCHAT || []).filter((s) => s.vraag && typeof s.antwoord === 'number').length : isW() ? state.wn || 0 : (state.sets || []).length);
+  const aantalQ = () => (isS() ? (window.SCHAT || []).filter((s) => s.vraag && typeof s.antwoord === 'number').length : isT() ? state.wn || 0 : (state.sets || []).length);
   const volgendeQ = () => (state.phase === 'titel' ? 1 : state.phase === 'aftel' ? (state.aftelNaar || 1) : state.phase === 'reveal' && state.q < aantalQ() ? state.q + 1 : 0);
   let verzoek = {}, geef = {}, geefKey = '', kadoGevraagd = '', slokGestuurd = '', wLaatst = '';
   const slk = (n) => `${n} ${n === 1 ? 'slok' : 'slokken'}`;
@@ -401,6 +415,7 @@
       const hk = mijn.hk || 0;
       rijen.push(kaart('hint', `Hulp bij één vraag naar keuze. Je hebt er nu <b>${voorraad}</b>.`,
         hk >= MAXHINT ? vast(`${MAXHINT} gekocht ✓`) : knop('hint', (verzoek.hk || 0) > hk)));
+      if (isT()) rijen.push(kaart('mc', 'Hele ronde: kies uit vier antwoorden in plaats van zelf te typen.', mijn.mc ? vast('Gekocht ✓') : knop('mc', verzoek.mc && !mijn.mc)));
       if (drank) rijen.push(groep === 0 ? kaart('schild', 'Niet te koop voor losers', { html: '<span class="wk-uit">✕</span>' }) : kaart('schild', 'Houdt slokken tegen na deze ronde', mijn.schild ? vast('Gekocht ✓') : knop('schild', verzoek.schild && !mijn.schild)));
       const uitleg = groep === 0 ? (laatste ? '⭐ Je staat laatste: de verdubbelaar en je eerste hint zijn gratis.' : '🎁 Je eerste hint is gratis. De rest is halve prijs.')
         : groep === 2 ? 'Jij betaalt de dubbele prijs.' : 'Jij betaalt de gewone prijs.';
@@ -415,11 +430,12 @@
         rijen.push(kaart('x2', b != null ? `Mis: ${b} punten eraf` : 'Raak: je punten zijn verdubbeld', vast(b != null ? '😬' : '🎉')));
       } else if (mijn.x2) rijen.push(kaart('x2', x2Uitleg, vast('Staat aan')));
       if (ph === 'question') {
-        const klaar = isS() ? sGetal != null : isW() ? wTekst != null : vast_();
+        const klaar = isS() ? sGetal != null : isT() ? wTekst != null : vast_();
         if (mijn.hint === state.q) rijen.push(kaart('hint', esc((mijn.h && mijn.h.t) || ''), vast('💡')));
-        else if (voorraad > 0 && !klaar && !dicht) rijen.push(kaart('hint', isS() ? 'Hoger of lager dan een richtgetal' : isW() ? 'De eerste letter van het antwoord' : 'De goede plek van één kaart',
+        else if (voorraad > 0 && !klaar && !dicht) rijen.push(kaart('hint', isS() ? 'Hoger of lager dan een richtgetal' : isP() ? 'De eerste letter van de naam' : isW() ? 'De eerste letter van het antwoord' : 'De goede plek van één kaart',
           verzoek.gebruik === state.q ? { html: '<span class="wk-vast">…</span>' } : { html: `<button class="primary wk-koop" data-gebruik="1">Gebruik<br>(nog ${voorraad})</button>` }));
       } else if (voorraad > 0) rijen.push(kaart('hint', 'Inzetten kan tijdens een vraag', vast(`${voorraad} over`)));
+      if (mijn.mc && isT() && ph !== 'question') rijen.push(kaart('mc', 'Je kiest deze ronde uit vier antwoorden', vast('Staat aan')));
       if (drank && mijn.schild === 1) rijen.push(kaart('schild', 'Houdt slokken tegen na deze ronde', vast('Actief ✓')));
       if (rijen.length) uit += `<div class="wk-blok"><h3>Jouw inzetten</h3>${rijen.join('')}</div>`;
     }
@@ -463,12 +479,12 @@
     const pos = rank.findIndex((p) => p.id === pid) + 1;
     if (state.titelscherm) return '<div class="big">🥂</div><h2>Even pauze</h2><p class="sub">We gaan zo weer verder. Kijk naar de tv.</p>';
     if (state.phase === 'uitleg') return '<div class="big">📺</div><h2>Zo werkt het</h2><p class="sub">Kijk naar de tv voor de uitleg. Na ronde 1 gaat hier de winkel open.</p>';
-    if (state.phase === 'winkel' && !state.showScores) return `<div class="big">🛒</div><h2>De winkel is open</h2><p class="sub">Kies hieronder wat je wilt kopen voor de ronde ${isS() ? 'Dichtst erbij' : isW() ? 'Wazig' : 'die komt'}. Niets kopen mag ook.</p>`;
+    if (state.phase === 'winkel' && !state.showScores) return `<div class="big">🛒</div><h2>De winkel is open</h2><p class="sub">Kies hieronder wat je wilt kopen voor de ronde ${isS() ? 'Dichtst erbij' : isP() ? 'Spotify Wrapped' : isW() ? 'Wazig' : 'die komt'}. Niets kopen mag ook.</p>`;
     if (state.phase === 'rondeuit' && !state.showScores && !state.stand) {
       const rq = state.rq || {};      // de punten van alle vragen in deze ronde bij elkaar, net als op de tv
       const rl = Object.keys(players).map((id) => ({ id, pt: Object.keys(rq).reduce((t, q) => t + ((rq[q] || {})[id] || 0), 0) })).sort((x, y) => y.pt - x.pt);
       const ik = rl.findIndex((x) => x.id === pid);
-      const naam = isS() ? 'Dichtst erbij!' : isW() ? 'Wazig!' : 'Op een rij!';
+      const naam = isS() ? 'Dichtst erbij!' : isP() ? 'Spotify Wrapped' : isW() ? 'Wazig!' : 'Op een rij!';
       return `<div class="big">${ik === 0 ? '🥇' : ik === 1 ? '🥈' : ik === 2 ? '🥉' : '🏅'}</div>
         <h2>${esc(naam)} zit erop</h2>
         ${ik >= 0 ? `<p class="sub">In deze ronde werd je <b>nummer ${ik + 1}</b> van ${rl.length}</p><p class="score-big">${rl[ik].pt} punten</p>` : ''}
@@ -481,7 +497,7 @@
         ${state.phase === 'end' ? '' : standRegel().replace(/<p>Je staat nu[^]*?<\/p>/, '')}
         <div class="mini">${rank.slice(0, 3).map((p, i) => `<div>${['🥇', '🥈', '🥉'][i]} ${esc(p.naam)} <b>${p.score}</b></div>`).join('')}</div>`;
     }
-    if (state.phase === 'aftel') return '<p class="s-vraag">' + (state.aftelNaar > 1 ? (isS() ? 'Volgende vraag!' : isW() ? 'Volgende foto!' : 'Volgende rij!') : 'Daar gaan we!') + '</p><div class="p-aftel" id="p-aftel"></div><p class="sub">Kijk naar de tv</p>';
+    if (state.phase === 'aftel') return '<p class="s-vraag">' + (state.aftelNaar > 1 ? (isS() ? 'Volgende vraag!' : isP() ? 'Volgende Wrapped!' : isW() ? 'Volgende foto!' : 'Volgende rij!') : 'Daar gaan we!') + '</p><div class="p-aftel" id="p-aftel"></div><p class="sub">Kijk naar de tv</p>';
     if (state.phase === 'question') gifsKlaarzetten();
     if (isS() && state.phase === 'question') return schatVraagHTML();
     if (isS() && state.phase === 'reveal') {
@@ -495,7 +511,20 @@
         <p class="sub">Op de tv komt een vraag met een getal als antwoord. Typ hier je schatting.</p>
         <p class="sub">Je hebt één kans per vraag. Wie er het dichtst bij zit krijgt 150 punten, de verste 20. Precies goed? Dan 50 erbij.</p>`;
     }
-    if (isW() && state.phase === 'question') return wazigVraagHTML();
+    if (isT() && state.phase === 'question') return wazigVraagHTML();
+    if (isP() && state.phase === 'reveal') {
+      const r = state.results && state.results[pid];
+      if (r && r.eigen) return `<div class="big">🤫</div><h2>Dit was die van jou!</h2><p class="sub">${r.mis} van ${r.van} wisten het niet</p><p class="score-big">+${r.pts}</p>${standRegel()}`;
+      const head = r && r.ok ? `${uitslagBeeld(r, '🎉')}<h2>Goed! +${r.pts}</h2>${plekTekst(r)}`
+        : r ? `${uitslagBeeld(r, '😬')}<h2>Helaas, fout</h2><p class="sub">Jij koos: ${esc(r.tekst || '')}</p>` : '<div class="big">⏰</div><h2>Niets ingestuurd</h2>';
+      return `${head}<p class="sub">Deze Wrapped is van:</p><p class="score-big wz-antwoord">${esc(state.antwoord || '')}</p>${standRegel()}`;
+    }
+    if (isP() && (state.phase === 'intro' || state.phase === 'titel')) {
+      return `<div class="big">🎧</div><h2>Spotify Wrapped</h2>
+        <p class="sub">Op de tv komt iemands Wrapped, regel voor regel. Typ hier van wie jij denkt dat hij is.</p>
+        <p class="sub">Je hebt één kans per Wrapped. Hoe eerder goed, hoe meer punten: van 150 naar 50.</p>
+        <p class="sub">Is het die van jou? Laat niets merken: jij krijgt punten voor iedereen die het niet raadt.</p>`;
+    }
     if (isW() && state.phase === 'reveal') {
       const r = state.results && state.results[pid], w = state.w || {};
       const head = r && r.ok ? `${uitslagBeeld(r, '🎉')}<h2>Goed! +${r.pts}</h2>${plekTekst(r)}${r.bonus ? `<p class="sub">⭐ Inclusief ${w.bonusPts} bonuspunten</p>` : ''}`
@@ -541,7 +570,7 @@
   // Dan één keer vers laden; lukt dat niet, dan zeggen wat er aan de hand is.
   function verouderd() {
     if (state.v && window.V && state.v !== window.V) return true;
-    if (isW() || isS()) return false;
+    if (isT() || isS()) return false;
     const ids = state.phase === 'question' ? state.kaarten : state.phase === 'reveal' ? state.juist : [];
     return !Array.isArray(ids) || !ids.every((id) => EV[id]);
   }
@@ -576,7 +605,7 @@
   function teken() {
     const key = [state.spel, state.ronde, state.phase, state.q, !!state.showScores, !!state.titelscherm, !!state.stand].join('|');
     const live = state.phase === 'question' && !state.showScores;
-    const uitleg = !isW() && !isS() && (state.phase === 'intro' || state.phase === 'titel') && !state.showScores && !state.titelscherm;
+    const uitleg = !isT() && !isS() && (state.phase === 'intro' || state.phase === 'titel') && !state.showScores && !state.titelscherm;
     if ((live || uitleg || state.phase === 'aftel') && key === viewKey) return;        // tijdens een vraag of de uitleg niet opnieuw opbouwen
     const fresh = key !== viewKey;
     viewKey = key;
@@ -639,10 +668,22 @@
     if (!tekst || wTekst != null || dicht || state.phase !== 'question') return;
     wTekst = tekst;
     localStorage.setItem(ansKey(), JSON.stringify({ tekst }));
-    DB.set(`${base}/answers/w${state.q}/${pid}`, { tekst });
+    DB.set(`${base}/answers/${isP() ? 'p' : 'w'}${state.q}/${pid}`, { tekst });
     wzMark(); scMark(); winkel();
     if (navigator.vibrate) navigator.vibrate(30);
     document.activeElement && document.activeElement.blur();
+  });
+  // Multiple choice: een tik op een antwoord stuurt het in, net als een ingetypt antwoord.
+  app.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mc]');
+    if (!b || wTekst != null || dicht || state.phase !== 'question' || !heeftMc()) return;
+    const tekst = String(state.mc[b.dataset.mc] || '');
+    if (!tekst) return;
+    wTekst = tekst;
+    localStorage.setItem(ansKey(), JSON.stringify({ tekst }));
+    DB.set(`${base}/answers/${isP() ? 'p' : 'w'}${state.q}/${pid}`, { tekst });
+    wzMark(); winkel();
+    if (navigator.vibrate) navigator.vibrate(30);
   });
   app.addEventListener('click', (e) => {
     if (e.target.closest('#demo-verder')) { demoN = (demoN + 1) % DEMO_STAPPEN.length; return demo(); }

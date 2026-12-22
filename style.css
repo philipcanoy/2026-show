@@ -849,3 +849,22 @@ body.alarm .timer.low { animation: none; color: #fff; border-color: #ff6b6b; }
 .modal-box.menu > * { min-width: 0; max-width: 100%; }
 .menu-bord { display: flex; flex-wrap: wrap; align-items: center; gap: .35em .9em; }
 .menu-bord span { margin-right: 0; display: inline-flex; align-items: center; }
+
+/* ronde 4: Spotify Wrapped. De regels van iemands Wrapped gaan één voor één open. */
+.wr .wz-midden { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.wr-kaart { display: grid; gap: .8vh; align-content: center; height: 100%; min-height: 0; padding: 2.2vh 1.6vw; border-radius: 1.4em; background: linear-gradient(160deg, #1b1340, #0b0820); box-shadow: 0 1vh 4vh rgba(0, 0, 0, .4); }
+.wr-regel { position: relative; display: grid; grid-template-columns: 2.2em minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: .6em; padding: .7vh 1vw; border-radius: .8em; background: rgba(255, 255, 255, .06); font-size: 3vh; min-height: 6.6vh; overflow: hidden; }
+.wr-regel.groot { font-size: 3.6vh; background: rgba(255, 209, 102, .12); }
+.wr-ic { font-size: 1.1em; text-align: center; grid-row: 1 / 3; }
+.wr-regel b { grid-column: 2; line-height: 1.15; }
+.wr-kop { text-transform: uppercase; letter-spacing: .08em; font-weight: 800; font-size: .5em; color: var(--muted, #b9b3d6); }
+.wr-regel b { font-family: var(--font-display); font-weight: 400; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateX(1.5vw); transition: opacity .5s, transform .5s; }
+.wr-regel .wr-dicht { position: absolute; right: 1vw; font-style: normal; font-family: var(--font-display); color: rgba(255, 255, 255, .25); transition: opacity .3s; }
+.wr-regel.open b { opacity: 1; transform: none; }
+.wr-regel.open .wr-dicht { opacity: 0; }
+.wr-regel:not(.open) { opacity: .55; }
+.wr-eigen { margin: .4vh 0; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: .4em; flex-wrap: wrap; }
+.wr-eigen b { color: var(--gold); }
+.wk-tv-klein { flex-wrap: wrap; }
+.wk-tv-klein i.mc { background: #c77dff; }
+.wk-tv-klein span { white-space: nowrap; }
