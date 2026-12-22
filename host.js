@@ -853,6 +853,7 @@
   const botIds = () => Object.keys(players).filter((p) => players[p] && players[p].bot);
   function botsErbij() {
     BOTS.forEach(([naam, emoji, kleur], i) => DB.set(`${base}/players/bot${i + 1}`, { naam, emoji, kleur, t: Date.now() + i, bot: true }));
+    melding('🤖 Simulatie aan: 20 nepspelers spelen vanzelf mee');
   }
   function botsWeg() {
     const scores = state.scores || {};
@@ -899,7 +900,8 @@
       ['m', Geluid.inst.dempen ? '🔊 Geluid aan' : '🔇 Geluid uit', dempen, 'show'], ['f', '⛶ Volledig scherm', fullscreen, 'show'],
       ['k', '', kopieerLink, 'link'],
       ['l', '🎚 Volume en geluiden', geluidspaneel, 'inst'], ['', heeftMuziek ? '🎵 Ander muzieknummer' : '🎵 Muzieknummer kiezen', () => kiezer.click(), 'inst'],
-      ['d', "🖼 Foto's laden", () => fkiezer.click(), 'inst'], ['', botIds().length ? '🤖 Testspelers weghalen' : '🤖 20 testspelers erbij', botIds().length ? botsWeg : botsErbij, 'inst'],
+      ['d', '📂 Materiaal laden', () => fkiezer.click(), 'inst'], ['', '💾 Materiaal opslaan', bewaarMateriaal, 'inst'],
+      ['', '🤖 Simulatie', botIds().length ? () => { botsWeg(); melding('🤖 Simulatie uit: de nepspelers zijn weg'); } : botsErbij, 'inst', botIds().length > 0],
       ['', '↩ Terug naar de lobby', naarLobby, 'inst'], ['', '✨ Nieuwe show', nieuweShow, 'inst']
     ];
     const d = document.createElement('div');
@@ -907,7 +909,7 @@
     const st = (ok, t) => `<span class="${ok ? 'ja' : 'nee'}">${ok ? '✓' : '✗'} ${t}</span>`;
     const status = st(heeftMuziek, 'muziek') + st(Geluid.gekozen('aftel'), 'aftelgeluid') + st(Geluid.gekozen('scorebord'), 'scorebord') + st(Geluid.gekozen('eindstand'), 'eindstand')
       + '<br>' + st(window.TIJDLIJN.every((e) => fotos[e.id]), "foto's Op een rij") + st(WZ.length > 0 && WZ.every((w) => fotos[w.id]), `foto's Wazig (${WZ.filter((w) => fotos[w.id]).length}/${WZ.length})`) + st(SC.every((s) => !s.id || fotos[s.id]), `foto's Dichtst erbij (${SC.filter((s) => fotos[s.id]).length}/${SC.filter((s) => s.id).length})`);
-    const knop = (it) => `<button class="ghost" data-i="${items.indexOf(it)}"><kbd>${it[0] ? it[0].toUpperCase() : ''}</kbd><span>${esc(it[1])}</span></button>`;
+    const knop = (it) => `<button class="ghost" data-i="${items.indexOf(it)}"><kbd>${it[0] ? it[0].toUpperCase() : ''}</kbd><span>${esc(it[1])}</span>${it.length > 4 ? `<em class="schuif${it[4] ? ' aan' : ''}">${it[4] ? 'aan' : 'uit'}</em>` : ''}</button>`;
     const groep = (g) => items.filter((it) => it[3] === g).map(knop).join('');
     const n = Object.keys(players).length;
     d.innerHTML = `<div class="modal-box menu"><h2>Menu</h2>
@@ -1034,13 +1036,88 @@
     const k = st.getAllKeys(), v = st.getAll();
     v.onsuccess = () => { k.result.forEach((id, i) => zetFoto(id, v.result[i])); toonFotos(); };
   }).catch(() => {});
-  fkiezer.onchange = () => {
-    const files = [...fkiezer.files].map((f) => [f.name.replace(/\.[^.]+$/, '').toLowerCase(), f]).filter(([id]) => EV[id] || (window.WAZIG || []).some((w) => w.id === id) || (window.SCHAT || []).some((s) => s.id === id));
-    if (!files.length) return;
-    files.forEach(([id, f]) => zetFoto(id, f));
-    toonFotos();
-    fopslag().then((d) => { const st = d.transaction('f', 'readwrite').objectStore('f'); files.forEach(([id, f]) => st.put(f, id)); }).catch(() => {});
-  };
+  // ---------- materiaal: foto's en geluiden in één keer laden, of alles in één bestand opslaan om te delen ----------
+  const SOORT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', aac: 'audio/aac' };
+  const uitgang = (naam) => ((naam || '').match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
+  const fotoId = (id) => EV[id] || (window.WAZIG || []).some((w) => w.id === id) || (window.SCHAT || []).some((s) => s.id === id);
+  const crc32 = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return (u8) => { let c = ~0; for (let i = 0; i < u8.length; i++) c = t[(c ^ u8[i]) & 255] ^ (c >>> 8); return (~c) >>> 0; };
+  })();
+  async function maakZip(lijst) {
+    const enc = new TextEncoder(), delen = [], cd = [];
+    let pos = 0;
+    for (const [naam, blob] of lijst) {
+      const data = new Uint8Array(await blob.arrayBuffer()), n = enc.encode(naam), crc = crc32(data);
+      const kop = new DataView(new ArrayBuffer(30));
+      kop.setUint32(0, 0x04034b50, true); kop.setUint16(4, 20, true); kop.setUint16(6, 0x800, true); kop.setUint16(12, 0x21, true);
+      kop.setUint32(14, crc, true); kop.setUint32(18, data.length, true); kop.setUint32(22, data.length, true); kop.setUint16(26, n.length, true);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x800, true); c.setUint16(14, 0x21, true);
+      c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, n.length, true); c.setUint32(42, pos, true);
+      delen.push(kop, n, data); cd.push(c, n); pos += 30 + n.length + data.length;
+    }
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, lijst.length, true); e.setUint16(10, lijst.length, true);
+    e.setUint32(12, cd.reduce((s, x) => s + x.byteLength, 0), true); e.setUint32(16, pos, true);
+    return new Blob([...delen, ...cd, e], { type: 'application/zip' });
+  }
+  async function leesZip(file) {
+    const buf = await file.arrayBuffer(), dv = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder(), uit = [];
+    let e = buf.byteLength - 22;
+    while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('geen zip');
+    let p = dv.getUint32(e + 16, true);
+    for (let i = dv.getUint16(e + 10, true); i > 0; i--) {
+      const methode = dv.getUint16(p + 10, true), groot = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), lok = dv.getUint32(p + 42, true);
+      const naam = dec.decode(u8.subarray(p + 46, p + 46 + nl));
+      p += 46 + nl + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+      const kort = naam.split('/').pop();
+      if (!kort || kort[0] === '.' || naam.includes('__MACOSX')) continue;
+      const start = lok + 30 + dv.getUint16(lok + 26, true) + dv.getUint16(lok + 28, true);
+      let blob = new Blob([u8.subarray(start, start + groot)]);
+      if (methode === 8) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+      else if (methode !== 0) continue;
+      uit.push(new File([blob], kort, { type: SOORT[uitgang(kort)] || '' }));
+    }
+    return uit;
+  }
+  // Bestandsnaam bepaalt wat het is: muziek, scorebord, eindstand, aftel, of het id van een foto.
+  async function laadBestanden(lijst) {
+    let alle = [];
+    for (const f of lijst) {
+      if (uitgang(f.name) === 'zip') { try { alle = alle.concat(await leesZip(f)); } catch (e) { melding(`⚠️ "${f.name}" kan ik niet openen.`, 6000); } } else alle.push(f);
+    }
+    const nf = [], ng = [];
+    alle.forEach((f) => {
+      const id = f.name.replace(/\.[^.]+$/, '').toLowerCase();
+      if (id === 'muziek' || (alle.length === 1 && /^audio\//.test(f.type) && !EIGEN[id])) { zetMuziek(f); speel(); ng.push(['muziek', f]); }
+      else if (EIGEN[id]) { namen[id] = f.name; Geluid.laad(id, f); ng.push([id, f]); }
+      else if (fotoId(id)) { zetFoto(id, f); nf.push([id, f]); }
+    });
+    if (!nf.length && !ng.length) return melding('Geen bestanden herkend. De naam van een bestand zegt wat het is, bijvoorbeeld muziek.mp3 of goud.jpg.', 7000);
+    if (nf.length) { toonFotos(); fopslag().then((d) => { const st = d.transaction('f', 'readwrite').objectStore('f'); nf.forEach(([id, f]) => st.put(f, id)); }).catch(() => {}); }
+    if (ng.length) opslag().then((d) => { const st = d.transaction('f', 'readwrite').objectStore('f'); ng.forEach(([id, f]) => st.put(f, id)); }).catch(() => {});
+    melding(`Geladen: ${nf.length} foto's en ${ng.length} ${ng.length === 1 ? 'geluid' : 'geluiden'}`, 5000);
+  }
+  fkiezer.onchange = () => { const l = [...fkiezer.files]; fkiezer.value = ''; if (l.length) laadBestanden(l); };
+  const alles = (open) => open().then((d) => new Promise((ok) => {
+    const st = d.transaction('f').objectStore('f'), k = st.getAllKeys(), v = st.getAll();
+    v.onsuccess = () => ok(k.result.map((id, i) => [id, v.result[i]]));
+    v.onerror = () => ok([]);
+  })).catch(() => []);
+  async function bewaarMateriaal() {
+    const lijst = (await alles(fopslag)).concat(await alles(opslag)).filter(([, b]) => b)
+      .map(([id, b]) => [`${id}.${uitgang(b.name) || Object.keys(SOORT).find((x) => SOORT[x] === b.type) || 'bin'}`, b]);
+    if (!lijst.length) return melding('Er is nog niets geladen in deze browser.');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await maakZip(lijst));
+    a.download = '2026-show-materiaal.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    melding(`Opgeslagen: 2026-show-materiaal.zip met ${lijst.length} bestanden. Kijk in je map Downloads.`, 7000);
+  }
   fknop.onclick = (e) => { e.currentTarget.blur(); fkiezer.click(); };
   function toggleScores() {
     if (state.titelscherm || ['welkom', 'end', 'question', 'aftel'].includes(state.phase)) return;

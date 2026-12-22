@@ -677,3 +677,7 @@ form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppe
 #dempbadge { position: fixed; left: 1.2vw; bottom: 1.2vw; z-index: 40; padding: .45em .9em; border-radius: 999px; background: rgba(20, 12, 40, .85); border: 2px solid #ff9a9a; color: #fff; font-weight: 800; font-size: clamp(13px, 1.2vw, 20px); pointer-events: none; }
 #dempbadge[hidden] { display: none; }
 .menu-link kbd, .menu-meer summary kbd { font-family: var(--font-display); background: var(--gold); color: #2b1d00; border-radius: .45em; width: 1.9em; height: 1.9em; display: grid; place-items: center; flex: none; }
+
+.menu-lijst .ghost:has(.schuif) { grid-template-columns: 1.9em 1fr auto; }
+.schuif { font-style: normal; font-size: .8em; font-weight: 800; padding: .25em .8em; border-radius: 999px; background: rgba(255, 255, 255, .12); color: #cfc8ea; }
+.schuif.aan { background: #2fbf71; color: #062b17; }
