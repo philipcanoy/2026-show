@@ -710,7 +710,12 @@ form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppe
 /* tv */
 .bdg { text-decoration: none; display: inline-block; vertical-align: .1em; margin-left: .35em; padding: .05em .5em; border-radius: 999px; background: var(--gold); color: #2b1d00; font-size: .62em; font-weight: 800; }
 .bdg.h { background: #4cc9f0; color: #06222b; }
-.kicker .inzet { margin-left: 1.2em; padding: .2em .9em; border-radius: 999px; background: var(--panel2); color: var(--text); font-size: .8em; letter-spacing: .04em; text-transform: none; }
+.inzet { display: inline-flex; align-items: center; gap: .55em; vertical-align: middle; margin-left: 1em; padding: .22em .9em .22em .28em; border-radius: 999px; background: rgba(255, 209, 102, .14); box-shadow: 0 0 0 2px rgba(255, 209, 102, .5) inset; color: var(--text); font-family: var(--font-ui); font-size: .72em; font-weight: 800; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.inzet i { font-style: normal; display: grid; place-items: center; min-width: 2.1em; height: 1.7em; padding: 0 .35em; border-radius: 999px; background: var(--gold); color: #2b1d00; font-family: var(--font-display); font-size: .95em; }
+.inzet i.h { background: #4cc9f0; }
+.inzet em { font-style: normal; color: #7be0a0; }
+.inzet u { text-decoration: none; color: var(--dim); }
+.kicker .inzet { font-size: .85em; }
 .pod-blok.met { grid-template-rows: auto 1fr; }
 .pod-slok { align-self: start; margin-top: .25em; background: rgba(20, 15, 46, .88); color: #fff; font-weight: 800; font-size: .72em; padding: .3em .9em; border-radius: 999px; white-space: nowrap; opacity: 0; animation: pod-wie .6s both; animation-delay: calc(4.8s + var(--t, 0s)); }
 .pod-slok i { font-style: normal; color: var(--gold); }

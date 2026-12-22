@@ -22,10 +22,39 @@ window.Geluid = (function () {
   const luisteraars = [];
   // Opgenomen geluiden. Staat hier een bestand voor een naam, dan wint dat van het gemaakte geluid met dezelfde naam.
   const BESTANDEN = { aftel: 'aftel.wav' };      // aftel.wav: vijf tikken en een lange toon, precies een seconde uit elkaar
-  const buffers = {}, lokaal = {}, spelend = {};
-  const ontcijfer = (naam, blob) => blob.arrayBuffer().then((ab) => new Promise((ok, mis) => ctx.decodeAudioData(ab, ok, mis)))
-    .then((buf) => { buffers[naam] = buf; luisteraars.forEach((f) => f()); })
-    .catch(() => { delete lokaal[naam]; window.dispatchEvent(new CustomEvent('geluidfout', { detail: naam })); });
+  // Een opgenomen geluid speelt via een gewoon audio-element, net als de eigen muziek. Dat is de weg die in
+  // Safari bewezen werkt; de gemaakte geluiden (CUES en TRACKS) lopen via de AudioContext.
+  const lokaal = {}, els = {};
+  const fxVol = () => (inst.fx && !inst.dempen ? Math.max(0, Math.min(1, inst.volFx * 0.75)) : 0);
+  function maakEl(naam, url) {
+    if (els[naam]) { try { els[naam].pause(); } catch (e) { /* al weg */ } }
+    const el = new Audio();
+    el.preload = 'auto'; el.volume = fxVol(); el.src = url;
+    el.addEventListener('loadedmetadata', () => luisteraars.forEach((f) => f()));
+    el.addEventListener('error', () => {
+      if (els[naam] !== el) return;
+      delete els[naam];
+      if (lokaal[naam]) {
+        delete lokaal[naam];
+        window.dispatchEvent(new CustomEvent('geluidfout', { detail: naam }));
+        if (BESTANDEN[naam]) maakEl(naam, BESTANDEN[naam] + '?v=' + (window.V || ''));
+      }
+    });
+    els[naam] = el;
+  }
+  const elKlaar = (naam) => !!els[naam] && els[naam].readyState >= 1 && isFinite(els[naam].duration);
+  // Safari laat een audio-element pas vrij spelen nadat het één keer binnen een toets of klik is gestart.
+  function maakVrij() {
+    Object.keys(els).forEach((naam) => {
+      const el = els[naam];
+      if (el.vrij || el.bezig || !el.paused) return;
+      el.bezig = true; el.muted = true;
+      let p;
+      try { p = el.play(); } catch (e) { p = null; }
+      const af = (ok) => { el.bezig = false; if (ok) el.vrij = true; if (!el.wil) { el.pause(); try { el.currentTime = 0; } catch (e) { /* nog niet geladen */ } } el.muted = false; };
+      if (p && p.then) p.then(() => af(true), () => af(false)); else af(true);
+    });
+  }
 
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -54,12 +83,6 @@ window.Geluid = (function () {
     const r = ruisBuf.getChannelData(0);
     for (let i = 0; i < r.length; i++) r[i] = Math.random() * 2 - 1;
     volumes();
-    Object.keys(lokaal).forEach((naam) => ontcijfer(naam, lokaal[naam]));
-    Object.keys(BESTANDEN).forEach((naam) => {
-      fetch(BESTANDEN[naam] + '?v=' + (window.V || '')).then((r) => r.arrayBuffer())
-        .then((ab) => new Promise((ok, mis) => ctx.decodeAudioData(ab, ok, mis)))
-        .then((buf) => { if (!lokaal[naam]) buffers[naam] = buf; }).catch(() => {});
-    });
     return true;
   }
   function volumes() {
@@ -68,11 +91,15 @@ window.Geluid = (function () {
       busM.gain.setTargetAtTime(inst.muziek && !inst.dempen ? inst.volMuziek * 0.55 : 0, t, 0.05);
       busF.gain.setTargetAtTime(inst.fx && !inst.dempen ? inst.volFx * 0.6 : 0, t, 0.05);
     }
+    Object.keys(els).forEach((naam) => { els[naam].volume = fxVol(); });
     if (eigenEl) eigenEl.volume = Math.max(0, Math.min(1, (inst.muziek && !inst.dempen ? inst.volMuziek * 0.7 : 0) * eigenF));
   }
   // Browsers laten pas geluid toe na een toets of klik van de gebruiker.
   function ontgrendel() {
-    if (!ctx && !bouw()) return;
+    // Eerst de AudioContext, dan pas de audio-elementen: zo krijgt elk zijn eigen start binnen deze toets of klik.
+    if (!ctx) bouw();
+    if (ctx && ctx.state !== 'running') { try { ctx.resume().then(() => zetMuziek(), () => {}); } catch (e) { /* oude browser */ } }
+    maakVrij();
     // Safari start een muziekbestand alleen binnen de toetsaanslag of klik zelf. Daarom hier meteen, en niet pas even later.
     if (eigenEl && eigenEl.src && eigenEl.paused && !eigenEl.error) {
       const moet = () => wil === 'eigen' && eigenAan;
@@ -84,9 +111,9 @@ window.Geluid = (function () {
         } catch (e) { /* oude browser */ }
       }
     }
-    if (ctx.state !== 'running') ctx.resume().then(() => zetMuziek(), () => {});
-    else zetMuziek();
+    zetMuziek();
   }
+  Object.keys(BESTANDEN).forEach((naam) => maakEl(naam, BESTANDEN[naam] + '?v=' + (window.V || '')));
   ['keydown', 'pointerdown'].forEach((ev) => document.addEventListener(ev, ontgrendel, true));
   const klaar = () => ctx && ctx.state === 'running';
 
@@ -444,22 +471,33 @@ window.Geluid = (function () {
   return {
     inst,
     cues: Object.keys(BESTANDEN).concat(Object.keys(CUES)),
-    heeft: (naam) => !!buffers[naam],
-    duur: (naam) => (buffers[naam] ? buffers[naam].duration : 0),
+    heeft: elKlaar,
+    duur: (naam) => (elKlaar(naam) ? els[naam].duration : 0),
     // Een opgenomen geluid van de eigen computer (blijft in deze browser, wordt nergens geüpload).
-    laad(naam, blob) { lokaal[naam] = blob; if (ctx) ontcijfer(naam, blob); },
+    laad(naam, blob) { lokaal[naam] = blob; maakEl(naam, URL.createObjectURL(blob)); },
     gekozen: (naam) => !!lokaal[naam],
-    stop(naam) { try { if (spelend[naam]) spelend[naam].stop(); } catch (e) { /* al klaar */ } spelend[naam] = null; },
+    stop(naam) {
+      const el = els[naam];
+      if (!el) return;
+      clearTimeout(el.timer); el.wil = false;
+      try { el.pause(); } catch (e) { /* al klaar */ }
+    },
     // Speel een los geluid. wacht = seconden uitstel, o = opties voor het geluid.
     cue(naam, wacht, o) {
-      if (!klaar()) return;
-      if (buffers[naam]) {
-        const b = ctx.createBufferSource();
-        b.buffer = buffers[naam]; b.connect(busF); b.start(ctx.currentTime + 0.03 + (wacht || 0), Math.max(0, (o && o.vanaf) || 0));
-        spelend[naam] = b;
+      if (elKlaar(naam)) {
+        const el = els[naam];
+        clearTimeout(el.timer);
+        const start = () => {
+          el.wil = true; el.muted = false; el.volume = fxVol();
+          try { el.currentTime = Math.max(0, (o && o.vanaf) || 0); } catch (e) { /* begin dan bij het begin */ }
+          const p = el.play();
+          if (p && p.then) p.then(() => { el.vrij = true; el.fout = ''; }, (e) => { if (!e || e.name !== 'AbortError') el.fout = (e && e.name) || 'fout'; });
+        };
+        if (wacht) el.timer = setTimeout(start, wacht * 1000); else start();
         return;
       }
-      if (!CUES[naam]) return;
+      if (ctx && ctx.state !== 'running') { try { ctx.resume().catch(() => {}); } catch (e) { /* oude browser */ } }
+      if (!klaar() || !CUES[naam]) return;
       try { CUES[naam](ctx.currentTime + 0.03 + (wacht || 0), busF, o || {}); } catch (e) { console.error(e); }
     },
     // Kies de achtergrondmuziek: 'quiz', 'spanning', 'eigen' (de mp3 van de presentator) of null.
@@ -475,7 +513,8 @@ window.Geluid = (function () {
     speeltEigen: () => eigenAan,
     // Voor de statusregel in het menu: wat doet het geluid op dit moment?
     toestand: () => ({ ctx: ctx ? ctx.state : 'uit', wil, eigenAan, pauze: eigenEl ? eigenEl.paused : true, vol: eigenEl ? eigenEl.volume : 0,
-      fout: eigenEl && eigenEl.error ? eigenEl.error.code : 0, blok: speelFout, synth: actief ? actief.naam : '' }),
+      fout: eigenEl && eigenEl.error ? eigenEl.error.code : 0, blok: speelFout, synth: actief ? actief.naam : '',
+      els: Object.keys(els).map((n) => n + (lokaal[n] ? ' (eigen)' : '') + (els[n].fout ? ' TEGENGEHOUDEN' : !elKlaar(n) ? ' laadt' : els[n].vrij ? ' klaar' : ' wacht op toets')).join(', ') }),
     // Zelftest: rekent een geluid of track door zonder het af te spelen en geeft piek en gemiddeld niveau.
     async meet(naam, sec) {
       const oud = [ctx, busM, busF, ruisBuf];

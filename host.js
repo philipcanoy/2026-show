@@ -153,9 +153,9 @@
     const k = state.koop || {}, res = state.results || {};
     const x = Object.keys(k).filter((p) => k[p].x2 === state.q), raak = x.filter((p) => res[p] && res[p].pts > 0).length;
     const hn = Object.keys(k).filter((p) => k[p].hint === state.q).length, d = [];
-    if (x.length) d.push(`×2 ${x.length} keer ingezet: ${raak} raak, ${x.length - raak} mis`);
-    if (hn) d.push(`${hn} ${hn === 1 ? 'hint' : 'hints'} gekocht`);
-    return d.length ? `<span class="inzet">${d.join(' · ')}</span>` : '';
+    if (x.length) d.push(`<span class="inzet"><i>×2</i>${x.length} ${x.length === 1 ? 'verdubbelaar' : 'verdubbelaars'}<em>${raak} raak</em><u>${x.length - raak} mis</u></span>`);
+    if (hn) d.push(`<span class="inzet"><i class="h">💡</i>${hn} ${hn === 1 ? 'hint' : 'hints'}</span>`);
+    return d.join('');
   }
   // Einde van een ronde: wie deelt er slokken uit, en wie krijgt een cadeau voor de volgende ronde?
   function rondeKlaar() {
@@ -784,8 +784,10 @@
     if ($('#alist')) {
       const given = answers[akey()] || {};
       const done = list.filter((p) => given[p.id]);
-      $('#acount').textContent = `${done.length} van ${list.length} hebben ${isS() ? 'geschat' : isW() ? 'geantwoord' : 'een rij gemaakt'}`
-        + ((n2) => (n2 ? ` · ×2 ${n2} keer ingezet` : ''))(Object.keys(state.koop || {}).filter((p) => state.koop[p].x2 === state.q).length);
+      const n2 = Object.keys(state.koop || {}).filter((p) => state.koop[p].x2 === state.q).length;
+      const tekst = `${done.length} van ${list.length} hebben ${isS() ? 'geschat' : isW() ? 'geantwoord' : 'een rij gemaakt'}`
+        + (n2 ? `<span class="inzet"><i>×2</i>${n2} ${n2 === 1 ? 'speler verdubbelt' : 'spelers verdubbelen'}</span>` : '');
+      if ($('#acount').innerHTML !== tekst) $('#acount').innerHTML = tekst;
       $('#alist').innerHTML = done.map((p) => avatarHTML(p, 'sm')).join('');
     }
     if ($('#result')) {
@@ -1138,7 +1140,9 @@
     const t = Geluid.toestand(), g = Geluid.inst, d = [];
     d.push(g.dempen ? 'ALLES GEDEMPT (druk op M)' : 'niet gedempt');
     d.push(`muziekvolume ${Math.round(g.volMuziek * 100)}%`);
-    d.push(t.ctx === 'running' ? 'browsergeluid aan' : 'BROWSERGELUID NOG NIET GESTART (druk op een toets)');
+    d.push(t.ctx === 'running' ? 'effecten aan' : `EFFECTEN NOG NIET GESTART (${t.ctx}; druk op een toets)`);
+    d.push(`effectvolume ${Math.round(g.volFx * 100)}%`);
+    if (t.els) d.push(`geluidsbestanden: ${t.els}`);
     if (!heeftMuziek) d.push('GEEN EIGEN MUZIEK GEKOZEN (kies een nummer in dit menu)');
     else {
       let s = `eigen muziek "${muziekNaam}": `;
