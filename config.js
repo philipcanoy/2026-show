@@ -42,7 +42,8 @@ window.SHOW = {
   schatTijd: 30,        // seconden voor een schatvraag
   wazigTijd: 30,        // seconden waarin een wazige foto scherp wordt
   startPunten: 0,       // niemand begint met punten: ronde 1 is zonder winkel
-  prijzen: { x2: 150, hint: 40, schild: 50 },   // gewone prijs (middenmoot); onderste derde de helft, bovenste derde het dubbele
+  boete: 50,            // met een verdubbelaar kost een misser dit aantal punten
+  prijzen: { x2: 200, hint: 40, schild: 50 },   // gewone prijs (middenmoot); onderste derde de helft, bovenste derde het dubbele
   slokken: [5, 3, 1],   // drankspel: zoveel slokken delen nummer 1, 2 en 3 van een ronde uit
   aftellenKort: 3,      // aftellen voor elke volgende vraag (0 = niet)       // tellen voor een ronde begint (0 = niet aftellen); bij 5 klinkt het aftelgeluid uit aftel.wav
   tijdPerVraag: 45,   // seconden

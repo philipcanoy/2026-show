@@ -97,7 +97,7 @@
   // De prijs hangt af van je plek in de stand: onderste derde halve prijs en het eerste item gratis,
   // middenmoot de gewone prijs, bovenste derde het dubbele. Verdubbelaar en schild gelden de hele ronde;
   // hints koop je los (hooguit twee per ronde) en gebruik je bij een vraag naar keuze.
-  const PRIJS = Object.assign({ x2: 150, hint: 40, schild: 50 }, S.prijzen || {});
+  const PRIJS = Object.assign({ x2: 200, hint: 40, schild: 50 }, S.prijzen || {});
   const START = S.startPunten == null ? 0 : S.startPunten;
   const FACTOR = [0.5, 1, 2], GROEP = ['Onderste derde', 'Middenmoot', 'Bovenste derde'], MAXHINT = 2;
   const groepVan = (p) => (state.tier && state.tier[p] != null ? state.tier[p] : 1);
@@ -172,20 +172,32 @@
     Object.keys(results).forEach((p) => { if (results[p].pts > 0) v[p] = results[p].pts; });
     state.rq = state.rq || {}; state.rq['q' + state.q] = Object.keys(v).length ? v : { _: 0 };
   }
+  // Verdubbelaar: de hele ronde telt een goed antwoord dubbel, maar een misser kost punten.
+  // Mis = fout of niets ingestuurd. Bij Dichtst erbij (waar iedereen punten krijgt): bij de verste helft zitten.
+  const BOETE = S.boete == null ? 50 : S.boete;
   function verdubbel(results, scores) {
-    Object.keys(results).forEach((p) => {
+    const boete = {}, alle = Object.values(results).map((r) => r.pts || 0);
+    const mis = (r) => !r || !r.pts || (isS() && !r.raak && alle.filter((x) => x > r.pts).length * 2 >= alle.length);
+    Object.keys(players).forEach((p) => {
       const k = koopVan(p), r = results[p];
-      if (k.x2) { r.x2 = 1; if (r.pts) { scores[p] = (scores[p] || 0) + r.pts; r.pts *= 2; } }
-      if (k.hint === state.q) r.hint = 1;
+      if (k.x2) {
+        if (mis(r)) {
+          const b = Math.min(BOETE, Math.max(0, scores[p] || 0));      // onder nul kom je niet
+          scores[p] = (scores[p] || 0) - b; boete[p] = b;
+          if (r) { r.x2 = 1; r.mis = 1; r.boete = b; }
+        } else { r.x2 = 1; scores[p] = (scores[p] || 0) + r.pts; r.pts *= 2; }
+      }
+      if (r && k.hint === state.q) r.hint = 1;
     });
+    state.boete = Object.keys(boete).length ? boete : null;
   }
   const bdg = (r) => (r.x2 ? ' <s class="bdg">×2</s>' : '') + (r.hint ? ' <s class="bdg h">hint</s>' : '');
   function inzetHTML() {
     if (state.phase !== 'reveal') return '';
     const k = state.koop || {}, res = state.results || {};
-    const x = Object.keys(k).filter((p) => k[p].x2 && res[p]), raak = x.filter((p) => res[p] && res[p].pts > 0).length;
+    const x = Object.keys(k).filter((p) => k[p].x2 && players[p]), raak = x.filter((p) => res[p] && !res[p].mis).length;
     const hn = Object.keys(k).filter((p) => k[p].hint === state.q).length, d = [];
-    if (x.length) d.push(`<span class="inzet"><i>×2</i>${x.length} ${x.length === 1 ? 'verdubbelaar' : 'verdubbelaars'}<em>${raak} raak</em><u>${x.length - raak} mis</u></span>`);
+    if (x.length) d.push(`<span class="inzet"><i>×2</i>${x.length} ${x.length === 1 ? 'verdubbelaar' : 'verdubbelaars'}<em>${raak} raak</em><u>${x.length - raak} mis${x.length - raak ? ', −' + BOETE : ''}</u></span>`);
     if (hn) d.push(`<span class="inzet"><i class="h">💡</i>${hn} ${hn === 1 ? 'hint' : 'hints'}</span>`);
     return d.join('');
   }
@@ -693,7 +705,7 @@
   const RONDE2 = { kicker: 'Ronde 2 · Steeds scherper', titel: 'Wazig!' };
   const RONDE3 = { kicker: 'Ronde 3 · Wie schat het best?', titel: 'Dichtst erbij!' };
   // Uitleg na de lobby: hoe de punten, de winkel en de drie items werken.
-  const ITEMS = () => [['x2', '×2', 'Verdubbelaar', 'Al je punten in die ronde tellen dubbel.'],
+  const ITEMS = () => [['x2', '×2', 'Verdubbelaar', `De hele ronde: goed telt dubbel, een misser kost ${BOETE} punten.`],
     ['hint', '💡', 'Hint', `Hulp bij één vraag. Jij kiest welke. Hooguit ${MAXHINT} per ronde, bewaren mag.`]]
     .concat(DRANK ? [['schild', '🛡', 'Schild', 'Houdt de slokken tegen die je na die ronde krijgt.']] : []);
   function uitlegHTML() {
@@ -758,7 +770,7 @@
         <div class="sc-antwoord">${src ? `<img class="sc-foto klein" src="${src}" alt="">` : ''}<p class="wz-label">Het antwoord</p><p class="sc-getal">${getal(state.antwoord)}</p><p class="sc-eenheid">${esc(s.eenheid || '')}</p></div>
         <div class="sc-lijst groot${rij.length > 8 ? ' veel' : ''}" style="--rijen:${Math.max(4, rij.length > 8 ? Math.ceil(rij.length / 2) : rij.length)};--kolom:${Math.ceil(rij.length / 2)}">${rij.map((p, i) => `<div class="sc-rij${res[p].raak ? ' precies' : ''}${res[p].x2 ? ' x2' : ''}" style="--n:${i}">
           <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}${res[p].hint ? ' <s class="bdg h">hint</s>' : ''}</span>
-          <i>${getal(res[p].getal)}</i><em>${res[p].raak ? '🎯 precies!' : getal(res[p].naast) + ' ernaast'}</em><u>${res[p].x2 ? '<small>×2</small>' : ''}+${res[p].pts}</u></div>`).join('')
+          <i>${getal(res[p].getal)}</i><em>${res[p].raak ? '🎯 precies!' : getal(res[p].naast) + ' ernaast'}</em><u>${res[p].mis ? `<small class="mis">−${res[p].boete || 0}</small>` : res[p].x2 ? '<small>×2</small>' : ''}+${res[p].pts}</u></div>`).join('')
     || '<p class="hint">Niemand heeft iets ingestuurd.</p>'}</div>
       </div>${top3HTML()}`
     : `<div class="sc-wacht${src ? ' met-foto' : ''}">${src ? `<img class="sc-foto" src="${src}" alt="">` : '<p class="sc-vraagteken">?</p>'}<p class="sc-eenheid">Antwoord in ${esc(s.eenheid || '')}</p>

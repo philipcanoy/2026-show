@@ -821,3 +821,4 @@ body.alarm .timer.low { animation: none; color: #fff; border-color: #ff6b6b; }
 .wk-tv-tel span { margin-left: 1.6em; font-weight: 600; opacity: .85; } .wk-tv-tel b { color: var(--gold); }
 .g-toets { display: inline-block; min-width: 1.5em; margin-right: .3em; padding: .05em .3em; border-radius: .4em; background: var(--gold); color: #2b1d00; text-align: center; }
 .menu-bord { font-size: .8em; color: #fff; margin: .6em 0 0; }
+.sc-rij u small.mis { background: #ff5d8f; color: #fff; }

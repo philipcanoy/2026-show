@@ -334,7 +334,7 @@
 
   // ---------- winkel, cadeau en slokken ----------
   // Staat onder het gewone scherm en wordt los daarvan bijgewerkt, zodat een aankoop meteen zichtbaar is.
-  const PRIJS = Object.assign({ x2: 150, hint: 40, schild: 50 }, S.prijzen || {});
+  const PRIJS = Object.assign({ x2: 200, hint: 40, schild: 50 }, S.prijzen || {});
   const FACTOR = [0.5, 1, 2], GROEP = ['de onderste derde', 'de middenmoot', 'de bovenste derde'], MAXHINT = 2;
   const NAAM = { x2: 'Verdubbelaar', hint: 'Hint', schild: 'Schild' };
   const ICOON = { x2: '×2', hint: '💡', schild: '🛡' };
@@ -386,10 +386,12 @@
       }
     }
 
+    const BOETE = S.boete == null ? 50 : S.boete;
+    const x2Uitleg = isS() ? `Hele ronde dubbele punten. Zit je bij de verste helft? Dan ${BOETE} eraf.` : `Hele ronde: goed telt dubbel, fout of niets kost ${BOETE} punten.`;
     // de winkel: alleen open vóór een ronde
     if (ph === 'winkel') {
       const rijen = [];
-      rijen.push(kaart('x2', 'Al je punten deze ronde tellen dubbel', mijn.x2 ? vast('Gekocht ✓') : knop('x2', verzoek.x2 && !mijn.x2)));
+      rijen.push(kaart('x2', x2Uitleg, mijn.x2 ? vast('Gekocht ✓') : knop('x2', verzoek.x2 && !mijn.x2)));
       const hk = mijn.hk || 0;
       rijen.push(kaart('hint', `Hulp bij één vraag naar keuze. Je hebt er nu <b>${voorraad}</b>.`,
         hk >= MAXHINT ? vast(`${MAXHINT} gekocht ✓`) : knop('hint', (verzoek.hk || 0) > hk)));
@@ -402,7 +404,10 @@
     // tijdens de ronde: wat staat er aan, en een hint inzetten
     if (['titel', 'aftel', 'question', 'reveal'].includes(ph)) {
       const rijen = [];
-      if (mijn.x2) rijen.push(kaart('x2', 'Al je punten deze ronde tellen dubbel', vast('Staat aan')));
+      if (mijn.x2 && ph === 'reveal') {
+        const b = state.boete && pid in state.boete ? state.boete[pid] : null;
+        rijen.push(kaart('x2', b != null ? `Mis: ${b} punten eraf` : 'Raak: je punten zijn verdubbeld', vast(b != null ? '😬' : '🎉')));
+      } else if (mijn.x2) rijen.push(kaart('x2', x2Uitleg, vast('Staat aan')));
       if (ph === 'question') {
         const klaar = isS() ? sGetal != null : isW() ? wTekst != null : vast_();
         if (mijn.hint === state.q) rijen.push(kaart('hint', esc((mijn.h && mijn.h.t) || ''), vast('💡')));
