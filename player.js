@@ -282,14 +282,28 @@
     return true;
   }
 
+  // Je plek in de totaalstand, en hoeveel punten je nodig hebt om de speler boven je in te halen.
+  function mijnPlek() {
+    const rank = ranglijst(players, state.scores), i = rank.findIndex((p) => p.id === pid);
+    return { rank, pos: i + 1, boven: i > 0 ? rank[i - 1] : null, onder: rank[i + 1] || null, ik: rank[i] };
+  }
+  function standRegel() {
+    const { rank, pos, boven, onder, ik } = mijnPlek();
+    if (!ik || rank.length < 2 || !rank[0].score) return '';
+    const jaag = boven ? `Nog <b>${boven.score - ik.score + 1}</b> ${boven.score - ik.score + 1 === 1 ? 'punt' : 'punten'} om ${esc(boven.naam)} in te halen`
+      : onder ? `Je staat bovenaan! <b>${ik.score - onder.score}</b> ${ik.score - onder.score === 1 ? 'punt' : 'punten'} voor op ${esc(onder.naam)}` : '';
+    return `<div class="stand-regel"><p>Je staat nu op <b>nummer ${pos}</b> van ${rank.length}</p><p>${jaag}</p></div>`;
+  }
+
   function body() {
     const rank = ranglijst(players, state.scores);
     const pos = rank.findIndex((p) => p.id === pid) + 1;
     if (state.titelscherm) return '<div class="big">🥂</div><h2>Even pauze</h2><p class="sub">We gaan zo weer verder. Kijk naar de tv.</p>';
     if (state.phase === 'end' || state.showScores) {
       return `<div class="big">${state.phase === 'end' ? '🎉' : '🏆'}</div>
-        <h2>Je staat op plek ${pos} van ${rank.length}</h2>
+        <h2>Je staat op nummer ${pos} van ${rank.length}</h2>
         <p class="score-big">${myScore()} punten</p>
+        ${state.phase === 'end' ? '' : standRegel().replace(/<p>Je staat nu[^]*?<\/p>/, '')}
         <div class="mini">${rank.slice(0, 3).map((p, i) => `<div>${['🥇', '🥈', '🥉'][i]} ${esc(p.naam)} <b>${p.score}</b></div>`).join('')}</div>`;
     }
     if (state.phase === 'aftel') return '<p class="s-vraag">' + (state.aftelNaar > 1 ? (isW() ? 'Volgende foto!' : 'Volgende rij!') : 'Daar gaan we!') + '</p><div class="p-aftel" id="p-aftel"></div><p class="sub">Kijk naar de tv</p>';
@@ -299,7 +313,7 @@
       const r = state.results && state.results[pid], w = state.w || {};
       const head = r && r.ok ? `${uitslagBeeld(r, '🎉')}<h2>Goed! +${r.pts}</h2>${plekTekst(r)}${r.bonus ? `<p class="sub">⭐ Inclusief ${w.bonusPts} bonuspunten</p>` : ''}`
         : r ? `${uitslagBeeld(r, '😬')}<h2>Helaas, fout</h2><p class="sub">Jij typte: ${esc(r.tekst || '')}</p>` : '<div class="big">⏰</div><h2>Niets ingestuurd</h2>';
-      return `${head}<p class="sub">Het goede antwoord:</p><p class="score-big wz-antwoord">${esc(state.antwoord || '')}</p>`;
+      return `${head}<p class="sub">Het goede antwoord:</p><p class="score-big wz-antwoord">${esc(state.antwoord || '')}</p>${standRegel()}`;
     }
     if (isW() && (state.phase === 'intro' || state.phase === 'titel')) {
       return `<div class="big">🔍</div><h2>Wazig!</h2>
@@ -317,7 +331,7 @@
         const e = EV[id];
         const ok = r && r.volgorde && r.volgorde[i] === id;
         return `<li class="${r ? (ok ? 'ok' : 'fout') : ''}"><span>${e.emoji}</span><b>${esc(e.kort || e.titel)}</b><i>${MAANDEN[e.maand]}</i></li>`;
-      }).join('')}</ol>`;
+      }).join('')}</ol>${standRegel()}`;
     }
     if (state.phase === 'intro' || state.phase === 'titel') {
       return `<p class="s-vraag">Op een rij! Zo werkt het</p>
@@ -379,7 +393,7 @@
     const fresh = key !== viewKey;
     viewKey = key;
     if (live) laadOrde();
-    app.innerHTML = `<header class="me">${avatarHTML(me, 'sm')}<span>${esc(me.naam)}</span><b>${myScore()}</b></header>
+    app.innerHTML = `<header class="me">${avatarHTML(me, 'sm')}<span>${esc(me.naam)}</span>${mijnPlek().pos && mijnPlek().rank[0].score ? `<i class="nr">#${mijnPlek().pos}</i>` : ''}<b>${myScore()}</b></header>
       <section class="view ${fresh ? 'in' : ''}">${body()}</section>`;
     clearInterval(tick);
     if (uitleg) { demoN = 0; demo(); }

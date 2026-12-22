@@ -536,3 +536,7 @@ form.wz-form input:disabled { color: #fff; -webkit-text-fill-color: #fff; opacit
 .menu-code { display: flex; align-items: center; gap: .8em; margin: 0 0 .8em; padding: .5em .9em; border-radius: .8em; background: rgba(255, 255, 255, .07); font-weight: 800; }
 .menu-code b { font-family: var(--font-display); font-size: 2em; letter-spacing: .18em; color: var(--gold); line-height: 1; }
 .menu-code span { margin-left: auto; font-weight: 600; opacity: .75; font-size: .85em; }
+.me i.nr { font-style: normal; font-weight: 800; font-size: .85em; background: rgba(255, 255, 255, .12); border-radius: 999px; padding: .1em .6em; }
+.stand-regel { margin: 1.2rem auto 0; padding: .7rem 1rem; border-radius: 1rem; background: var(--panel); max-width: 22rem; }
+.stand-regel p { margin: .15em 0; font-weight: 700; }
+.stand-regel b { color: var(--gold); }
