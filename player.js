@@ -334,7 +334,8 @@
 
   // ---------- winkel, cadeau en slokken ----------
   // Staat onder het gewone scherm en wordt los daarvan bijgewerkt, zodat een aankoop meteen zichtbaar is.
-  const PRIJS = Object.assign({ x2: 40, hint: 60, schild: 40 }, S.prijzen || {});
+  const PRIJS = Object.assign({ x2: 150, hint: 40, schild: 50 }, S.prijzen || {});
+  const FACTOR = [0.5, 1, 2], GROEP = ['de onderste derde', 'de middenmoot', 'de bovenste derde'], MAXHINT = 2;
   const NAAM = { x2: 'Verdubbelaar', hint: 'Hint', schild: 'Schild' };
   const ICOON = { x2: '×2', hint: '💡', schild: '🛡' };
   const rondeNu = () => (isS() ? 'schat' : isW() ? 'wazig' : 'rij');
@@ -346,19 +347,16 @@
   function winkelHTML() {
     if (!joined || !me || state.titelscherm || state.showScores) return '';
     const ph = state.phase, mijn = (state.koop && state.koop[pid]) || {}, sc = myScore(), drank = state.drank !== false;
-    const kd = state.kado || null, keuze = (kd && kd.keuze && kd.keuze[pid]) || '';
-    const gratis = (k) => !!kd && kd.voor === rondeNu() && keuze === k && !mijn[k];
-    const prijs = (k) => (gratis(k) ? 0 : PRIJS[k]);
+    const groep = state.tier && state.tier[pid] != null ? state.tier[pid] : 1;
+    const voorraad = (state.hints && state.hints[pid]) || 0;
+    const prijs = (k) => (groep === 0 && !mijn.gratis ? 0 : Math.round(PRIJS[k] * FACTOR[groep]));
     const nm = (id) => esc((players[id] || {}).naam || '?');
     if (verzoek.rk !== rk()) verzoek = {};
-    const vq = volgendeQ();
-    if (verzoek.x2 && verzoek.x2 !== vq && !mijn.x2) delete verzoek.x2;
-    if (verzoek.hint && (ph !== 'question' || verzoek.hint !== state.q) && !mijn.hint) delete verzoek.hint;
     const kaart = (k, uitleg, rechts) => `<div class="wk-kaart${rechts.aan ? ' aan' : ''}"><span class="wk-ic">${ICOON[k]}</span>
       <div class="wk-tekst"><b>${NAAM[k]}</b><span>${uitleg}</span></div>${rechts.html}</div>`;
-    const knop = (k) => {
+    const knop = (k, bezig) => {
       const pr = prijs(k);
-      if (verzoek[k] && !mijn[k]) return { html: '<span class="wk-vast">…</span>' };
+      if (bezig) return { html: '<span class="wk-vast">…</span>' };
       if (sc < pr) return { html: `<span class="wk-uit">${pr} punten<br>te duur</span>` };
       return { html: `<button class="primary wk-koop" data-koop="${k}">${pr ? pr + ' punten' : 'Gratis'}</button>` };
     };
@@ -388,36 +386,31 @@
       }
     }
 
-    // cadeau voor wie onderaan staat
-    if (kd && (kd.onder || []).includes(pid) && ((ph === 'rondeuit' && state.stand) || kd.voor === rondeNu())) {
-      if (!keuze) {
-        const bezig = kadoGevraagd === `${state.spel}|${kd.voor}`;
-        uit += `<div class="wk-blok"><h3>🎁 Kies je cadeau</h3><p class="wk-sub">Je staat onderaan, dus jij krijgt er één gratis voor de volgende ronde.</p>
-          ${['x2', 'hint', 'schild'].filter((k) => k !== 'schild' || drank).map((k) => kaart(k, { x2: 'Dubbele punten op één vraag', hint: 'Hulp bij één vraag', schild: 'Houdt slokken tegen bij het podium' }[k],
-            { html: bezig ? '<span class="wk-vast">…</span>' : `<button class="primary wk-koop" data-kado="${k}">Kies</button>` })).join('')}</div>`;
-      } else if (ph === 'rondeuit') uit += `<div class="wk-blok"><p class="wk-meld goed">🎁 Je cadeau: <b>${NAAM[keuze]}</b>. Gratis in de volgende ronde.</p></div>`;
+    // de winkel: alleen open vóór een ronde
+    if (ph === 'winkel') {
+      const rijen = [];
+      rijen.push(kaart('x2', 'Al je punten deze ronde tellen dubbel', mijn.x2 ? vast('Gekocht ✓') : knop('x2', verzoek.x2 && !mijn.x2)));
+      const hk = mijn.hk || 0;
+      rijen.push(kaart('hint', `Hulp bij één vraag naar keuze. Je hebt er nu <b>${voorraad}</b>.`,
+        hk >= MAXHINT ? vast(`${MAXHINT} gekocht ✓`) : knop('hint', (verzoek.hk || 0) > hk)));
+      if (drank) rijen.push(kaart('schild', 'Houdt slokken tegen na deze ronde', mijn.schild ? vast('Gekocht ✓') : knop('schild', verzoek.schild && !mijn.schild)));
+      const uitleg = groep === 0 ? (mijn.gratis ? 'Je gratis item is gekozen. De rest is halve prijs.' : '🎁 Je eerste item is gratis, daarna halve prijs.')
+        : groep === 2 ? 'Jij betaalt de dubbele prijs.' : 'Jij betaalt de gewone prijs.';
+      uit += `<div class="wk-blok"><h3>🛒 Winkel <small>je hebt ${sc} punten</small></h3>
+        <p class="wk-sub">Je zit in <b>${GROEP[groep]}</b>. ${uitleg}</p>${rijen.join('')}</div>`;
     }
-
-    // de winkel zelf
+    // tijdens de ronde: wat staat er aan, en een hint inzetten
     if (['titel', 'aftel', 'question', 'reveal'].includes(ph)) {
       const rijen = [];
-      if (mijn.x2) {
-        const r = state.results && state.results[pid];
-        if (mijn.x2 === vq) rijen.push(kaart('x2', 'Staat klaar voor de volgende vraag', vast('Ingezet ✓')));
-        else if (mijn.x2 === state.q && ph === 'question') rijen.push(kaart('x2', 'Goed antwoord telt nu dubbel', vast('Staat aan')));
-        else if (mijn.x2 === state.q && ph === 'reveal') rijen.push(kaart('x2', r && r.pts ? 'Gelukt: je punten zijn verdubbeld!' : 'Mislukt: je inzet is weg', vast(r && r.pts ? '🎉' : '😬')));
-        else if (ph !== 'question') rijen.push(kaart('x2', 'Deze ronde al gebruikt', { html: '<span class="wk-uit">op</span>' }));
-      } else if (vq) rijen.push(kaart('x2', 'Volgende vraag goed? Dubbele punten.', knop('x2')));
+      if (mijn.x2) rijen.push(kaart('x2', 'Al je punten deze ronde tellen dubbel', vast('Staat aan')));
       if (ph === 'question') {
         const klaar = isS() ? sGetal != null : isW() ? wTekst != null : vast_();
         if (mijn.hint === state.q) rijen.push(kaart('hint', esc((mijn.h && mijn.h.t) || ''), vast('💡')));
-        else if (!mijn.hint && !klaar && !dicht) rijen.push(kaart('hint', isS() ? 'Hoger of lager dan een richtgetal' : isW() ? 'De eerste letter van het antwoord' : 'De goede plek van één kaart', knop('hint')));
-      }
-      if (drank) {
-        if (mijn.schild === 1) rijen.push(kaart('schild', 'Houdt slokken tegen bij het podium', vast('Actief ✓')));
-        else if (!mijn.schild && ph !== 'question') rijen.push(kaart('schild', 'Houdt slokken tegen bij het podium', knop('schild')));
-      }
-      if (rijen.length) uit += `<div class="wk-blok"><h3>Inzetten <small>van elk één per ronde</small></h3>${rijen.join('')}</div>`;
+        else if (voorraad > 0 && !klaar && !dicht) rijen.push(kaart('hint', isS() ? 'Hoger of lager dan een richtgetal' : isW() ? 'De eerste letter van het antwoord' : 'De goede plek van één kaart',
+          verzoek.gebruik === state.q ? { html: '<span class="wk-vast">…</span>' } : { html: `<button class="primary wk-koop" data-gebruik="1">Gebruik<br>(nog ${voorraad})</button>` }));
+      } else if (voorraad > 0) rijen.push(kaart('hint', 'Inzetten kan tijdens een vraag', vast(`${voorraad} over`)));
+      if (drank && mijn.schild === 1) rijen.push(kaart('schild', 'Houdt slokken tegen na deze ronde', vast('Actief ✓')));
+      if (rijen.length) uit += `<div class="wk-blok"><h3>Jouw inzetten</h3>${rijen.join('')}</div>`;
     }
     return uit;
   }
@@ -431,18 +424,15 @@
     if (b) b.textContent = myScore();
   }
   app.addEventListener('click', (e) => {
-    const k = e.target.closest('[data-koop]'), c = e.target.closest('[data-kado]'), s = e.target.closest('[data-slok]');
-    if (k) {
-      const wat = k.dataset.koop, w = wat === 'x2' ? volgendeQ() : wat === 'hint' ? state.q : 1;
-      if (!w) return;
-      verzoek = { ...verzoek, rk: rk(), [wat]: w };
+    const k = e.target.closest('[data-koop]'), g = e.target.closest('[data-gebruik]'), s = e.target.closest('[data-slok]');
+    if (k || g) {
+      const mijn = (state.koop && state.koop[pid]) || {};
+      if (verzoek.rk !== rk()) verzoek = {};
+      if (g) verzoek = { ...verzoek, rk: rk(), gebruik: state.q };
+      else if (k.dataset.koop === 'hint') verzoek = { ...verzoek, rk: rk(), hk: (mijn.hk || 0) + 1 };
+      else verzoek = { ...verzoek, rk: rk(), [k.dataset.koop]: 1 };
       DB.set(`${base}/answers/koop/${pid}`, verzoek);
       if (navigator.vibrate) navigator.vibrate(20);
-      return winkel();
-    }
-    if (c && state.kado) {
-      kadoGevraagd = `${state.spel}|${state.kado.voor}`;
-      DB.set(`${base}/answers/cadeau/${pid}`, { s: state.spel, voor: state.kado.voor, k: c.dataset.kado });
       return winkel();
     }
     if (s) {
@@ -461,9 +451,11 @@
     const rank = ranglijst(players, state.scores);
     const pos = rank.findIndex((p) => p.id === pid) + 1;
     if (state.titelscherm) return '<div class="big">🥂</div><h2>Even pauze</h2><p class="sub">We gaan zo weer verder. Kijk naar de tv.</p>';
+    if (state.phase === 'uitleg') return '<div class="big">📺</div><h2>Zo werkt het</h2><p class="sub">Kijk naar de tv voor de uitleg. Na ronde 1 gaat hier de winkel open.</p>';
+    if (state.phase === 'winkel' && !state.showScores) return `<div class="big">🛒</div><h2>De winkel is open</h2><p class="sub">Kies hieronder wat je wilt kopen voor de ronde ${isS() ? 'Dichtst erbij' : isW() ? 'Wazig' : 'die komt'}. Niets kopen mag ook.</p>`;
     if (state.phase === 'rondeuit' && !state.showScores && !state.stand) {
-      const b = state.basis || {}, sc = state.scores || {};
-      const rl = Object.keys(players).map((id) => ({ id, pt: (sc[id] || 0) - (b[id] || 0) })).sort((x, y) => y.pt - x.pt);
+      const rq = state.rq || {};      // de punten van alle vragen in deze ronde bij elkaar, net als op de tv
+      const rl = Object.keys(players).map((id) => ({ id, pt: Object.keys(rq).reduce((t, q) => t + ((rq[q] || {})[id] || 0), 0) })).sort((x, y) => y.pt - x.pt);
       const ik = rl.findIndex((x) => x.id === pid);
       const naam = isS() ? 'Dichtst erbij!' : isW() ? 'Wazig!' : 'Op een rij!';
       return `<div class="big">${ik === 0 ? '🥇' : ik === 1 ? '🥈' : ik === 2 ? '🥉' : '🏅'}</div>
@@ -531,7 +523,7 @@
     }
     if (state.phase === 'intro' || state.phase === 'titel') return '<div class="big">📅</div><h2>Op een rij!</h2><p class="sub">Kijk naar de tv voor de uitleg. Zo meteen zet je hier vier nieuwsfeiten op volgorde.</p>';
     return `<div class="big wave">👋</div><h2>Je bent binnen, ${esc(me.naam)}!</h2><p class="sub">Kijk naar de tv. De show begint zo.</p>
-      <p class="hint">Je begint met ${S.startPunten == null ? 100 : S.startPunten} punten. Daarmee koop je per ronde een verdubbelaar (${PRIJS.x2}) of een hint (${PRIJS.hint}). Fout? Dan ben je alleen de prijs kwijt.</p>`;
+      <p class="hint">Iedereen begint op 0 punten. Na ronde 1 gaat de winkel open: daar koop je met je punten een verdubbelaar, hints of een schild.</p>`;
   }
 
   // Draait deze telefoon een andere versie dan de tv, of kent hij een nieuwsfeit niet?

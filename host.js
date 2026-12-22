@@ -93,11 +93,28 @@
   // ---------- winkel, cadeau en drankspel ----------
   // Iedereen begint met een startbedrag. Daarmee koop je per ronde één verdubbelaar, één hint en één schild.
   // De tv beslist: telefoons vragen iets aan onder answers/koop, de tv controleert het en rekent af.
-  const PRIJS = Object.assign({ x2: 40, hint: 60, schild: 40 }, S.prijzen || {});
-  const START = S.startPunten == null ? 100 : S.startPunten;
+  // Nieuwe opzet: niemand begint met punten. Ronde 1 is zonder winkel; vóór ronde 2 en 3 gaat de winkel open.
+  // De prijs hangt af van je plek in de stand: onderste derde halve prijs en het eerste item gratis,
+  // middenmoot de gewone prijs, bovenste derde het dubbele. Verdubbelaar en schild gelden de hele ronde;
+  // hints koop je los (hooguit twee per ronde) en gebruik je bij een vraag naar keuze.
+  const PRIJS = Object.assign({ x2: 150, hint: 40, schild: 50 }, S.prijzen || {});
+  const START = S.startPunten == null ? 0 : S.startPunten;
+  const FACTOR = [0.5, 1, 2], GROEP = ['Onderste derde', 'Middenmoot', 'Bovenste derde'], MAXHINT = 2;
+  const groepVan = (p) => (state.tier && state.tier[p] != null ? state.tier[p] : 1);
+  const prijsIn = (g, k) => Math.round(PRIJS[k] * FACTOR[g]);
+  function maakGroepen() {
+    const r = ranglijst(players, state.scores), n = r.length, d = Math.floor(n / 3), t = {};
+    r.forEach((p) => { t[p.id] = 1; });
+    if (d && r[0].score !== r[n - 1].score) {
+      const onder = r[n - d].score, net = r[d].score;      // bij een gelijke stand op de grens: de goedkopere groep
+      r.forEach((p) => { if (p.score <= onder) t[p.id] = 0; else if (p.score > net) t[p.id] = 2; });
+    }
+    return t;
+  }
+  function openWinkel() { state.tier = maakGroepen(); state.koop = null; state.phase = 'winkel'; }
   const SLOK = S.slokken || [5, 3, 1];
   function startPunten() {
-    if (['welkom', 'lobby'].includes(state.phase)) return false;
+    if (['welkom', 'lobby', 'uitleg'].includes(state.phase)) return false;
     const sc = state.scores || (state.scores = {});
     let n = 0;
     Object.keys(players).forEach((p) => {
@@ -107,8 +124,7 @@
   }
   const rk = () => `${state.spel}|${rondeNu()}`;
   const koopVan = (p) => (state.koop && state.koop[p]) || {};
-  const kadoVan = (p) => (state.kado && state.kado.voor === rondeNu() && state.kado.keuze && state.kado.keuze[p]) || '';
-  const prijsVoor = (p, k) => (kadoVan(p) === k && !koopVan(p)[k] ? 0 : PRIJS[k]);
+  const prijsVoor = (p, k) => (groepVan(p) === 0 && !koopVan(p).gratis ? 0 : prijsIn(groepVan(p), k));
   // De vraag waarvoor je nu een verdubbelaar kunt inzetten: altijd de eerstvolgende.
   const volgendeQ = () => (state.phase === 'titel' ? 1 : state.phase === 'aftel' ? (state.aftelNaar || 1) : state.phase === 'reveal' && state.q < total() ? state.q + 1 : 0);
   function maakHint() {
@@ -126,17 +142,26 @@
     return { t: `${e.kort || e.titel}: plek ${i + 1} van boven` };
   }
   function koop(p, k) {
-    if (!players[p] || !PRIJS[k]) return false;
+    if (!players[p] || !PRIJS[k] || state.phase !== 'winkel' || (k === 'schild' && !DRANK)) return false;
     const sc = state.scores || (state.scores = {}), mijn = koopVan(p), pr = prijsVoor(p, k);
-    if (mijn[k] || (sc[p] || 0) < pr) return false;
-    let w = 1;
-    if (k === 'x2') { w = volgendeQ(); if (!w) return false; }
-    else if (k === 'hint') { if (state.phase !== 'question') return false; w = state.q; }
-    else if (!DRANK || !['titel', 'aftel', 'question', 'reveal'].includes(state.phase)) return false;
+    if (k === 'hint' ? (mijn.hk || 0) >= MAXHINT : mijn[k]) return false;
+    if ((sc[p] || 0) < pr) return false;
+    const nw = { ...mijn };
+    if (!pr) nw.gratis = k;
+    if (k === 'hint') { nw.hk = (mijn.hk || 0) + 1; state.hints = state.hints || {}; state.hints[p] = (state.hints[p] || 0) + 1; } else nw[k] = 1;
     state.koop = state.koop || {};
-    state.koop[p] = { ...mijn, [k]: w };
-    if (k === 'hint') state.koop[p].h = maakHint();
+    state.koop[p] = nw;
     sc[p] = (sc[p] || 0) - pr;
+    return true;
+  }
+  // Een gekochte hint inzetten bij de vraag die nu loopt.
+  function gebruikHint(p) {
+    if (state.phase !== 'question' || !players[p] || !(state.hints && state.hints[p] > 0)) return false;
+    const mijn = koopVan(p);
+    if (mijn.hint === state.q) return false;
+    state.hints[p]--;
+    state.koop = state.koop || {};
+    state.koop[p] = { ...mijn, hint: state.q, h: maakHint() };
     return true;
   }
   // Verdubbelaar verrekenen bij de uitslag: goed is dubbel, fout levert niets op (de prijs was al betaald).
@@ -150,7 +175,7 @@
   function verdubbel(results, scores) {
     Object.keys(results).forEach((p) => {
       const k = koopVan(p), r = results[p];
-      if (k.x2 === state.q) { r.x2 = 1; if (r.pts) { scores[p] = (scores[p] || 0) + r.pts; r.pts *= 2; } }
+      if (k.x2) { r.x2 = 1; if (r.pts) { scores[p] = (scores[p] || 0) + r.pts; r.pts *= 2; } }
       if (k.hint === state.q) r.hint = 1;
     });
   }
@@ -158,7 +183,7 @@
   function inzetHTML() {
     if (state.phase !== 'reveal') return '';
     const k = state.koop || {}, res = state.results || {};
-    const x = Object.keys(k).filter((p) => k[p].x2 === state.q), raak = x.filter((p) => res[p] && res[p].pts > 0).length;
+    const x = Object.keys(k).filter((p) => k[p].x2 && res[p]), raak = x.filter((p) => res[p] && res[p].pts > 0).length;
     const hn = Object.keys(k).filter((p) => k[p].hint === state.q).length, d = [];
     if (x.length) d.push(`<span class="inzet"><i>×2</i>${x.length} ${x.length === 1 ? 'verdubbelaar' : 'verdubbelaars'}<em>${raak} raak</em><u>${x.length - raak} mis</u></span>`);
     if (hn) d.push(`<span class="inzet"><i class="h">💡</i>${hn} ${hn === 1 ? 'hint' : 'hints'}</span>`);
@@ -166,11 +191,8 @@
   }
   // Einde van een ronde: wie deelt er slokken uit, en wie krijgt een cadeau voor de volgende ronde?
   function rondeKlaar() {
-    state.pod = null; state.slok = null; state.uit = null; state.kado = null;
+    state.pod = null; state.slok = null; state.uit = null;
     if (DRANK) state.pod = rondeLijst().slice(0, 3).filter((p) => p.score > 0).map((p, i) => ({ id: p.id, n: SLOK[i] }));
-    const voor = rondeNu() === 'rij' && WZ.length ? 'wazig' : !isS() && SC.length ? 'schat' : '';
-    const r = ranglijst(players, state.scores), n = Math.floor(r.length / 3);
-    if (voor && n) state.kado = { voor, onder: r.slice(-n).map((p) => p.id) };
   }
   function kiesKado(p, v) {
     const kd = state.kado;
@@ -196,15 +218,15 @@
   }
   function verwerk() {
     let ch = false;
-    const k = answers.koop || {}, c = answers.cadeau || {}, s = answers.slok || {};
+    const k = answers.koop || {}, s = answers.slok || {};
     Object.keys(k).forEach((p) => {
       const v = k[p] || {};
       if (v.rk !== rk()) return;
-      if (v.x2 && v.x2 === volgendeQ() && koop(p, 'x2')) ch = true;
-      if (v.hint && v.hint === state.q && koop(p, 'hint')) ch = true;
+      if (v.x2 && koop(p, 'x2')) ch = true;
       if (v.schild && koop(p, 'schild')) ch = true;
+      while ((koopVan(p).hk || 0) < Math.min(MAXHINT, v.hk || 0) && koop(p, 'hint')) ch = true;
+      if (v.gebruik && v.gebruik === state.q && gebruikHint(p)) ch = true;
     });
-    Object.keys(c).forEach((p) => { if (kiesKado(p, c[p])) ch = true; });
     Object.keys(s).forEach((p) => { if (deelUit(p, s[p])) ch = true; });
     if (ch) save();
   }
@@ -258,7 +280,8 @@
   let bewaardeSets = null;
   function spring(ronde, q) {
     const scores = state.scores || {};
-    const zelfde = q > 0 && state.phase !== 'end' && rondeNu() === ronde, oudRq = state.rq, oudBasis = state.basis;   // binnen dezelfde ronde blijven de rondepunten staan
+    const zelfde = q > 0 && state.phase !== 'end' && rondeNu() === ronde, oudRq = state.rq, oudBasis = state.basis;
+    const oudHints = state.hints || null, oudKoop = state.koop || null, oudTier = state.tier || null;   // binnen dezelfde ronde blijven de rondepunten staan
     bewaardeSets = state.sets || bewaardeSets || kiesRijen();
     const spel = Date.now();            // nieuw spelnummer: telefoons vergeten hun oude antwoord
     Geluid.stop && ['aftel', 'scorebord', 'eindstand', 'klok'].forEach((n) => Geluid.stop(n));
@@ -267,7 +290,9 @@
       : ronde === 'wazig' ? { phase: 'titel', ronde: 'wazig', spel, q: 0, wn: WZ.length, scores }
         : { phase: 'titel', spel, sets: bewaardeSets, q: 0, scores };
     state.basis = zelfde && oudBasis ? oudBasis : { ...scores }; if (zelfde && oudRq) state.rq = oudRq; podiumStart = 0; startPunten();
-    if (!q) return save();
+    state.hints = oudHints;
+    if (zelfde) { state.koop = oudKoop; state.tier = oudTier; }      // binnen de ronde blijft staan wat er gekocht is
+    if (!q) { if (ronde !== 'rij') openWinkel(); return save(); }
     DB.set(`${base}/answers/${LETTER[ronde]}${q}`, null);
     ask(q);
   }
@@ -279,6 +304,7 @@
     if (state.phase === 'end') return plekken().length - 1;
     if (state.phase === 'rondeuit') return plekken().findIndex((p) => p[0] === rondeNu() && p[1] === total()) + 1;
     if (!['titel', 'aftel', 'question', 'reveal', 'intro'].includes(state.phase)) return -1;
+    if (state.phase === 'winkel') return plekken().findIndex((p) => p[0] === rondeNu() && p[1] === 0);
     const r = rondeNu(), q = state.phase === 'titel' ? 0 : state.phase === 'aftel' ? (state.aftelNaar || 1) : state.q;
     return plekken().findIndex((p) => p[0] === r && p[1] === q);
   }
@@ -319,7 +345,8 @@
   // ---------- ronde 3: Dichtst erbij! ----------
   const ST = S.schatTijd || 30;
   function startSchat() {
-    state = { phase: 'titel', ronde: 'schat', spel: state.spel, q: 0, scores: state.scores || {}, basis: { ...(state.scores || {}) }, kado: state.kado || null };
+    state = { phase: 'titel', ronde: 'schat', spel: state.spel, q: 0, scores: state.scores || {}, basis: { ...(state.scores || {}) }, hints: state.hints || null };
+    openWinkel();
     save();
   }
   function askS(q) {
@@ -353,7 +380,8 @@
   }
 
   function startWazig() {
-    state = { phase: 'titel', ronde: 'wazig', spel: state.spel, q: 0, wn: WZ.length, scores: state.scores || {}, basis: { ...(state.scores || {}) }, kado: state.kado || null };
+    state = { phase: 'titel', ronde: 'wazig', spel: state.spel, q: 0, wn: WZ.length, scores: state.scores || {}, basis: { ...(state.scores || {}) }, hints: state.hints || null };
+    openWinkel();
     save();
   }
   // Nakijken van een ingetypt antwoord. Hoofdletters, accenten en spaties tellen niet,
@@ -488,7 +516,9 @@
     if (state.showScores && state.phase !== 'end') { state.showScores = false; save(); return; }
     switch (state.phase) {
       case 'welkom': state.phase = 'lobby'; return save();
-      case 'lobby': return startRound();
+      case 'lobby': state.phase = 'uitleg'; return save();       // eerst de uitleg van de winkel
+      case 'uitleg': return startRound();
+      case 'winkel': state.phase = 'titel'; return save();        // winkel dicht, de ronde begint
       case 'titel': {
         // titelkaart klapt eerst in en schuift weg, daarna pas de uitleg
         const tk = $('.tk');
@@ -594,7 +624,6 @@
           <span class="st-naam">${esc(p.naam)}</span><em class="st-wissel"></em><u class="st-erbij"></u><span class="st-pts">${p.score}</span></div>`).join('')}
       </div>
       <p class="stand-uitleg"><b>+</b> verdiend deze ronde<i>−</i> uitgegeven aan inzetten</p>
-      ${state.kado && (state.kado.onder || []).length ? `<p class="stand-kado">🎁 Cadeau voor de onderste ${state.kado.onder.length}: kies er één op je telefoon</p>` : ''}
     </section>`;
   }
   function standAnimatie() {
@@ -663,6 +692,42 @@
   const RONDE1 = { kicker: 'Ronde 1 · De tijdlijn van 2026', titel: 'Op een rij!' };
   const RONDE2 = { kicker: 'Ronde 2 · Steeds scherper', titel: 'Wazig!' };
   const RONDE3 = { kicker: 'Ronde 3 · Wie schat het best?', titel: 'Dichtst erbij!' };
+  // Uitleg na de lobby: hoe de punten, de winkel en de drie items werken.
+  const ITEMS = () => [['x2', '×2', 'Verdubbelaar', 'Al je punten in die ronde tellen dubbel.'],
+    ['hint', '💡', 'Hint', `Hulp bij één vraag. Jij kiest welke. Hooguit ${MAXHINT} per ronde, bewaren mag.`]]
+    .concat(DRANK ? [['schild', '🛡', 'Schild', 'Houdt de slokken tegen die je na die ronde krijgt.']] : []);
+  function uitlegHTML() {
+    return `<section class="uitleg">
+      <p class="kicker">Voor we beginnen</p>
+      <h1>Zo werkt het</h1>
+      <div class="ul-stappen">
+        <div class="ul-stap"><b>1</b><h2>Drie rondes</h2><p>Antwoord op je telefoon. Goed en snel levert punten op. Iedereen begint op 0.</p></div>
+        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vóór ronde 2 en ronde 3 gaat de winkel open. Je betaalt met je punten.</p></div>
+        <div class="ul-stap"><b>3</b><h2>Je plek bepaalt de prijs</h2><p><i class="g0">Onderste derde</i> eerste item gratis, daarna halve prijs<br><i class="g1">Middenmoot</i> gewone prijs<br><i class="g2">Bovenste derde</i> dubbele prijs</p></div>
+      </div>
+      <div class="ul-items">${ITEMS().map(([k, ic, naam, tekst]) => `<div class="ul-item"><span class="ul-ic${k === 'hint' ? ' h' : ''}">${ic}</span>
+        <div><h3>${naam}<small>${PRIJS[k]} punten</small></h3><p>${tekst}</p></div></div>`).join('')}</div>
+      ${DRANK ? `<p class="ul-drank">🥂 Na elke ronde deelt de top 3 slokken uit: ${SLOK.join(', ').replace(/, ([^,]*)$/, ' en $1')}.</p>` : ''}
+    </section>`;
+  }
+  // De winkel op de tv: wie zit in welke groep, wat kost het, en wat is er al gekocht.
+  function winkelTvHTML(R) {
+    const k = state.koop || {}, ids = Object.keys(k), tel = (f) => ids.reduce((s, p) => s + f(k[p]), 0);
+    const nx = tel((v) => (v.x2 ? 1 : 0)), nh = tel((v) => v.hk || 0), ns = tel((v) => (v.schild ? 1 : 0));
+    const r = ranglijst(players, state.scores);
+    return `<section class="wk-tv">
+      <p class="kicker">Voor ${esc(R.kicker.split(' · ')[0])} · ${esc(R.titel)}</p>
+      <h1>🛒 De winkel is open</h1>
+      <div class="wk-tv-groepen">${[2, 1, 0].map((g) => {
+    const wie = r.filter((p) => groepVan(p.id) === g);
+    return `<div class="wk-tv-g g${g}"><h2>${GROEP[g]}</h2>
+          <p class="wk-tv-extra">${g === 0 ? '🎁 Eerste item gratis, daarna halve prijs' : g === 2 ? 'Dubbele prijs' : 'Gewone prijs'}</p>
+          <ul>${ITEMS().map(([key, ic, naam]) => `<li><i class="${key === 'hint' ? 'h' : ''}">${ic}</i><span>${naam}</span><b>${prijsIn(g, key)}</b></li>`).join('')}</ul>
+          <div class="wk-tv-wie">${wie.map((p) => `<span class="${k[p.id] ? 'kocht' : ''}">${avatarHTML(p, 'sm')}${esc(p.naam)}</span>`).join('') || '<em>niemand</em>'}</div></div>`;
+  }).join('')}</div>
+      <p class="wk-tv-tel">Koop op je telefoon<span>Gekocht: <b>${nx}</b> ${nx === 1 ? 'verdubbelaar' : 'verdubbelaars'} · <b>${nh}</b> ${nh === 1 ? 'hint' : 'hints'}${DRANK ? ` · <b>${ns}</b> ${ns === 1 ? 'schild' : 'schilden'}` : ''}</span></p>
+    </section>`;
+  }
   function titelkaart(kicker, titel) {
     const t = esc(titel);
     const echo = [-4, -3, -2, -1, 1, 2, 3, 4].map((i) =>
@@ -756,6 +821,8 @@
       </section>`;
     }
     const RONDE = isS() ? RONDE3 : isW() ? RONDE2 : RONDE1;
+    if (state.phase === 'uitleg') return uitlegHTML();
+    if (state.phase === 'winkel') return winkelTvHTML(RONDE);
     if (state.phase === 'titel') return titelkaart(RONDE.kicker, RONDE.titel);
     if (state.phase === 'intro') {
       return `<section class="intro">
@@ -818,7 +885,7 @@
     if ($('#alist')) {
       const given = answers[akey()] || {};
       const done = list.filter((p) => given[p.id]);
-      const n2 = Object.keys(state.koop || {}).filter((p) => state.koop[p].x2 === state.q).length;
+      const n2 = Object.keys(state.koop || {}).filter((p) => state.koop[p].x2 && players[p]).length;
       const tekst = `${done.length} van ${list.length} hebben ${isS() ? 'geschat' : isW() ? 'geantwoord' : 'een rij gemaakt'}`
         + (n2 ? `<span class="inzet"><i>×2</i>${n2} ${n2 === 1 ? 'speler verdubbelt' : 'spelers verdubbelen'}</span>` : '');
       if ($('#acount').innerHTML !== tekst) $('#acount').innerHTML = tekst;
@@ -850,7 +917,8 @@
   }
   function render() {
     const key = [state.spel, state.ronde, state.phase, state.q, !!state.showScores, !!state.titelscherm, !!state.stand,
-      state.phase === 'reveal' || state.phase === 'rondeuit' ? Object.keys(players).length : ''].join('|');   // de stand en de lijst met schattingen hebben de spelers nodig
+      state.phase === 'reveal' || state.phase === 'rondeuit' ? Object.keys(players).length : '',
+      state.phase === 'winkel' ? Object.keys(players).length + JSON.stringify(state.koop || '') : ''].join('|');   // de stand en de lijst met schattingen hebben de spelers nodig
     const opStand = state.phase === 'rondeuit' && !!state.stand && !state.showScores;   // loopt één keer af, niet steeds opnieuw opbouwen
     const isScores = (state.phase === 'end' || state.phase === 'rondeuit' || state.showScores) && !state.titelscherm && !opStand;
     if (key !== screenKey || isScores) {
@@ -862,7 +930,7 @@
       if (key !== lastFx) {
         lastFx = key;
         geluidBij();
-        Vuurwerk.niveau(state.titelscherm || state.phase === 'welkom' ? 2 : state.phase === 'end' ? 3 : state.phase === 'rondeuit' ? 2 : ['lobby', 'titel', 'intro', 'aftel'].includes(state.phase) || state.showScores ? 1 : 0);
+        Vuurwerk.niveau(state.titelscherm || state.phase === 'welkom' ? 2 : state.phase === 'end' ? 3 : state.phase === 'rondeuit' ? 2 : ['lobby', 'uitleg', 'winkel', 'titel', 'intro', 'aftel'].includes(state.phase) || state.showScores ? 1 : 0);
         if (state.phase === 'titel') Vuurwerk.knal(5);
         const res = state.results || {};
         if (state.phase === 'reveal' && !state.showScores && Object.keys(res).some((p) => res[p].ok)) Vuurwerk.knal(4);
@@ -878,7 +946,7 @@
   function gewenst() {
     if (state.titelscherm) return 'eigen';
     if (Date.now() < muziekVanaf) return null;
-    if (state.showScores || ['welkom', 'lobby', 'titel', 'end', 'rondeuit', 'reveal'].includes(state.phase)) return 'eigen';     // ook op het antwoordscherm: geen stilte
+    if (state.showScores || ['welkom', 'lobby', 'uitleg', 'winkel', 'titel', 'end', 'rondeuit', 'reveal'].includes(state.phase)) return 'eigen';     // ook op het antwoordscherm: geen stilte
     if (state.phase === 'question') {
       const rest = state.deadline - Date.now();
       if (Geluid.heeft('klok')) return rest <= Geluid.duur('klok') * 1000 ? null : 'quiz';     // laatste seconden: alleen het klokgeluid
@@ -1102,9 +1170,13 @@
     if (!bots.length || state.showScores || state.titelscherm) return;
     let ch = false;
     const vq = volgendeQ();
-    if (vq && eens(`x2|${rk()}|${vq}`)) bots.forEach((p) => { if (kans(.12) && koop(p, 'x2')) ch = true; });
-    if (state.phase === 'titel' && eens(`sch|${rk()}`)) bots.forEach((p) => { if (kans(.2) && koop(p, 'schild')) ch = true; });
-    if (state.phase === 'question' && eens(`hint|${rk()}|${state.q}`)) bots.forEach((p) => { if (kans(.08) && koop(p, 'hint')) ch = true; });
+    if (state.phase === 'winkel') bots.forEach((p) => {
+      if (!eens(`wk|${rk()}|${p}`)) return;
+      if (kans(.4) && koop(p, 'x2')) ch = true;
+      if (kans(.5) && koop(p, 'hint')) ch = true;
+      if (kans(.3) && koop(p, 'schild')) ch = true;
+    });
+    if (state.phase === 'question' && eens(`hint|${rk()}|${state.q}`)) bots.forEach((p) => { if (kans(.35) && gebruikHint(p)) ch = true; });
     if (state.phase === 'rondeuit') {
       const t = (botGedaan.sinds = botGedaan.sindsKey === rk() ? botGedaan.sinds : Date.now()); botGedaan.sindsKey = rk();
       (state.pod || []).forEach((x, i) => {
@@ -1114,10 +1186,6 @@
         if (deelUit(x.id, { rk: rk(), geef })) ch = true;
       });
     }
-    const kd = state.kado;
-    if (kd && state.phase === 'rondeuit' && state.stand) (kd.onder || []).forEach((p) => {
-      if (bots.includes(p) && !(kd.keuze && kd.keuze[p]) && kans(.25)) { if (kiesKado(p, { s: state.spel, voor: kd.voor, k: ['x2', 'hint', DRANK ? 'schild' : 'x2'][Math.floor(Math.random() * 3)] })) ch = true; }
-    });
     if (ch) save();
   }, 700);
 

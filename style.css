@@ -782,3 +782,40 @@ body.alarm .timer.low { animation: none; color: #fff; border-color: #ff6b6b; }
 /* Ruimte voor de naam: bij de grote rijen staat het uitgegeven bedrag op een eigen regel, bij de kleine rijen laten we het weg. */
 .stand-rij.groot .st-erbij s { display: block; margin-left: 0; }
 .stand-rij:not(.groot) .st-erbij s { display: none; }
+/* ---------- uitleg na de lobby en de winkel op de tv ---------- */
+.uitleg, .wk-tv { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; text-align: center; }
+.uitleg h1, .wk-tv h1 { font-family: var(--font-display); font-weight: 400; font-size: 7vh; line-height: 1; margin: 0; }
+.ul-stappen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4vw; width: min(92vw, 150vh); }
+.ul-stap { position: relative; background: var(--panel); border-radius: 1.2em; padding: 2.6vh 1.4vw 2.2vh; text-align: left; animation: pod-wie .5s ease both; }
+.ul-stap:nth-child(2) { animation-delay: .15s; } .ul-stap:nth-child(3) { animation-delay: .3s; }
+.ul-stap > b { position: absolute; top: -1.6vh; left: 1.2vw; width: 4.4vh; height: 4.4vh; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #2b1d00; font-family: var(--font-display); font-weight: 400; font-size: 2.6vh; }
+.ul-stap h2 { font-size: 3vh; margin: .4vh 0 1vh; }
+.ul-stap p { font-size: 2.3vh; line-height: 1.45; margin: 0; font-weight: 600; opacity: .92; }
+.ul-stap i, .wk-tv-g h2 { font-style: normal; font-weight: 800; }
+.ul-stap i.g0, .wk-tv-g.g0 h2 { color: #7be0a0; } .ul-stap i.g1, .wk-tv-g.g1 h2 { color: #fff; } .ul-stap i.g2, .wk-tv-g.g2 h2 { color: var(--gold); }
+.ul-items { display: flex; gap: 1.4vw; width: min(92vw, 150vh); }
+.ul-item { flex: 1; display: flex; gap: 1.1vw; align-items: center; text-align: left; background: var(--panel2); border-radius: 1.2em; padding: 2vh 1.3vw; animation: pod-wie .5s ease .5s both; }
+.ul-ic { flex: none; width: 8vh; height: 8vh; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #2b1d00; font-weight: 800; font-size: 3.6vh; }
+.ul-ic.h { background: #4cc9f0; }
+.ul-item h3 { font-size: 2.9vh; margin: 0 0 .5vh; display: flex; align-items: baseline; gap: .8em; }
+.ul-item h3 small { font-size: .62em; font-weight: 700; color: var(--gold); white-space: nowrap; }
+.ul-item p { font-size: 2.1vh; line-height: 1.35; margin: 0; font-weight: 600; opacity: .9; }
+.ul-drank { font-size: 2.4vh; font-weight: 800; color: var(--gold); margin: 0; }
+.wk-tv-groepen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4vw; width: min(94vw, 160vh); align-items: stretch; }
+.wk-tv-g { background: var(--panel); border-radius: 1.3em; padding: 2.2vh 1.3vw; display: flex; flex-direction: column; gap: 1.2vh; text-align: left; animation: pod-wie .5s ease both; }
+.wk-tv-g.g2 { box-shadow: 0 0 0 2px var(--gold) inset; } .wk-tv-g.g0 { box-shadow: 0 0 0 2px #2fa86c inset; }
+.wk-tv-g h2 { font-size: 3.2vh; margin: 0; }
+.wk-tv-extra { font-size: 2vh; margin: 0; font-weight: 700; opacity: .85; }
+.wk-tv-g ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .8vh; }
+.wk-tv-g li { display: flex; align-items: center; gap: .8vw; background: var(--panel2); border-radius: 999px; padding: .7vh 1.1vw .7vh .5vw; font-size: 2.5vh; font-weight: 700; }
+.wk-tv-g li i { flex: none; width: 4.2vh; height: 4.2vh; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #2b1d00; font-style: normal; font-weight: 800; font-size: .72em; }
+.wk-tv-g li i.h { background: #4cc9f0; }
+.wk-tv-g li span { flex: 1; }
+.wk-tv-g li b { font-family: var(--font-display); font-weight: 400; color: var(--gold); font-size: 1.25em; }
+.wk-tv-wie { display: flex; flex-wrap: wrap; gap: .6vh .5vw; margin-top: auto; padding-top: .8vh; }
+.wk-tv-wie span { display: inline-flex; align-items: center; gap: .35em; font-size: 1.9vh; font-weight: 700; background: rgba(255, 255, 255, .07); border-radius: 999px; padding: .25vh .8em .25vh .25vh; }
+.wk-tv-wie span.kocht { background: rgba(255, 209, 102, .22); box-shadow: 0 0 0 1px var(--gold) inset; }
+.wk-tv-wie .av { font-size: 1.5vh; }
+.wk-tv-wie em { opacity: .6; font-size: 1.9vh; }
+.wk-tv-tel { font-size: 2.5vh; font-weight: 800; margin: 0; }
+.wk-tv-tel span { margin-left: 1.6em; font-weight: 600; opacity: .85; } .wk-tv-tel b { color: var(--gold); }
