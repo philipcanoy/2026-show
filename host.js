@@ -1224,6 +1224,31 @@
       q.onsuccess = () => { if (q.result) { namen[naam] = q.result.name; Geluid.laad(naam, q.result); } };
     });
   }).catch(() => {});
+  // Roepjes: korte losse geluiden die op het titelscherm af en toe willekeurig over de muziek heen klinken.
+  // Net als de muziek staan ze alleen in deze browser. Elk geluidsbestand met een onbekende naam wordt een roepje.
+  const roepen = [];
+  const roepId = (id) => 'roep-' + id.replace(/^roep-/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const zetRoep = (id, f) => { if (!roepen.includes(id)) roepen.push(id); Geluid.laad(id, f); };
+  opslag().then((d) => {
+    const st = d.transaction('f').objectStore('f'), k = st.getAllKeys(), v = st.getAll();
+    v.onsuccess = () => k.result.forEach((id, i) => { if (/^roep-/.test(id) && v.result[i]) zetRoep(id, v.result[i]); });
+  }).catch(() => {});
+  function wisRoepen() {
+    opslag().then((d) => { const t = d.transaction('f', 'readwrite'); roepen.forEach((id) => t.objectStore('f').delete(id)); t.oncomplete = () => location.reload(); }).catch(() => {});
+  }
+  let roepOp = 0, roepLaatst = '';
+  setInterval(() => {
+    const aan = (state.titelscherm || state.phase === 'welkom') && !Geluid.inst.dempen;
+    const klaar = roepen.filter((id) => Geluid.heeft(id));
+    if (!aan || !klaar.length) { roepOp = 0; return; }
+    const nu = Date.now();
+    if (!roepOp) { roepOp = nu + 4000 + Math.random() * 5000; return; }      // niet meteen bij het openen
+    if (nu < roepOp) return;
+    const keus = klaar.length > 1 ? klaar.filter((id) => id !== roepLaatst) : klaar;
+    roepLaatst = keus[Math.floor(Math.random() * keus.length)];
+    Geluid.cue(roepLaatst);
+    roepOp = nu + Geluid.duur(roepLaatst) * 1000 + 6000 + Math.random() * 12000;   // daarna 6 tot 18 seconden rust
+  }, 500);
   skiezer.onchange = () => {
     const f = skiezer.files[0], naam = skiezer.dataset.naam;
     if (!f || !EIGEN[naam]) return;
@@ -1315,8 +1340,9 @@
     alle.forEach((f) => {
       let id = f.name.replace(/\.[^.]+$/, '').toLowerCase();
       if (/^audio\//.test(f.type) && /second-countdown|^klok/.test(id)) id = 'klok';
-      if (id === 'muziek' || (alle.length === 1 && /^audio\//.test(f.type) && !EIGEN[id])) { zetMuziek(f); speel(); ng.push(['muziek', f]); }
+      if (id === 'muziek' || (alle.length === 1 && !heeftMuziek && /^audio\//.test(f.type) && !EIGEN[id] && !/^roep-/.test(id))) { zetMuziek(f); speel(); ng.push(['muziek', f]); }
       else if (EIGEN[id]) { namen[id] = f.name; Geluid.laad(id, f); ng.push([id, f]); }
+      else if (/^audio\//.test(f.type) || /^(mp3|wav|m4a|ogg|aac)$/.test(uitgang(f.name))) { const r = roepId(id); if (r !== 'roep-') { zetRoep(r, f); ng.push([r, f]); } }
       else if (fotoId(id)) { zetFoto(id, f); nf.push([id, f]); }
     });
     if (!nf.length && !ng.length) return melding('Geen bestanden herkend. De naam van een bestand zegt wat het is, bijvoorbeeld muziek.mp3 of goud.jpg.', 7000);
@@ -1387,6 +1413,10 @@
       ${Object.keys(EIGEN).map((naam) => `<p class="g-kop">${EIGEN[naam]}</p>
       <div class="g-rij g-bestand"><button class="ghost" data-kies="${naam}">Kies bestand…</button><span id="g-${naam}">${Geluid.gekozen(naam) ? esc(namen[naam] || 'Geladen') : 'Niets gekozen'}</span>
         ${Geluid.gekozen(naam) ? `<button class="ghost" data-wis="${naam}">Weghalen</button>` : ''}</div>`).join('')}
+      <p class="g-kop">Roepjes op het titelscherm (klinken af en toe willekeurig over de muziek)</p>
+      <div class="g-rij g-bestand"><span>${roepen.length ? roepen.length + ' geladen: ' + esc(roepen.map((r) => r.slice(5)).join(', ')) : 'Nog geen. Laad ze met Materiaal laden (D).'}</span>
+        ${roepen.length ? '<button class="ghost" data-wisroep="1">Alle weghalen</button>' : ''}</div>
+      <div class="g-test">${roepen.map((r) => `<button class="ghost" data-cue="${r}">${esc(r.slice(5))}</button>`).join('')}</div>
       <p class="g-kop">Geluidstest</p>
       <div class="g-test">${['scorebord', 'eindstand', 'klok'].filter((c) => Geluid.gekozen(c)).concat(Geluid.cues).map((c) => `<button class="ghost" data-cue="${c}">${CUE_NAMEN[c] || c}</button>`).join('')}
         <button class="ghost" data-track="quiz">Quizmuziek</button><button class="ghost" data-track="spanning">Laatste 10 seconden</button></div>
@@ -1408,6 +1438,7 @@
       b.blur();
       if (b.dataset.kies) { skiezer.dataset.naam = b.dataset.kies; return skiezer.click(); }
       if (b.dataset.wis) return wisEigen(b.dataset.wis);
+      if (b.dataset.wisroep) return wisRoepen();
       if (b.dataset.cue) Geluid.cue(b.dataset.cue, 0, { i: 4, n: 5 });
       if (b.dataset.track) { proef = proef === b.dataset.track ? null : b.dataset.track; Geluid.muziek(proef || gewenst()); }
     });
