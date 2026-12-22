@@ -135,13 +135,29 @@
     DB.set(`${base}/answers/${ronde === 'wazig' ? 'w' : 'q'}${q}`, null);
     ask(q);
   }
+  // Alle plekken in de show op volgorde, om doorheen te navigeren.
+  const plekken = () => [...Array.from({ length: RIJEN + 1 }, (_, q) => ['rij', q]),
+    ...(WZ.length ? Array.from({ length: WZ.length + 1 }, (_, q) => ['wazig', q]) : []), ['eind', 0]];
+  function plekNu() {
+    if (state.phase === 'end') return plekken().length - 1;
+    if (!['titel', 'aftel', 'question', 'reveal', 'intro'].includes(state.phase)) return -1;
+    const r = isW() ? 'wazig' : 'rij', q = state.phase === 'titel' ? 0 : state.phase === 'aftel' ? (state.aftelNaar || 1) : state.q;
+    return plekken().findIndex((p) => p[0] === r && p[1] === q);
+  }
+  // Pijltje naar links: één vraag terug.
+  function vorige() {
+    const i = plekNu();
+    if (i < 1) return melding('Je staat aan het begin. Druk op E om te kiezen waar je heen wilt.');
+    spring(...plekken()[i - 1]);
+  }
   function springMenu() {
     if ($('.modal')) return;
     const d = document.createElement('div');
     d.className = 'modal';
-    const knop = (r, q, t) => `<button class="ghost" data-r="${r}" data-q="${q}">${esc(t)}</button>`;
-    d.innerHTML = `<div class="modal-box menu spring"><h2>Spring naar…</h2>
-      <p class="menu-status">Je gaat er meteen heen, zonder aftellen. Punten en spelers blijven staan.</p>
+    const nu = plekken()[plekNu()] || [];
+    const knop = (r, q, t) => `<button class="ghost${nu[0] === r && nu[1] === q ? ' nu' : ''}" data-r="${r}" data-q="${q}">${esc(t)}</button>`;
+    d.innerHTML = `<div class="modal-box menu spring"><h2>Navigeren</h2>
+      <p class="menu-status">Tik aan waar je heen wilt. Je staat er meteen, zonder aftellen; punten en spelers blijven staan.<br>Met ← ga je één vraag terug, met H of → verder.</p>
       <h3>Ronde 1 · Op een rij!</h3>
       <div class="spring-rij">${knop('rij', 0, 'Titelkaart')}${Array.from({ length: RIJEN }, (_, i) => knop('rij', i + 1, `Rij ${i + 1}`)).join('')}</div>
       ${WZ.length ? `<h3>Ronde 2 · Wazig!</h3>
@@ -624,6 +640,7 @@
   }
 
   // ---------- bediening ----------
+  $('#btn-nav').onclick = (e) => { e.currentTarget.blur(); springMenu(); };
   $('#btn-next').onclick = (e) => { e.currentTarget.blur(); next(); };
   $('#btn-scores').onclick = (e) => { e.currentTarget.blur(); toggleScores(); };
   $('#btn-full').onclick = (e) => { e.currentTarget.blur(); fullscreen(); };
@@ -653,7 +670,7 @@
     if ($('.modal')) return;
     const items = [
       ['h', '▶ Verder', next], ['z', state.titelscherm || state.phase === 'welkom' ? '🎬 Titelscherm weg' : '🎬 Titelscherm (pauze)', titelscherm],
-      ['e', '⏩ Spring naar een ronde of vraag…', springMenu], ['g', '🏆 Scorebord', toggleScores], ['k', `🔗 Link kopiëren (code ${room})`, kopieerLink],
+      ['e', '🧭 Navigeren: kies een ronde of vraag…', springMenu], ['g', '🏆 Scorebord', toggleScores], ['k', `🔗 Link kopiëren (code ${room})`, kopieerLink],
       ['s', Geluid.speeltEigen() ? '🎵 Eigen muziek uit' : '🎵 Eigen muziek aan', () => toggleMuziek()], ['', '🎵 Ander muzieknummer kiezen…', () => kiezer.click()],
       ['l', '🎚 Geluid en eigen geluiden…', geluidspaneel], ['m', Geluid.inst.dempen ? '🔊 Geluid weer aan' : '🔇 Alles dempen', dempen],
       ['d', "🖼 Foto's laden…", () => fkiezer.click()], ['f', '⛶ Volledig scherm', fullscreen],
@@ -855,6 +872,7 @@
     else if (k === 'z') titelscherm();
     else if (k === 'a') menu();
     else if (k === 'e') springMenu();
+    else if (k === 'arrowleft') { e.preventDefault(); vorige(); }
     else if (k === 's') toggleMuziek(e);
     else if (k === 'd') fkiezer.click();
     else if (k === 'f') fullscreen();

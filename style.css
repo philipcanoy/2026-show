@@ -530,3 +530,4 @@ form.wz-form input:disabled { color: #fff; -webkit-text-fill-color: #fff; opacit
 .modal-box.spring h3 { margin: 1em 0 .4em; font-size: .85em; text-transform: uppercase; letter-spacing: .12em; color: var(--gold); text-align: left; }
 .spring-rij { display: flex; flex-wrap: wrap; gap: .5em; }
 .spring-rij button { padding: .55em .9em; font-size: .9em; }
+.spring-rij button.nu { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 0 2px var(--gold) inset; }
