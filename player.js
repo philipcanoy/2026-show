@@ -183,6 +183,17 @@
     });
   }
 
+  // Gifje bij de uitslag: per speler en per vraag een ander, maar steeds hetzelfde zolang het scherm blijft staan.
+  const GIFS = { goed: (window.SHOW.gifsGoed || []).filter(Boolean), fout: (window.SHOW.gifsFout || []).filter(Boolean) };
+  [...GIFS.goed, ...GIFS.fout].forEach((u) => { new Image().src = u; });   // alvast ophalen, dan staat hij er meteen
+  function uitslagBeeld(soort, emoji) {
+    const lijst = GIFS[soort] || [];
+    if (!lijst.length) return `<div class="big">${emoji}</div>`;
+    let h = 0;
+    for (const c of `${pid}|${state.ronde || ''}|${state.q}|${state.spel || ''}`) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return `<div class="uitslag-gif"><img src="${esc(lijst[h % lijst.length])}" alt="" onerror="this.parentNode.outerHTML='<div class=&quot;big&quot;>${emoji}</div>'"></div>`;
+  }
+
   function wazigVraagHTML() {
     const w = state.w || {};
     return `<p class="s-vraag">${esc(w.vraag || '')}</p>
@@ -269,8 +280,8 @@
     if (isW() && state.phase === 'question') return wazigVraagHTML();
     if (isW() && state.phase === 'reveal') {
       const r = state.results && state.results[pid], w = state.w || {};
-      const head = r && r.ok ? `<div class="big">🎉</div><h2>Goed! +${r.pts}</h2>${r.bonus ? `<p class="sub">⭐ Inclusief ${w.bonusPts} bonuspunten</p>` : ''}`
-        : r ? `<div class="big">😬</div><h2>Helaas, fout</h2><p class="sub">Jij typte: ${esc(r.tekst || '')}</p>` : '<div class="big">⏰</div><h2>Niets ingestuurd</h2>';
+      const head = r && r.ok ? `${uitslagBeeld('goed', '🎉')}<h2>Goed! +${r.pts}</h2>${r.bonus ? `<p class="sub">⭐ Inclusief ${w.bonusPts} bonuspunten</p>` : ''}`
+        : r ? `${uitslagBeeld('fout', '😬')}<h2>Helaas, fout</h2><p class="sub">Jij typte: ${esc(r.tekst || '')}</p>` : '<div class="big">⏰</div><h2>Niets ingestuurd</h2>';
       return `${head}<p class="sub">Het goede antwoord:</p><p class="score-big wz-antwoord">${esc(state.antwoord || '')}</p>`;
     }
     if (isW() && (state.phase === 'intro' || state.phase === 'titel')) {
@@ -281,9 +292,9 @@
     if (state.phase === 'question') return questionHTML();
     if (state.phase === 'reveal') {
       const r = state.results && state.results[pid];
-      const head = r && r.ok ? `<div class="big">🎉</div><h2>Alles goed! +${r.pts}</h2>`
-        : r && r.goed ? `<div class="big">👍</div><h2>${r.goed} van ${state.juist.length} goed, +${r.pts}</h2>`
-          : r ? '<div class="big">😬</div><h2>Helaas, geen één goed</h2>'
+      const head = r && r.ok ? `${uitslagBeeld('goed', '🎉')}<h2>Alles goed! +${r.pts}</h2>`
+        : r && r.goed ? `${uitslagBeeld('goed', '👍')}<h2>${r.goed} van ${state.juist.length} goed, +${r.pts}</h2>`
+          : r ? `${uitslagBeeld('fout', '😬')}<h2>Helaas, geen één goed</h2>`
             : '<div class="big">⏰</div><h2>Geen rij ingeleverd</h2>';
       return `${head}<ol class="v-uitslag">${state.juist.map((id, i) => {
         const e = EV[id];
