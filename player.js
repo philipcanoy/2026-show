@@ -251,9 +251,9 @@
   function topVraagHTML() {
     const w = state.w || {};
     return `<p class="s-vraag">${esc(w.vraag || '')}</p>
-      <p class="sub">Typ een nummer en tik op Erbij. Plek 10 levert het meeste op.</p>
+      <p class="sub">Typ zoveel ${esc(w.soort || 'nummers')} als je weet, één per keer. Plek 10 levert het meeste op.</p>
       <form class="wz-form tp-form" id="tp-form">
-        <input id="tp-in" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Titel van een nummer" enterkeyhint="done">
+        <input id="tp-in" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Jouw gok" enterkeyhint="done">
         <button class="primary" type="submit">Erbij</button>
       </form>
       <div class="tp-gok" id="tp-gok"></div>
@@ -549,7 +549,7 @@
     }
     if (isL() && (state.phase === 'intro' || state.phase === 'titel')) {
       return `<div class="big">🔟</div><h2>De Top 10</h2>
-        <p class="sub">Op de tv komt een lijst van tien. Typ hier zoveel nummers als je weet: je mag tien keer raden en fout kost niets.</p>
+        <p class="sub">Op de tv komt een lijst van tien. Typ hier alles wat volgens jou in die lijst staat: je mag tien keer raden en fout kost niets.</p>
         <p class="sub">Hoe lager op de lijst, hoe meer punten: plek 10 is het meeste waard, plek 1 het minste.</p>`;
     }
     if (isS() && state.phase === 'question') return schatVraagHTML();

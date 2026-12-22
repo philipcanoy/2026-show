@@ -198,7 +198,7 @@
       if (r === a) r = a + (a || 1);
       return { t: `${a > r ? 'Hoger' : 'Lager'} dan ${getal(r)}` };
     }
-    if (isL()) { const l = TP[state.q - 1].lijst.slice(5).filter((x) => x.a), x = l[Math.floor(Math.random() * l.length)]; return { t: x ? `In de onderste helft staat een nummer van ${x.a}` : 'Geen hint voor deze lijst' }; }
+    if (isL()) { const l = TP[state.q - 1].lijst.slice(5).filter((x) => x.a), x = l[Math.floor(Math.random() * l.length)], o = TP[state.q - 1].lijst[5 + Math.floor(Math.random() * 5)]; return { t: x ? `In de onderste helft staat een nummer van ${x.a}` : `In de onderste helft staat iets met de letter ${o.t.charAt(0).toUpperCase()}` }; }
     if (isP()) return { t: `De naam begint met de letter ${WR[state.q - 1].naam.charAt(0).toUpperCase()}` };
     if (isW()) {
       const t = String(WZ[state.q - 1].toon || '').trim().replace(/^(de|het|een)\s+/i, '');
@@ -545,7 +545,7 @@
     seen = {};
     const l = TP[q - 1];
     state.phase = 'question'; state.q = q;
-    state.w = { vraag: l.vraag || l.titel || 'Wat staat er in de top 10?', titel: l.titel || '', max: TMAX, pp: TPP };
+    state.w = { vraag: l.vraag || l.titel || 'Wat staat er in de top 10?', titel: l.titel || '', max: TMAX, pp: TPP, soort: l.soort || 'nummers', hoes: l.lijst.some((x) => x.hoes) ? 1 : 0 };
     state.mc = null; state.top = null;
     state.dur = TT; state.start = Date.now(); state.deadline = state.start + TT * 1000;
     state.results = null; state.antwoord = null; state.showScores = false;
@@ -557,7 +557,7 @@
     const woorden = String(tekst).toLowerCase().normalize('NFD').split(/[^a-z0-9\u0300-\u036f']+/).map(kaal).filter(Boolean);
     const g = [woorden.filter((w) => !weg.includes(w)).join(''), woorden.join('')];
     return [x.t].concat(x.ook || []).some((v) => {
-      const k = kaal(v), mag = k.length <= 4 ? 0 : k.length <= 7 ? 1 : k.length <= 12 ? 2 : 3;
+      const k = kaal(v), mag = x.precies || k.length <= 4 ? 0 : k.length <= 7 ? 1 : k.length <= 12 ? 2 : 3;
       return g.some((s) => s && Math.abs(s.length - k.length) <= mag && afstand(s, k) <= mag);
     });
   }
@@ -567,10 +567,12 @@
     Object.keys(players).forEach((pid) => {
       const a = given[pid], gok = a && Array.isArray(a.lijst) ? a.lijst.filter((x) => typeof x === 'string' && x.trim()).slice(0, TMAX) : [];
       if (!gok.length) return;
-      const bezet = {}, g = gok.map((t) => {
-        const i = l.lijst.findIndex((x, n) => !bezet[n] && isTitel(t, x));
-        if (i >= 0) bezet[i] = 1;
-        return { t: t.slice(0, 40), r: i + 1 };
+      // Eén gok kan voor meer plekken tellen: 'Stranger Things' is goed voor elk seizoen dat in de lijst staat.
+      const bezet = {}, g = [];
+      gok.forEach((t) => {
+        const raakt = l.lijst.map((x, n) => (!bezet[n] && isTitel(t, x) ? n : -1)).filter((n) => n >= 0);
+        raakt.forEach((n) => { bezet[n] = 1; g.push({ t: t.slice(0, 40), r: n + 1 }); });
+        if (!raakt.length) g.push({ t: t.slice(0, 40), r: 0 });
       });
       const raak = g.filter((x) => x.r);
       raak.forEach((x) => { tel[x.r - 1]++; });
@@ -584,7 +586,7 @@
     telRonde(results);
     // 'open' is hoeveel plekken er te zien zijn. Standaard staat de hele lijst er in één keer;
     // met topStap in config.js (seconden) komt hij plek voor plek, van 10 naar 1.
-    state.top = { lijst: l.lijst.map((x) => ({ t: x.t, a: x.a || '', h: x.hoes || '' })), tel, open: S.topStap ? 0 : 10, bron: l.bron || '' };
+    state.top = { lijst: l.lijst.map((x) => ({ t: x.t, a: x.a || x.sub || '', h: x.hoes || '' })), tel, open: S.topStap ? 0 : 10, bron: l.bron || '' };
     state.antwoord = l.titel || ''; state.results = results; state.scores = scores; state.phase = 'reveal';
     topKlok = Date.now();
     save();
@@ -1039,7 +1041,7 @@
     const rev = state.phase === 'reveal', tp = state.top || {}, open = rev ? tp.open || 0 : 0, klaar = rev && open >= 10;
     const rij = (r) => {
       const x = rev && r > 10 - open ? tp.lijst[r - 1] : null, n = x ? tp.tel[r - 1] : 0;
-      return `<div class="tp-rij${x ? ' open' : ''}${x && r === 11 - open && !klaar ? ' nieuw' : ''}"><b>${r}</b>${x && x.h ? `<img class="tp-hoes" src="${esc(x.h)}" alt="" onerror="this.remove()">` : x ? '' : '<i class="tp-hoes leeg">?</i>'}${x ? `<span><strong>${esc(x.t)}</strong><i>${esc(x.a)}</i><i class="tp-n">${n ? `${n}× geraden` : 'niemand geraden'}</i></span>` : '<span class="tp-leeg"></span>'}<u>+${r * TPP}</u></div>`;
+      return `<div class="tp-rij${x ? ' open' : ''}${x && r === 11 - open && !klaar ? ' nieuw' : ''}"><b>${r}</b>${x && x.h ? `<img class="tp-hoes" src="${esc(x.h)}" alt="" onerror="this.remove()">` : x || !(state.w && state.w.hoes) ? '' : '<i class="tp-hoes leeg">?</i>'}${x ? `<span><strong>${esc(x.t)}</strong><i>${esc(x.a)}</i><i class="tp-n">${n ? `${n}× geraden` : 'niemand geraden'}</i></span>` : '<span class="tp-leeg"></span>'}<u>+${r * TPP}</u></div>`;
     };
     const rijen = Array.from({ length: 10 }, (_, i) => rij(i + 1));
     const beste = klaar ? besteRijen(5, (r) => `<em>${r.n} van 10</em>`) : '';
@@ -1050,7 +1052,7 @@
         <div class="tp-lijst"><div class="tp-kolom">${rijen.slice(0, 5).join('')}</div><div class="tp-kolom">${rijen.slice(5).join('')}</div></div>
         <div class="wz-zij">${klaar ? `<p class="wz-label">De meeste punten</p>${beste ? `<div class="sc-lijst smal">${beste}</div>` : '<p class="wz-uitleg">Niemand had er één goed</p>'}${tp.bron ? `<p class="tp-bron">Bron: ${esc(tp.bron)}</p>` : ''}`
     : rev ? `<p class="wz-typ">🥁 Plek ${Math.max(1, 10 - open)}…</p><p class="wz-uitleg">Van plek 10 naar plek 1</p>`
-      : `<p class="wz-typ">⌨️ Typ zoveel nummers als je weet</p>
+      : `<p class="wz-typ">⌨️ Typ zoveel ${esc((state.w && state.w.soort) || 'nummers')} als je weet</p>
           <p class="wz-uitleg">Je mag ${TMAX} keer raden. Fout kost niets.</p>
           <p class="wz-uitleg">Plek 10 is het meeste waard: ${10 * TPP} punten. Plek 1 het minste: ${TPP}.</p>`}</div>
       </div>
