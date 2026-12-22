@@ -56,8 +56,13 @@
         <label>Kies je avatar</label>
         <div class="grid" id="emojis">${EMOJI.map((e) => `<button type="button" data-e="${e}">${e}</button>`).join('')}</div>
         <div class="colors" id="colors">${KLEUR.map((k) => `<button type="button" data-k="${k}" style="background:${k}" aria-label="kleur"></button>`).join('')}</div>
-        <label class="selfie">📸 Of maak een selfie
-          <input id="foto" type="file" accept="image/*" capture="user" hidden></label>
+        <label>Of gebruik een foto van jezelf</label>
+        <div class="foto-keuze">
+          <label class="selfie">📸 Maak een selfie
+            <input id="foto" type="file" accept="image/*" capture="user" hidden></label>
+          <label class="selfie">🖼️ Kies een foto
+            <input id="foto2" type="file" accept="image/*" hidden></label>
+        </div>
         <button class="primary" type="submit">Ik doe mee!</button>
       </form></section>`;
     const paint = () => {
@@ -67,16 +72,18 @@
     };
     app.querySelector('#emojis').onclick = (e) => { const b = e.target.closest('button'); if (b) { draft.emoji = b.dataset.e; draft.foto = null; paint(); } };
     app.querySelector('#colors').onclick = (e) => { const b = e.target.closest('button'); if (b) { draft.kleur = b.dataset.k; draft.foto = null; paint(); } };
-    app.querySelector('#foto').onchange = (e) => {
+    app.querySelector('#foto').onchange = app.querySelector('#foto2').onchange = (e) => {
       const f = e.target.files[0]; if (!f) return;
       const img = new Image();
       img.onload = () => {
-        const c = document.createElement('canvas'); c.width = c.height = 160;
+        const c = document.createElement('canvas'); c.width = c.height = 240;
         const s = Math.min(img.width, img.height);
-        c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 160, 160);
+        c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 240, 240);
         draft.foto = c.toDataURL('image/jpeg', 0.7);
         URL.revokeObjectURL(img.src); paint();
       };
+      img.onerror = () => { alert('Deze foto kan ik niet openen. Probeer een andere.'); };
+      e.target.value = '';
       img.src = URL.createObjectURL(f);
     };
     app.querySelector('#jf').onsubmit = async (e) => {
