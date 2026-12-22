@@ -653,3 +653,5 @@ form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppe
 /* rijen staan er meteen, zodat een haperende animatie nooit een leeg scorebord geeft */
 .stand-rij { animation: none; opacity: 1; }
 .stand-rij .st-med { animation: none; }
+/* rustiger schuiven: langzamer, zonder doorveren */
+.stand-veld.schuif .stand-rij { transition: transform 1.8s cubic-bezier(.45, 0, .2, 1), box-shadow .8s, background .8s; }

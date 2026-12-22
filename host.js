@@ -459,16 +459,17 @@
       nieuw.forEach((p, i) => {
         const el = veld.querySelector(`.stand-rij[data-id="${CSS.escape(p.id)}"]`); if (!el) return;
         const was = oud.findIndex((o) => o.id === p.id), erbij = p.score - (b[p.id] || 0), van = b[p.id] || 0;
+        el.style.transitionDelay = (i * 45) + 'ms';      // van boven naar beneden, niet alles tegelijk
         el.style.transform = standZet(i, n);
         el.classList.toggle('eerste', i === 0);
         el.classList.toggle('op', was > i); el.classList.toggle('neer', was < i);
         el.querySelector('.st-plek').textContent = i + 1;
         el.querySelector('.st-wissel').textContent = was > i ? `▲ ${was - i}` : was < i ? `▼ ${i - was}` : '';
         el.querySelector('.st-erbij').textContent = erbij > 0 ? `+${erbij}` : '';
-        const pts = el.querySelector('.st-pts'), t0 = performance.now();
-        const tel = (t) => { const f = Math.min(1, (t - t0) / 1100); pts.textContent = Math.round(van + (p.score - van) * (1 - Math.pow(1 - f, 3))); if (f < 1 && pts.isConnected) requestAnimationFrame(tel); };
+        const pts = el.querySelector('.st-pts'), t0 = performance.now() + i * 45;
+        const tel = (t) => { const f = Math.max(0, Math.min(1, (t - t0) / 1800)); pts.textContent = Math.round(van + (p.score - van) * (1 - Math.pow(1 - f, 3))); if (f < 1 && pts.isConnected) requestAnimationFrame(tel); };
         requestAnimationFrame(tel);
-        setTimeout(() => { if (pts.isConnected) pts.textContent = p.score; }, 1300);   // ook als het scherm niet in beeld is
+        setTimeout(() => { if (pts.isConnected) pts.textContent = p.score; }, 2000 + i * 45);   // ook als het scherm niet in beeld is
       });
     }, wacht);
   }
@@ -675,6 +676,7 @@
     if (key !== screenKey || isScores) {
       screenKey = key;
       stage.innerHTML = skeleton();
+      stage.style.display = 'none'; void stage.offsetHeight; stage.style.display = '';   // Safari liet anders een restje van het vorige scherm staan
       if (opStand) standAnimatie();
       if (state.phase === 'lobby' && !state.showScores) drawQR();
       if (key !== lastFx) {
