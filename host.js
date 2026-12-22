@@ -1096,6 +1096,7 @@
       ['h', '▶ Verder', next, 'show'], ['e', '🧭 Navigeren', springMenu, 'show'],
       ['g', '🏆 Scorebord', toggleScores, 'show'], ['z', state.titelscherm || state.phase === 'welkom' ? '🎬 Titelscherm weg' : '🎬 Titelscherm', titelscherm, 'show'],
       ['m', Geluid.inst.dempen ? '🔊 Geluid aan' : '🔇 Geluid uit', dempen, 'show'], ['f', '⛶ Volledig scherm', fullscreen, 'show'],
+      ['r', '🔄 Geluid herstellen', herstelGeluid, 'show'],
       ['k', '', kopieerLink, 'link'],
       ['l', '🎚 Volume en geluiden', geluidspaneel, 'inst'], ['', heeftMuziek ? '🎵 Ander muzieknummer' : '🎵 Muzieknummer kiezen', () => kiezer.click(), 'inst'],
       ['d', '📂 Materiaal laden', () => fkiezer.click(), 'inst'], ['', '💾 Materiaal opslaan', bewaarMateriaal, 'inst'],
@@ -1329,6 +1330,14 @@
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen().catch(() => {});
   }
+  // Noodknop: valt het geluid weg, dan zet R alles opnieuw aan (dempen uit, geluidssysteem opnieuw gestart, muziek weer aan).
+  function herstelGeluid() {
+    Geluid.herstel();
+    muziekVanaf = 0;
+    Geluid.muziek(gewenst());
+    const w = gewenst();
+    melding('🔄 Geluid opnieuw gestart' + (w === 'eigen' ? (heeftMuziek ? ': je muziek speelt weer' : '. Er is nog geen muzieknummer gekozen (menu → Instellingen)') : w ? ': de quizmuziek speelt weer' : '. Op dit scherm hoort geen muziek'), 5000);
+  }
   // Dempen en het geluidspaneel
   const dknop = $('#btn-dempen');
   const dbadge = document.createElement('div');
@@ -1413,6 +1422,7 @@
     else if (k === 'k') kopieerLink();
     else if (k === 'l') geluidspaneel();
     else if (k === 'm') dempen();
+    else if (k === 'r') herstelGeluid();
     else if (k === 'j') document.body.classList.toggle('balk');
   });
   if (!sessionStorage.getItem('show-tip')) {

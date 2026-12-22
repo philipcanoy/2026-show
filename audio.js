@@ -466,6 +466,12 @@ window.Geluid = (function () {
     if (eigenEl && (eigenDoel ? eigenEl.paused || eigenF < 1 : !eigenEl.paused)) fadeEigen(eigenDoel);
   }
 
+  // Bewaker: houdt de browser de muziek tegen of valt ze stil, dan pakt dit ze vanzelf weer op zodra het mag.
+  setInterval(() => {
+    if (ctx && ctx.state !== 'running') { try { ctx.resume().then(() => zetMuziek(), () => {}); } catch (e) { /* oude browser */ } }
+    if (eigenEl && eigenEl.src && wil === 'eigen' && eigenAan && eigenEl.paused && !eigenEl.error) zetMuziek();
+  }, 1500);
+
   const bewaar = () => { try { localStorage.setItem(OPSLAG, JSON.stringify(inst)); } catch (e) { /* jammer */ } };
 
   return {
@@ -509,6 +515,22 @@ window.Geluid = (function () {
     // De eigen mp3 van de presentator loopt ook via dit systeem, zodat er nooit twee tracks tegelijk spelen.
     eigen(el) { eigenEl = el; el.loop = true; eigenF = 0; volumes(); },
     nieuwNummer() { eigenF = 0; volumes(); zetMuziek(); },
+    // Alles opnieuw starten. Aanroepen vanuit een toets of klik, anders houdt de browser het tegen.
+    herstel() {
+      inst.dempen = false; inst.muziek = true; inst.fx = true;
+      if (!(inst.volMuziek >= 0.3)) inst.volMuziek = 0.7;
+      if (!(inst.volFx >= 0.3)) inst.volFx = 0.8;
+      bewaar();
+      if (actief) { clearInterval(actief.timer); actief = null; }
+      if (ctx) { try { ctx.close().catch(() => {}); } catch (e) { /* al dicht */ } }
+      ctx = null;
+      Object.keys(els).forEach((n) => { els[n].vrij = false; els[n].fout = ''; });
+      speelFout = ''; vrij = false;
+      if (eigenEl) { clearInterval(eigenTimer); try { eigenEl.pause(); } catch (e) { /* stond al stil */ } eigenF = 0; }
+      ontgrendel();
+      volumes();
+      luisteraars.forEach((f) => f());
+    },
     eigenAan(aan) { eigenAan = !!aan; zetMuziek(); luisteraars.forEach((f) => f()); },
     speeltEigen: () => eigenAan,
     // Voor de statusregel in het menu: wat doet het geluid op dit moment?
