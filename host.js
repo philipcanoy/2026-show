@@ -719,8 +719,9 @@
   function geluidBij() {
     const fk = [state.spel, state.phase, state.q].join('|');
     const scores = !!state.showScores && state.phase !== 'end';
-    // Scorebord en eindstand: het zelfgekozen scorebordgeluid, als dat er is
-    const bord = scores;
+    // Scorebord en de stand na een ronde: het zelfgekozen scorebordgeluid, als dat er is
+    const bord = scores || (state.phase === 'rondeuit' && !!state.stand);
+    if (bord && !stondOpScores) Geluid.stop('winnaar');
     if (bord && !stondOpScores && faseKey !== '' && Geluid.heeft('scorebord')) { Geluid.cue('scorebord'); stilte(Geluid.duur('scorebord') + 0.3); }
     if (!bord && stondOpScores) { Geluid.stop('scorebord'); muziekVanaf = 0; }
     stondOpScores = bord;
