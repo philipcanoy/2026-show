@@ -119,6 +119,47 @@
     save();
   }
 
+  // Direct naar een ronde, vraag of de eindstand springen, zonder alles ervoor te doorlopen.
+  // q = 0 is de titelkaart van de ronde. De punten en spelers blijven staan; de antwoorden
+  // op die vraag worden gewist, zodat je hem opnieuw kunt spelen.
+  let bewaardeSets = null;
+  function spring(ronde, q) {
+    const scores = state.scores || {};
+    bewaardeSets = state.sets || bewaardeSets || kiesRijen();
+    const spel = Date.now();            // nieuw spelnummer: telefoons vergeten hun oude antwoord
+    Geluid.stop && ['aftel', 'scorebord', 'eindstand'].forEach((n) => Geluid.stop(n));
+    if (ronde === 'eind') { state = { phase: 'end', spel, scores, ronde: WZ.length ? 'wazig' : null, wn: WZ.length, sets: WZ.length ? null : bewaardeSets }; return save(); }
+    state = ronde === 'wazig' ? { phase: 'titel', ronde: 'wazig', spel, q: 0, wn: WZ.length, scores }
+      : { phase: 'titel', spel, sets: bewaardeSets, q: 0, scores };
+    if (!q) return save();
+    DB.set(`${base}/answers/${ronde === 'wazig' ? 'w' : 'q'}${q}`, null);
+    ask(q);
+  }
+  function springMenu() {
+    if ($('.modal')) return;
+    const d = document.createElement('div');
+    d.className = 'modal';
+    const knop = (r, q, t) => `<button class="ghost" data-r="${r}" data-q="${q}">${esc(t)}</button>`;
+    d.innerHTML = `<div class="modal-box menu spring"><h2>Spring naar…</h2>
+      <p class="menu-status">Je gaat er meteen heen, zonder aftellen. Punten en spelers blijven staan.</p>
+      <h3>Ronde 1 · Op een rij!</h3>
+      <div class="spring-rij">${knop('rij', 0, 'Titelkaart')}${Array.from({ length: RIJEN }, (_, i) => knop('rij', i + 1, `Rij ${i + 1}`)).join('')}</div>
+      ${WZ.length ? `<h3>Ronde 2 · Wazig!</h3>
+      <div class="spring-rij">${knop('wazig', 0, 'Titelkaart')}${WZ.map((w, i) => knop('wazig', i + 1, `Foto ${i + 1}${fotos[w.id] ? '' : ' (niet geladen)'}`)).join('')}</div>` : ''}
+      <h3>Slot</h3>
+      <div class="spring-rij">${knop('eind', 0, 'Eindstand met podium')}</div>
+      <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
+    document.body.appendChild(d);
+    const sluit = () => { d.remove(); document.removeEventListener('keydown', toets, true); };
+    const toets = (e) => { e.stopPropagation(); if (e.key === 'Escape' || e.key.toLowerCase() === 'e') { e.preventDefault(); sluit(); } };
+    document.addEventListener('keydown', toets, true);
+    d.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (e.target === d || (b && 'sluit' in b.dataset)) return sluit();
+      if (b) { sluit(); spring(b.dataset.r, Number(b.dataset.q)); }
+    });
+  }
+
   function startWazig() {
     state = { phase: 'titel', ronde: 'wazig', spel: state.spel, q: 0, wn: WZ.length, scores: state.scores || {} };
     save();
@@ -612,7 +653,7 @@
     if ($('.modal')) return;
     const items = [
       ['h', '▶ Verder', next], ['z', state.titelscherm || state.phase === 'welkom' ? '🎬 Titelscherm weg' : '🎬 Titelscherm (pauze)', titelscherm],
-      ['g', '🏆 Scorebord', toggleScores], ['k', `🔗 Link kopiëren (code ${room})`, kopieerLink],
+      ['e', '⏩ Spring naar een ronde of vraag…', springMenu], ['g', '🏆 Scorebord', toggleScores], ['k', `🔗 Link kopiëren (code ${room})`, kopieerLink],
       ['s', Geluid.speeltEigen() ? '🎵 Eigen muziek uit' : '🎵 Eigen muziek aan', () => toggleMuziek()], ['', '🎵 Ander muzieknummer kiezen…', () => kiezer.click()],
       ['l', '🎚 Geluid en eigen geluiden…', geluidspaneel], ['m', Geluid.inst.dempen ? '🔊 Geluid weer aan' : '🔇 Alles dempen', dempen],
       ['d', "🖼 Foto's laden…", () => fkiezer.click()], ['f', '⛶ Volledig scherm', fullscreen],
@@ -813,6 +854,7 @@
     if (k === ' ' || k === 'arrowright' || k === 'enter' || k === 'h') { e.preventDefault(); next(); }
     else if (k === 'z') titelscherm();
     else if (k === 'a') menu();
+    else if (k === 'e') springMenu();
     else if (k === 's') toggleMuziek(e);
     else if (k === 'd') fkiezer.click();
     else if (k === 'f') fullscreen();

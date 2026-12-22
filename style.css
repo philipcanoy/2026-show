@@ -527,3 +527,6 @@ form.wz-form.vast input { border-color: var(--teal); opacity: 1; }
 form.wz-form input:disabled { color: #fff; -webkit-text-fill-color: #fff; opacity: 1; }
 .uitslag-gif { margin: 5vh auto 0; width: min(72vw, 300px); }
 .uitslag-gif img { display: block; width: 100%; max-height: 34vh; object-fit: cover; border-radius: 1.2rem; border: 3px solid rgba(255, 255, 255, .85); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.modal-box.spring h3 { margin: 1em 0 .4em; font-size: .85em; text-transform: uppercase; letter-spacing: .12em; color: var(--gold); text-align: left; }
+.spring-rij { display: flex; flex-wrap: wrap; gap: .5em; }
+.spring-rij button { padding: .55em .9em; font-size: .9em; }
