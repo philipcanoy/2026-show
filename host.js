@@ -562,20 +562,25 @@
   function top3HTML() { return ''; }
   // De stand na een ronde. Iedereen staat eerst op de plek van vóór de ronde en schuift dan
   // naar de nieuwe plek; de top 3 van de ronde draagt een medaille.
-  function standPlek(i, n) {
-    const kol = n > 20 ? 3 : n > 7 ? 2 : 1, rijen = Math.ceil(n / kol);
-    return { kol, rijen, x: Math.floor(i / rijen), y: i % rijen };
+  // Indeling: de top 5 groot aan de linkerkant, de rest kleiner rechts onder elkaar (bij veel spelers in twee kolommen).
+  const ST_H = 66, ST_TOP = 5;                 // hoogte van het veld in vh, aantal grote rijen
+  function standZet(i, n) {
+    const rest = Math.max(0, n - ST_TOP), gb = 1.2, hb = (ST_H - (ST_TOP - 1) * gb) / ST_TOP;
+    if (i < ST_TOP) return `left:0;top:${(i * (hb + gb)).toFixed(2)}vh;width:${rest ? 45 : 100}%;height:${hb.toFixed(2)}vh;font-size:min(${(hb / 2.7).toFixed(2)}vh,${rest ? 2.2 : 3}vw)`;
+    const kol = rest > 20 ? 3 : rest > 8 ? 2 : 1, rijen = Math.ceil(rest / kol), gs = .8;
+    const hs = Math.min(7.4, (ST_H - (rijen - 1) * gs) / rijen), j = i - ST_TOP, x = Math.floor(j / rijen), y = j % rijen;
+    const b = (52 - (kol - 1) * 1.5) / kol;
+    return `left:${(48 + x * (b + 1.5)).toFixed(2)}%;top:${(y * (hs + gs)).toFixed(2)}vh;width:${b.toFixed(2)}%;height:${hs.toFixed(2)}vh;font-size:min(${(hs / 2.9).toFixed(2)}vh,${kol === 1 ? 1.7 : kol === 2 ? 1.3 : .95}vw)`;
   }
-  const standZet = (i, n) => { const p = standPlek(i, n); return `translate(calc(${p.x} * (100% + 1.4vw)), calc(${p.y} * (100% + .32em)))`; };
+  const standKlas = (i) => 'stand-rij' + (i < ST_TOP ? ' groot' : '') + (i < 3 ? ' p' + (i + 1) : '');
   function standHTML() {
     const oud = ranglijst(players, state.basis), n = oud.length;
     if (!n) return '<section class="scores"><h1>🏆 De stand</h1><p class="hint">Nog geen spelers</p></section>';
     const medaille = {}; rondeLijst().slice(0, 3).forEach((p, i) => { if (p.score > 0) medaille[p.id] = ['🥇', '🥈', '🥉'][i]; });
-    const { kol, rijen } = standPlek(0, n);
     return `<section class="scores stand">
       <h1>🏆 De stand</h1>
-      <div class="stand-veld k${kol}" style="--rijen:${Math.max(4, rijen)};--echt:${rijen}">
-        ${oud.map((p, i) => `<div class="stand-rij" data-id="${esc(p.id)}" style="transform:${standZet(i, n)};--n:${i}">
+      <div class="stand-veld${n > ST_TOP ? '' : ' alleen'}" style="height:${ST_H}vh">
+        ${oud.map((p, i) => `<div class="${standKlas(i)}" data-id="${esc(p.id)}" style="${standZet(i, n)}">
           <b class="st-plek">${i + 1}</b><span class="st-av">${avatarHTML(p)}${medaille[p.id] ? `<i class="st-med">${medaille[p.id]}</i>` : ''}</span>
           <span class="st-naam">${esc(p.naam)}</span><em class="st-wissel"></em><u class="st-erbij"></u><span class="st-pts">${p.score}</span></div>`).join('')}
       </div>
@@ -592,10 +597,8 @@
       nieuw.forEach((p, i) => {
         const el = veld.querySelector(`.stand-rij[data-id="${CSS.escape(p.id)}"]`); if (!el) return;
         const was = oud.findIndex((o) => o.id === p.id), erbij = p.score - (b[p.id] || 0), van = b[p.id] || 0;
-        el.style.transitionDelay = (i * 45) + 'ms';      // van boven naar beneden, niet alles tegelijk
-        el.style.transform = standZet(i, n);
-        el.classList.toggle('eerste', i === 0);
-        el.classList.toggle('op', was > i); el.classList.toggle('neer', was < i);
+        el.style.cssText = standZet(i, n) + `;transition-delay:${i * 45}ms`;      // van boven naar beneden, niet alles tegelijk
+        el.className = standKlas(i) + (was > i ? ' op' : was < i ? ' neer' : '');
         el.querySelector('.st-plek').textContent = i + 1;
         el.querySelector('.st-wissel').textContent = was > i ? `▲ ${was - i}` : was < i ? `▼ ${i - was}` : '';
         el.querySelector('.st-erbij').textContent = erbij > 0 ? `+${erbij}` : '';

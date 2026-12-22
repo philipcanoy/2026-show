@@ -679,8 +679,8 @@ form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppe
 .menu-link kbd, .menu-meer summary kbd { font-family: var(--font-display); background: var(--gold); color: #2b1d00; border-radius: .45em; width: 1.9em; height: 1.9em; display: grid; place-items: center; flex: none; }
 
 .menu-lijst .ghost:has(.schuif) { grid-template-columns: 1.9em 1fr auto; }
-.schuif { font-style: normal; font-size: .8em; font-weight: 800; padding: .25em .8em; border-radius: 999px; background: rgba(255, 255, 255, .12); color: #cfc8ea; }
-.schuif.aan { background: #2fbf71; color: #062b17; }
+em.schuif { font-style: normal; font-size: .8em; font-weight: 800; padding: .25em .8em; border-radius: 999px; background: rgba(255, 255, 255, .12); color: #cfc8ea; }
+em.schuif.aan { background: #2fbf71; color: #062b17; }
 
 /* ---------- winkel, cadeau en drankspel ---------- */
 .winkel { display: grid; gap: .8rem; margin-top: 1.2rem; }
@@ -732,3 +732,25 @@ form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppe
 .scores.eind.proost .pod.p2 { --h: 22vh; }
 .scores.eind.proost .pod.p3 { --h: 15vh; }
 .scores.eind.proost .pod.p3 .pod-blok.met b { font-size: 3em; }
+
+/* De stand, nieuwe indeling: top 5 groot links, de rest rechts. Plek, maat en lettergrootte staan per rij in de stijl. */
+.stand-veld { width: 100%; font-size: inherit; }
+.stand-veld.alleen { width: min(100%, 62vw); }
+.stand-rij { transform: none; will-change: auto; gap: .6em; }
+.stand-veld.schuif .stand-rij { transition: left 1.8s cubic-bezier(.45, 0, .2, 1), top 1.8s cubic-bezier(.45, 0, .2, 1), width 1.8s cubic-bezier(.45, 0, .2, 1), height 1.8s cubic-bezier(.45, 0, .2, 1), font-size 1.8s cubic-bezier(.45, 0, .2, 1), box-shadow .8s, background .8s; }
+.stand-rij.groot { padding: 0 1.3em 0 .7em; gap: .75em; border-radius: 1.1em; }
+.stand-rij.groot .st-plek { font-size: 1.5em; }
+.stand-rij.groot .st-av { font-size: 1.05em; }
+.stand-rij.groot .st-naam { font-size: 1em; font-weight: 800; }
+.stand-rij.groot .st-pts { font-size: 1.5em; }
+.stand-rij.p1, .stand-rij.p2, .stand-rij.p3 { box-shadow: 0 0 0 .1em var(--m) inset, 0 0 1.5em -.1em var(--gloed); background: linear-gradient(90deg, var(--diep), var(--panel) 75%); z-index: 3; }
+.stand-rij.p1 { --m: #ffd166; --gloed: rgba(255, 209, 102, .75); --diep: #7a5b00; }
+.stand-rij.p2 { --m: #cfd6e6; --gloed: rgba(207, 214, 230, .6); --diep: #4a5068; }
+.stand-rij.p3 { --m: #e09a5f; --gloed: rgba(224, 154, 95, .6); --diep: #6b3f1c; }
+.stand-rij.p1 .st-plek, .stand-rij.p2 .st-plek, .stand-rij.p3 .st-plek { color: var(--m); text-shadow: 0 0 .5em var(--gloed); }
+.stand-rij.p2 .st-pts, .stand-rij.p3 .st-pts { color: var(--m); }
+.stand-rij.groot { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; grid-template-rows: 1fr 1fr; align-items: center; column-gap: .7em; row-gap: 0; }
+.stand-rij.groot > .st-plek, .stand-rij.groot > .st-av, .stand-rij.groot > .st-naam, .stand-rij.groot > .st-pts { grid-row: 1 / 3; }
+.stand-rij.groot > .st-wissel { grid-column: 4; grid-row: 1; align-self: end; text-align: right; font-size: .62em; }
+.stand-rij.groot > .st-erbij { grid-column: 4; grid-row: 2; align-self: start; text-align: right; font-size: .62em; }
+.stand-rij.groot > .st-pts { grid-column: 5; min-width: 2.2em; }
