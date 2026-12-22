@@ -844,3 +844,8 @@ body.alarm .timer.low { animation: none; color: #fff; border-color: #ff6b6b; }
 .wk-tv-klein span.nee { opacity: .45; } .wk-tv-klein span.nee b { font-size: 1em; color: #fff; }
 .wk-tv-last { margin: 0; font-size: 2vh; font-weight: 800; color: var(--gold); }
 .wk-tv-klein b s { font-size: .75em; margin-right: 0; white-space: nowrap; }
+/* menu: nooit opzij scrollen; het soundboard-rijtje breekt netjes af */
+.modal-box { overflow-x: hidden; }
+.modal-box.menu > * { min-width: 0; max-width: 100%; }
+.menu-bord { display: flex; flex-wrap: wrap; align-items: center; gap: .35em .9em; }
+.menu-bord span { margin-right: 0; display: inline-flex; align-items: center; }
