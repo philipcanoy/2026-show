@@ -850,8 +850,8 @@
     if (state.showScores || ['welkom', 'lobby', 'titel', 'end', 'rondeuit'].includes(state.phase)) return 'eigen';
     if (state.phase === 'question') {
       const rest = state.deadline - Date.now();
-      if (Geluid.heeft('klok') && rest <= Geluid.duur('klok') * 1000) return null;     // dan klinkt alleen het klokgeluid
-      return rest <= 10000 ? 'spanning' : 'quiz';
+      if (Geluid.heeft('klok')) return rest <= Geluid.duur('klok') * 1000 ? null : 'quiz';     // laatste seconden: alleen het klokgeluid
+      return rest <= 5000 ? 'spanning' : 'quiz';
     }
     return null;
   }
@@ -932,8 +932,32 @@
     render();
   });
 
+  // Alarm in de laatste vijf seconden: rode gloed die op elke tel opflitst, met een ronddraaiend zwaailicht.
+  // Loopt via het script en niet via css, omdat Safari css-animaties op volledig scherm stilzet.
+  const alarm = document.createElement('div');
+  alarm.id = 'alarm';
+  alarm.innerHTML = '<i class="al-licht"></i><i class="al-tint"></i><i class="al-gloed"></i><i class="al-balk boven"></i><i class="al-balk onder"></i>';
+  document.body.appendChild(alarm);
+  const rustig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let alarmAan = false;
+  function alarmBeeld() {
+    if (!alarmAan) return;
+    const rest = Math.max(0, state.deadline - Date.now()) / 1000, f = rest % 1;      // f loopt binnen elke seconde van 1 naar 0
+    const p = rustig ? .5 : Math.pow(f, 2.2);                                          // felle flits aan het begin van de tel, dan uitdoven
+    document.body.style.setProperty('--al-p', p.toFixed(3));
+    document.body.style.setProperty('--al-r', rustig ? '0' : ((5 - rest) * 300).toFixed(1));
+    document.body.style.setProperty('--al-s', rustig ? '0' : ((5 - rest) * 9).toFixed(2));
+    requestAnimationFrame(alarmBeeld);
+  }
+  function zetAlarm(aan) {
+    if (aan === alarmAan) return;
+    alarmAan = aan;
+    document.body.classList.toggle('alarm', aan);
+    if (aan) requestAnimationFrame(alarmBeeld);
+  }
   setInterval(() => {
-    if (state.phase !== 'question' || state.showScores) return;
+    if (state.phase !== 'question' || state.showScores) return zetAlarm(false);
+    zetAlarm(state.deadline - Date.now() <= 5000 && state.deadline - Date.now() > 0);
     const rem = Math.ceil((state.deadline - Date.now()) / 1000);
     const el = $('#timer');
     if (el) { el.textContent = Math.max(0, rem); el.classList.toggle('low', rem <= 5); }

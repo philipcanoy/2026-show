@@ -754,3 +754,16 @@ em.schuif.aan { background: #2fbf71; color: #062b17; }
 .stand-rij.groot > .st-wissel { grid-column: 4; grid-row: 1; align-self: end; text-align: right; font-size: .62em; }
 .stand-rij.groot > .st-erbij { grid-column: 4; grid-row: 2; align-self: start; text-align: right; font-size: .62em; }
 .stand-rij.groot > .st-pts { grid-column: 5; min-width: 2.2em; }
+
+/* Alarm in de laatste vijf seconden van een vraag */
+#alarm { position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: 0; transition: opacity .35s; overflow: hidden; }
+body.alarm #alarm { opacity: 1; }
+#alarm i { position: absolute; inset: 0; display: block; }
+#alarm .al-tint { background: rgb(255, 0, 20); opacity: calc(.05 + .2 * var(--al-p, 0)); }
+#alarm .al-gloed { box-shadow: inset 0 0 22vh 4vh rgba(255, 20, 30, .95), inset 0 0 6vh 1vh rgba(255, 90, 60, .9); opacity: calc(.45 + .55 * var(--al-p, 0)); }
+#alarm .al-licht { inset: -60vmax; background: conic-gradient(from calc(var(--al-r, 0) * 1deg), rgba(255, 40, 40, 0) 0deg, rgba(255, 40, 40, .34) 22deg, rgba(255, 40, 40, 0) 46deg, rgba(255, 40, 40, 0) 180deg, rgba(255, 40, 40, .34) 202deg, rgba(255, 40, 40, 0) 226deg); mix-blend-mode: screen; }
+#alarm .al-balk { inset: auto 0; height: 1.6vh; background: repeating-linear-gradient(-45deg, #ff2a2a 0 2.4vh, #1a0606 2.4vh 4.8vh); background-position-x: calc(var(--al-s, 0) * 1vh); opacity: calc(.6 + .4 * var(--al-p, 0)); }
+#alarm .al-balk.boven { top: 0; }
+#alarm .al-balk.onder { bottom: 0; }
+body.alarm .timer { background: #c1121f; color: #fff; border-color: #ff6b6b; box-shadow: 0 0 calc(1vh + 5vh * var(--al-p, 0)) rgba(255, 40, 40, .95); transform: scale(calc(1 + .22 * var(--al-p, 0))); }
+body.alarm .timer.low { animation: none; color: #fff; border-color: #ff6b6b; }
