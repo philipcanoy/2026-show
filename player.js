@@ -349,7 +349,8 @@
     const ph = state.phase, mijn = (state.koop && state.koop[pid]) || {}, sc = myScore(), drank = state.drank !== false;
     const groep = state.tier && state.tier[pid] != null ? state.tier[pid] : 1;
     const voorraad = (state.hints && state.hints[pid]) || 0;
-    const prijs = (k) => (groep === 0 && !mijn.gratis ? 0 : Math.round(PRIJS[k] * (k === 'x2' ? aantalQ() : 1) * FACTOR[groep]));
+    const laatste = !!(state.last && state.last[pid]);
+    const prijs = (k) => (groep === 0 && ((k === 'hint' && !mijn.hk) || (k === 'x2' && laatste)) ? 0 : Math.round(PRIJS[k] * (k === 'x2' ? aantalQ() : 1) * FACTOR[groep]));
     const nm = (id) => esc((players[id] || {}).naam || '?');
     if (verzoek.rk !== rk()) verzoek = {};
     const kaart = (k, uitleg, rechts) => `<div class="wk-kaart${rechts.aan ? ' aan' : ''}"><span class="wk-ic">${ICOON[k]}</span>
@@ -400,8 +401,8 @@
       const hk = mijn.hk || 0;
       rijen.push(kaart('hint', `Hulp bij één vraag naar keuze. Je hebt er nu <b>${voorraad}</b>.`,
         hk >= MAXHINT ? vast(`${MAXHINT} gekocht ✓`) : knop('hint', (verzoek.hk || 0) > hk)));
-      if (drank) rijen.push(kaart('schild', 'Houdt slokken tegen na deze ronde', mijn.schild ? vast('Gekocht ✓') : knop('schild', verzoek.schild && !mijn.schild)));
-      const uitleg = groep === 0 ? (mijn.gratis ? 'Je gratis item is gekozen. De rest is halve prijs.' : '🎁 Je eerste item is gratis, daarna halve prijs.')
+      if (drank) rijen.push(groep === 0 ? kaart('schild', 'Niet te koop voor losers', { html: '<span class="wk-uit">✕</span>' }) : kaart('schild', 'Houdt slokken tegen na deze ronde', mijn.schild ? vast('Gekocht ✓') : knop('schild', verzoek.schild && !mijn.schild)));
+      const uitleg = groep === 0 ? (laatste ? '⭐ Je staat laatste: de verdubbelaar en je eerste hint zijn gratis.' : '🎁 Je eerste hint is gratis. De rest is halve prijs.')
         : groep === 2 ? 'Jij betaalt de dubbele prijs.' : 'Jij betaalt de gewone prijs.';
       uit += `<div class="wk-blok"><h3>🛒 Winkel <small>je hebt ${sc} punten</small></h3>
         <p class="wk-sub">Je hoort bij <b>${GROEP[groep]}</b>. ${uitleg}</p>${rijen.join('')}</div>`;

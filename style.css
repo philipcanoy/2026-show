@@ -840,3 +840,7 @@ body.alarm .timer.low { animation: none; color: #fff; border-color: #ff6b6b; }
 .wk-som em { flex-basis: 100%; font-style: normal; opacity: .75; }
 .wk-som b { font-size: 1.05em; }
 .wk-tv-x2k b { white-space: nowrap; } .wk-tv-g.g0 .wk-tv-x2k b { font-size: 1.05em; color: #7be0a0; }
+.wk-tv-klein b s { font-family: var(--font-body, inherit); font-size: .55em; color: #7be0a0; text-decoration: none; margin-right: .5em; font-weight: 800; }
+.wk-tv-klein span.nee { opacity: .45; } .wk-tv-klein span.nee b { font-size: 1em; color: #fff; }
+.wk-tv-last { margin: 0; font-size: 2vh; font-weight: 800; color: var(--gold); }
+.wk-tv-klein b s { font-size: .75em; margin-right: 0; white-space: nowrap; }

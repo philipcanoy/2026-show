@@ -112,7 +112,14 @@
     }
     return t;
   }
-  function openWinkel() { state.tier = maakGroepen(); state.koop = null; state.phase = 'winkel'; }
+  // De allerlaatste (bij een gelijke stand allemaal) krijgt ook de verdubbelaar gratis.
+  function maakLaatste(t) {
+    const r = ranglijst(players, state.scores), l = {};
+    if (r.length > 1) r.forEach((p) => { if (t[p.id] === 0 && p.score === r[r.length - 1].score) l[p.id] = 1; });
+    return Object.keys(l).length ? l : null;
+  }
+  const isLaatste = (p) => !!(state.last && state.last[p]);
+  function openWinkel() { state.tier = maakGroepen(); state.last = maakLaatste(state.tier); state.koop = null; state.phase = 'winkel'; }
   const SLOK = S.slokken || [5, 3, 1];
   function startPunten() {
     if (['welkom', 'lobby', 'uitleg'].includes(state.phase)) return false;
@@ -125,7 +132,8 @@
   }
   const rk = () => `${state.spel}|${rondeNu()}`;
   const koopVan = (p) => (state.koop && state.koop[p]) || {};
-  const prijsVoor = (p, k) => (groepVan(p) === 0 && !koopVan(p).gratis ? 0 : prijsIn(groepVan(p), k));
+  // Losers: de eerste hint is gratis en een schild is niet te koop. De allerlaatste krijgt ook de verdubbelaar gratis.
+  const prijsVoor = (p, k) => (groepVan(p) === 0 && ((k === 'hint' && !koopVan(p).hk) || (k === 'x2' && isLaatste(p))) ? 0 : prijsIn(groepVan(p), k));
   // De vraag waarvoor je nu een verdubbelaar kunt inzetten: altijd de eerstvolgende.
   const volgendeQ = () => (state.phase === 'titel' ? 1 : state.phase === 'aftel' ? (state.aftelNaar || 1) : state.phase === 'reveal' && state.q < total() ? state.q + 1 : 0);
   function maakHint() {
@@ -143,7 +151,7 @@
     return { t: `${e.kort || e.titel}: plek ${i + 1} van boven` };
   }
   function koop(p, k) {
-    if (!players[p] || !PRIJS[k] || state.phase !== 'winkel' || (k === 'schild' && !DRANK)) return false;
+    if (!players[p] || !PRIJS[k] || state.phase !== 'winkel' || (k === 'schild' && (!DRANK || groepVan(p) === 0))) return false;
     const sc = state.scores || (state.scores = {}), mijn = koopVan(p), pr = prijsVoor(p, k);
     if (k === 'hint' ? (mijn.hk || 0) >= MAXHINT : mijn[k]) return false;
     if ((sc[p] || 0) < pr) return false;
@@ -294,7 +302,7 @@
   function spring(ronde, q) {
     const scores = state.scores || {};
     const zelfde = q > 0 && state.phase !== 'end' && rondeNu() === ronde, oudRq = state.rq, oudBasis = state.basis;
-    const oudHints = state.hints || null, oudKoop = state.koop || null, oudTier = state.tier || null;   // binnen dezelfde ronde blijven de rondepunten staan
+    const oudHints = state.hints || null, oudKoop = state.koop || null, oudTier = state.tier || null, oudLast = state.last || null;   // binnen dezelfde ronde blijven de rondepunten staan
     bewaardeSets = state.sets || bewaardeSets || kiesRijen();
     const spel = Date.now();            // nieuw spelnummer: telefoons vergeten hun oude antwoord
     Geluid.stop && ['aftel', 'scorebord', 'eindstand', 'klok'].forEach((n) => Geluid.stop(n));
@@ -304,7 +312,7 @@
         : { phase: 'titel', spel, sets: bewaardeSets, q: 0, scores };
     state.basis = zelfde && oudBasis ? oudBasis : { ...scores }; if (zelfde && oudRq) state.rq = oudRq; podiumStart = 0; startPunten();
     state.hints = oudHints;
-    if (zelfde) { state.koop = oudKoop; state.tier = oudTier; }      // binnen de ronde blijft staan wat er gekocht is
+    if (zelfde) { state.koop = oudKoop; state.tier = oudTier; state.last = oudLast; }      // binnen de ronde blijft staan wat er gekocht is
     if (!q) { if (ronde !== 'rij') openWinkel(); return save(); }
     DB.set(`${base}/answers/${LETTER[ronde]}${q}`, null);
     ask(q);
@@ -716,7 +724,7 @@
       <div class="ul-stappen">
         <div class="ul-stap"><b>1</b><h2>Drie rondes</h2><p>Antwoord op je telefoon. Goed en snel levert punten op. Iedereen begint op 0.</p></div>
         <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vóór ronde 2 en ronde 3 gaat de winkel open. Je betaalt met je punten.</p></div>
-        <div class="ul-stap"><b>3</b><h2>Je plek bepaalt de prijs</h2><p><i class="g2">Winnaars</i> dubbele prijs<br><i class="g1">Middenmoot</i> gewone prijs<br><i class="g0">Losers</i> eerste item gratis, daarna halve prijs</p></div>
+        <div class="ul-stap"><b>3</b><h2>Je plek bepaalt de prijs</h2><p><i class="g2">Winnaars</i> dubbele prijs<br><i class="g1">Middenmoot</i> gewone prijs<br><i class="g0">Losers</i> halve prijs, eerste hint gratis${DRANK ? ', geen schild' : ''}<br>⭐ De allerlaatste: verdubbelaar gratis</p></div>
       </div>
       <div class="ul-items">${ITEMS().map(([k, ic, naam, tekst]) => `<div class="ul-item"><span class="ul-ic${k === 'hint' ? ' h' : ''}">${ic}</span>
         <div><h3>${naam}<small>${PRIJS[k]} punten${k === 'x2' ? ' per vraag' : ''}</small></h3><p>${tekst}</p></div></div>`).join('')}</div>
@@ -733,19 +741,20 @@
     const nx = tel((v) => (v.x2 ? 1 : 0)), nh = tel((v) => v.hk || 0), ns = tel((v) => (v.schild ? 1 : 0));
     const r = ranglijst(players, state.scores), n = total(), woord = isS() ? 'raak' : 'goed';
     const kaart = (g) => {
-      const wie = r.filter((p) => groepVan(p.id) === g), pr = prijsIn(g, 'x2'), kost = g === 0 ? 0 : pr;
+      const wie = r.filter((p) => groepVan(p.id) === g), pr = prijsIn(g, 'x2'), kost = pr;
       let vanaf = 0;
       for (let a = 1; a <= n && !vanaf; a++) if (x2Netto(a, n, kost) > 0) vanaf = a;
       const cel = voorbeeldN(n).map((a) => { const v = x2Netto(a, n, kost); return `<span><small>${a} ${woord}</small><b class="${v < 0 ? 'min' : v > 0 ? 'plus' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}</b></span>`; }).join('');
       return `<div class="wk-tv-g g${g}">
-          <div class="wk-tv-kop"><h2>${GROEP[g]}</h2><span>${g === 0 ? '🎁 eerste item gratis' : g === 2 ? 'dubbele prijs' : 'gewone prijs'}</span></div>
+          <div class="wk-tv-kop"><h2>${GROEP[g]}</h2><span>${g === 0 ? 'halve prijs' : g === 2 ? 'dubbele prijs' : 'gewone prijs'}</span></div>
           <div class="wk-tv-x2">
-            <div class="wk-tv-x2k"><i>×2</i><span>Verdubbelaar</span><b>${g === 0 ? '<s>' + pr + '</s> gratis' : pr}</b></div>
+            <div class="wk-tv-x2k"><i>×2</i><span>Verdubbelaar</span><b>${pr}</b></div>
             <p>${vanaf ? `Winst vanaf <b>${vanaf} ${woord}</b> van de ${n}` : 'Levert hier niets op'}</p>
             <div class="wk-tv-som">${cel}</div>
           </div>
-          <div class="wk-tv-klein"><span><i class="h">💡</i>Hint<b>${prijsIn(g, 'hint')}</b></span>${DRANK ? `<span><i>🛡</i>Schild<b>${prijsIn(g, 'schild')}</b></span>` : ''}</div>
-          <div class="wk-tv-wie">${wie.map((p) => `<span class="${k[p.id] ? 'kocht' : ''}">${avatarHTML(p, 'sm')}${esc(p.naam)}</span>`).join('') || '<em>niemand</em>'}</div></div>`;
+          <div class="wk-tv-klein"><span><i class="h">💡</i>Hint<b>${g === 0 ? '<s>1e gratis</s>' : prijsIn(g, 'hint')}</b></span>${DRANK ? `<span class="${g === 0 ? 'nee' : ''}"><i>🛡</i>Schild<b>${g === 0 ? 'niet' : prijsIn(g, 'schild')}</b></span>` : ''}</div>
+          ${g === 0 && state.last ? '<p class="wk-tv-last">⭐ Allerlaatste: verdubbelaar gratis</p>' : ''}
+          <div class="wk-tv-wie">${wie.map((p) => `<span class="${k[p.id] ? 'kocht' : ''}">${avatarHTML(p, 'sm')}${isLaatste(p.id) ? '⭐ ' : ''}${esc(p.naam)}</span>`).join('') || '<em>niemand</em>'}</div></div>`;
     };
     return `<section class="wk-tv">
       <p class="kicker">Voor ${esc(R.kicker.split(' · ')[0])} · ${esc(R.titel)}</p>
@@ -1199,7 +1208,7 @@
     const vq = volgendeQ();
     if (state.phase === 'winkel') bots.forEach((p) => {
       if (!eens(`wk|${rk()}|${p}`)) return;
-      if (kans(.4) && koop(p, 'x2')) ch = true;
+      if (kans(isLaatste(p) ? .9 : .4) && koop(p, 'x2')) ch = true;
       if (kans(.5) && koop(p, 'hint')) ch = true;
       if (kans(.3) && koop(p, 'schild')) ch = true;
     });
