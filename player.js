@@ -335,7 +335,7 @@
   // ---------- winkel, cadeau en slokken ----------
   // Staat onder het gewone scherm en wordt los daarvan bijgewerkt, zodat een aankoop meteen zichtbaar is.
   const PRIJS = Object.assign({ x2: 40, hint: 40, schild: 50 }, S.prijzen || {});
-  const FACTOR = [0.5, 1, 2], GROEP = ['de onderste derde', 'de middenmoot', 'de bovenste derde'], MAXHINT = 2;
+  const FACTOR = [0.5, 1, 2], GROEP = ['de losers', 'de middenmoot', 'de winnaars'], MAXHINT = 2;
   const NAAM = { x2: 'Verdubbelaar', hint: 'Hint', schild: 'Schild' };
   const ICOON = { x2: '×2', hint: '💡', schild: '🛡' };
   const rondeNu = () => (isS() ? 'schat' : isW() ? 'wazig' : 'rij');
@@ -404,7 +404,7 @@
       const uitleg = groep === 0 ? (mijn.gratis ? 'Je gratis item is gekozen. De rest is halve prijs.' : '🎁 Je eerste item is gratis, daarna halve prijs.')
         : groep === 2 ? 'Jij betaalt de dubbele prijs.' : 'Jij betaalt de gewone prijs.';
       uit += `<div class="wk-blok"><h3>🛒 Winkel <small>je hebt ${sc} punten</small></h3>
-        <p class="wk-sub">Je zit in <b>${GROEP[groep]}</b>. ${uitleg}</p>${rijen.join('')}</div>`;
+        <p class="wk-sub">Je hoort bij <b>${GROEP[groep]}</b>. ${uitleg}</p>${rijen.join('')}</div>`;
     }
     // tijdens de ronde: wat staat er aan, en een hint inzetten
     if (['titel', 'aftel', 'question', 'reveal'].includes(ph)) {

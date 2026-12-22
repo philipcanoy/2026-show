@@ -99,7 +99,7 @@
   // hints koop je los (hooguit twee per ronde) en gebruik je bij een vraag naar keuze.
   const PRIJS = Object.assign({ x2: 40, hint: 40, schild: 50 }, S.prijzen || {});
   const START = S.startPunten == null ? 0 : S.startPunten;
-  const FACTOR = [0.5, 1, 2], GROEP = ['Onderste derde', 'Middenmoot', 'Bovenste derde'], MAXHINT = 2;
+  const FACTOR = [0.5, 1, 2], GROEP = ['Losers', 'Middenmoot', 'Winnaars'], MAXHINT = 2;
   const groepVan = (p) => (state.tier && state.tier[p] != null ? state.tier[p] : 1);
   // De verdubbelaar kost een bedrag per vraag in de ronde: hoe langer de ronde, hoe duurder.
   const prijsIn = (g, k) => Math.round(PRIJS[k] * (k === 'x2' ? total() : 1) * FACTOR[g]);
@@ -716,7 +716,7 @@
       <div class="ul-stappen">
         <div class="ul-stap"><b>1</b><h2>Drie rondes</h2><p>Antwoord op je telefoon. Goed en snel levert punten op. Iedereen begint op 0.</p></div>
         <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vóór ronde 2 en ronde 3 gaat de winkel open. Je betaalt met je punten.</p></div>
-        <div class="ul-stap"><b>3</b><h2>Je plek bepaalt de prijs</h2><p><i class="g0">Onderste derde</i> eerste item gratis, daarna halve prijs<br><i class="g1">Middenmoot</i> gewone prijs<br><i class="g2">Bovenste derde</i> dubbele prijs</p></div>
+        <div class="ul-stap"><b>3</b><h2>Je plek bepaalt de prijs</h2><p><i class="g2">Winnaars</i> dubbele prijs<br><i class="g1">Middenmoot</i> gewone prijs<br><i class="g0">Losers</i> eerste item gratis, daarna halve prijs</p></div>
       </div>
       <div class="ul-items">${ITEMS().map(([k, ic, naam, tekst]) => `<div class="ul-item"><span class="ul-ic${k === 'hint' ? ' h' : ''}">${ic}</span>
         <div><h3>${naam}<small>${PRIJS[k]} punten${k === 'x2' ? ' per vraag' : ''}</small></h3><p>${tekst}</p></div></div>`).join('')}</div>
@@ -731,19 +731,28 @@
   function winkelTvHTML(R) {
     const k = state.koop || {}, ids = Object.keys(k), tel = (f) => ids.reduce((s, p) => s + f(k[p]), 0);
     const nx = tel((v) => (v.x2 ? 1 : 0)), nh = tel((v) => v.hk || 0), ns = tel((v) => (v.schild ? 1 : 0));
-    const r = ranglijst(players, state.scores);
+    const r = ranglijst(players, state.scores), n = total(), woord = isS() ? 'raak' : 'goed';
+    const kaart = (g) => {
+      const wie = r.filter((p) => groepVan(p.id) === g), pr = prijsIn(g, 'x2'), kost = g === 0 ? 0 : pr;
+      let vanaf = 0;
+      for (let a = 1; a <= n && !vanaf; a++) if (x2Netto(a, n, kost) > 0) vanaf = a;
+      const cel = voorbeeldN(n).map((a) => { const v = x2Netto(a, n, kost); return `<span><small>${a} ${woord}</small><b class="${v < 0 ? 'min' : v > 0 ? 'plus' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}</b></span>`; }).join('');
+      return `<div class="wk-tv-g g${g}">
+          <div class="wk-tv-kop"><h2>${GROEP[g]}</h2><span>${g === 0 ? '🎁 eerste item gratis' : g === 2 ? 'dubbele prijs' : 'gewone prijs'}</span></div>
+          <div class="wk-tv-x2">
+            <div class="wk-tv-x2k"><i>×2</i><span>Verdubbelaar</span><b>${g === 0 ? '<s>' + pr + '</s> gratis' : pr}</b></div>
+            <p>${vanaf ? `Winst vanaf <b>${vanaf} ${woord}</b> van de ${n}` : 'Levert hier niets op'}</p>
+            <div class="wk-tv-som">${cel}</div>
+          </div>
+          <div class="wk-tv-klein"><span><i class="h">💡</i>Hint<b>${prijsIn(g, 'hint')}</b></span>${DRANK ? `<span><i>🛡</i>Schild<b>${prijsIn(g, 'schild')}</b></span>` : ''}</div>
+          <div class="wk-tv-wie">${wie.map((p) => `<span class="${k[p.id] ? 'kocht' : ''}">${avatarHTML(p, 'sm')}${esc(p.naam)}</span>`).join('') || '<em>niemand</em>'}</div></div>`;
+    };
     return `<section class="wk-tv">
       <p class="kicker">Voor ${esc(R.kicker.split(' · ')[0])} · ${esc(R.titel)}</p>
       <h1>🛒 De winkel is open</h1>
-      <div class="wk-tv-groepen">${[2, 1, 0].map((g) => {
-    const wie = r.filter((p) => groepVan(p.id) === g);
-    return `<div class="wk-tv-g g${g}"><h2>${GROEP[g]}</h2>
-          <p class="wk-tv-extra">${g === 0 ? '🎁 Eerste item gratis, daarna halve prijs' : g === 2 ? 'Dubbele prijs' : 'Gewone prijs'}</p>
-          <ul>${ITEMS().map(([key, ic, naam]) => `<li><i class="${key === 'hint' ? 'h' : ''}">${ic}</i><span>${naam}</span><b>${prijsIn(g, key)}</b></li>`).join('')}</ul>
-          <div class="wk-tv-som"><em>×2 levert op bij</em>${voorbeeldN(total()).map((n) => { const v = x2Netto(n, total(), g === 0 ? 0 : prijsIn(g, 'x2')); return `<span><small>${n} ${isS() ? 'raak' : 'goed'}</small><b class="${v < 0 ? 'min' : v > 0 ? 'plus' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}</b></span>`; }).join('')}</div>
-          <div class="wk-tv-wie">${wie.map((p) => `<span class="${k[p.id] ? 'kocht' : ''}">${avatarHTML(p, 'sm')}${esc(p.naam)}</span>`).join('') || '<em>niemand</em>'}</div></div>`;
-  }).join('')}</div>
-      <p class="wk-tv-tel">Koop op je telefoon<span class="wk-tv-noot">Rekenvoorbeeld: ${total()} vragen, ±100 punten per goed antwoord, ${BOETE} eraf per misser${isS() ? ' (verste helft)' : ''}. Onderste derde: met de gratis verdubbelaar.</span><span>Gekocht: <b>${nx}</b> ${nx === 1 ? 'verdubbelaar' : 'verdubbelaars'} · <b>${nh}</b> ${nh === 1 ? 'hint' : 'hints'}${DRANK ? ` · <b>${ns}</b> ${ns === 1 ? 'schild' : 'schilden'}` : ''}</span></p>
+      <div class="wk-tv-groepen">${[2, 1, 0].map(kaart).join('')}</div>
+      <p class="wk-tv-tel">📱 Koop op je telefoon<span>Gekocht: <b>${nx}</b> ${nx === 1 ? 'verdubbelaar' : 'verdubbelaars'} · <b>${nh}</b> ${nh === 1 ? 'hint' : 'hints'}${DRANK ? ` · <b>${ns}</b> ${ns === 1 ? 'schild' : 'schilden'}` : ''}</span></p>
+      <p class="wk-tv-noot">De groene en roze getallen: zoveel punten win of verlies je met een verdubbelaar. Gerekend met 100 punten per goed antwoord; ${isS() ? 'zit je bij de verste helft, dan' : 'elk fout antwoord'} kost ${BOETE}.</p>
     </section>`;
   }
   function titelkaart(kicker, titel) {
