@@ -775,3 +775,10 @@ body.alarm .timer.low { animation: none; color: #fff; border-color: #ff6b6b; }
 .sc-rij.precies { background: linear-gradient(90deg, #0f6b4f, #128a63); }
 .sc-rij.precies > b { color: #c9ffe6; }
 .sc-rij u small { font-size: .6em; font-weight: 800; background: var(--gold); color: #2b1d00; border-radius: 999px; padding: .1em .45em; margin-right: .4em; vertical-align: .2em; }
+/* De stand: groen = verdiend deze ronde, roze = uitgegeven aan inzetten. */
+.st-erbij s { text-decoration: none; color: var(--pink, #f72585); margin-left: .25em; }
+.stand-uitleg { text-align: center; font-size: .78em; opacity: .75; margin: .5em 0 0; }
+.stand-uitleg b { color: var(--teal); margin-right: .3em; } .stand-uitleg i { font-style: normal; font-weight: 800; color: var(--pink, #f72585); margin: 0 .3em 0 1.4em; }
+/* Ruimte voor de naam: bij de grote rijen staat het uitgegeven bedrag op een eigen regel, bij de kleine rijen laten we het weg. */
+.stand-rij.groot .st-erbij s { display: block; margin-left: 0; }
+.stand-rij:not(.groot) .st-erbij s { display: none; }

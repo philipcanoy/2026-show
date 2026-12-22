@@ -593,6 +593,7 @@
           <b class="st-plek">${i + 1}</b><span class="st-av">${avatarHTML(p)}${medaille[p.id] ? `<i class="st-med">${medaille[p.id]}</i>` : ''}</span>
           <span class="st-naam">${esc(p.naam)}</span><em class="st-wissel"></em><u class="st-erbij"></u><span class="st-pts">${p.score}</span></div>`).join('')}
       </div>
+      <p class="stand-uitleg"><b>+</b> verdiend deze ronde<i>−</i> uitgegeven aan inzetten</p>
       ${state.kado && (state.kado.onder || []).length ? `<p class="stand-kado">🎁 Cadeau voor de onderste ${state.kado.onder.length}: kies er één op je telefoon</p>` : ''}
     </section>`;
   }
@@ -608,6 +609,7 @@
       // zonder de hele pagina steeds opnieuw in te delen.
       const rijen = nieuw.map((p) => veld.querySelector(`.stand-rij[data-id="${CSS.escape(p.id)}"]`));
       const oudR = rijen.map((el) => el && el.getBoundingClientRect());
+      const ronde = {}; rondeLijst().forEach((p) => { ronde[p.id] = p.score; });     // verdiend met de vragen van deze ronde
       nieuw.forEach((p, i) => {
         const el = rijen[i]; if (!el) return;
         const was = oud.findIndex((o) => o.id === p.id), erbij = p.score - (b[p.id] || 0), van = b[p.id] || 0;
@@ -615,7 +617,9 @@
         el.className = standKlas(i) + (was > i ? ' op' : was < i ? ' neer' : '');
         el.querySelector('.st-plek').textContent = i + 1;
         el.querySelector('.st-wissel').textContent = was > i ? `▲ ${was - i}` : was < i ? `▼ ${i - was}` : '';
-        el.querySelector('.st-erbij').textContent = erbij > 0 ? `+${erbij}` : '';
+        // Groen: verdiend deze ronde (hetzelfde getal als op het rondepodium). Roze: uitgegeven aan inzetten.
+        const verdiend = ronde[p.id] || 0, uit = Math.max(0, verdiend - erbij);
+        el.querySelector('.st-erbij').innerHTML = (verdiend > 0 ? `+${verdiend}` : '') + (uit > 0 ? ` <s>−${uit}</s>` : '');
         const pts = el.querySelector('.st-pts'), t0 = performance.now() + i * 45;
         let beurt = 0;      // de teller hoeft niet elk beeldje te verspringen; dat scheelt rekenwerk tijdens het schuiven
         const tel = (t) => { const f = Math.max(0, Math.min(1, (t - t0) / 1800)); if (beurt++ % 4 === 0 || f >= 1) pts.textContent = Math.round(van + (p.score - van) * (1 - Math.pow(1 - f, 3))); if (f < 1 && pts.isConnected) requestAnimationFrame(tel); };
