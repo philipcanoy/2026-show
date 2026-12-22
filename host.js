@@ -668,6 +668,16 @@
     $('#btn-next').disabled = state.phase === 'end';
   }
 
+  // Safari liet na een schermwissel soms een strookje van het vorige scherm staan.
+  // Een doorzichtige laag over het hele beeld die telkens een fractie verandert, dwingt het hele beeld opnieuw te tekenen.
+  let veegN = 0;
+  function veegSchoon() {
+    let v = document.getElementById('veeg');
+    if (!v) { v = document.createElement('div'); v.id = 'veeg'; v.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:3'; document.body.appendChild(v); }
+    const zet = () => { veegN++; v.style.background = `rgba(0,0,0,${veegN % 2 ? 0.004 : 0.008})`; v.style.transform = `translateZ(0) scale(${veegN % 2 ? 1 : 1.0001})`; };
+    stage.style.display = 'none'; void stage.offsetHeight; stage.style.display = '';
+    zet(); requestAnimationFrame(zet); setTimeout(zet, 120); setTimeout(zet, 600);
+  }
   function render() {
     const key = [state.spel, state.ronde, state.phase, state.q, !!state.showScores, !!state.titelscherm, !!state.stand,
       state.phase === 'reveal' || state.phase === 'rondeuit' ? Object.keys(players).length : ''].join('|');   // de stand en de lijst met schattingen hebben de spelers nodig
@@ -676,7 +686,7 @@
     if (key !== screenKey || isScores) {
       screenKey = key;
       stage.innerHTML = skeleton();
-      stage.style.display = 'none'; void stage.offsetHeight; stage.style.display = '';   // Safari liet anders een restje van het vorige scherm staan
+      veegSchoon();
       if (opStand) standAnimatie();
       if (state.phase === 'lobby' && !state.showScores) drawQR();
       if (key !== lastFx) {
