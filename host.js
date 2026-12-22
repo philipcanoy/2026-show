@@ -454,7 +454,7 @@
   function wrapOpen(n) {
     if (state.phase !== 'question') return n;
     const p = (Date.now() - state.start) / (state.dur * 1000);
-    return Math.min(n, 1 + Math.floor(p / 0.8 * (n - 1) + 1e-9));
+    return Math.min(n, 1 + Math.floor(p / 0.6 * (n - 1) + 1e-9));
   }
   const wrapNamen = (w) => [w.naam, w.naam.split(/\s+/)[0]].concat(w.ook || []);
   const isVan = (tekst, w) => wrapNamen(w).some((v) => bevat(tekst, v));
@@ -940,8 +940,9 @@
   // minuten, topartiest met de foto, topnummer, daarna artiest 2 tot en met 5.
   const wrRij = (i) => 59.2 + i * 2.92;
   const WR_DEK = [[[6, 80.2, 40, 6.2]], [[6, wrRij(0), 41, 3], [15, 5.5, 70, 39.4]], [[51, wrRij(0), 43, 3]],
-    [[6, wrRij(1), 41, 3]], [[6, wrRij(2), 41, 3]], [[6, wrRij(3), 41, 3]], [[6, wrRij(4), 41, 3]]];
-  const WR_REST = [[51, wrRij(1), 43, 3], [51, wrRij(2), 43, 3], [51, wrRij(3), 43, 3], [51, wrRij(4), 43, 3], [51, 80.2, 44, 6.2]];   // topnummers 2 tot 5 en het topgenre: pas bij het antwoord
+    [[6, wrRij(1), 41, 3]], [[6, wrRij(2), 41, 3]], [[6, wrRij(3), 41, 3]], [[6, wrRij(4), 41, 3]],
+    [[51, wrRij(1), 43, 3]], [[51, wrRij(2), 43, 3]], [[51, wrRij(3), 43, 3]], [[51, wrRij(4), 43, 3]], [[51, 80.2, 44, 6.2]]];   // daarna topnummer 2 tot 5 en het topgenre
+  const WR_REST = [];
   function wrapHTML() {
     const w = WR[state.q - 1] || { naam: '?', artiesten: [] }, rev = state.phase === 'reveal', res = state.results || {};
     const src = w.beeld && fotos[w.beeld];
