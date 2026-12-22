@@ -602,3 +602,19 @@ form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppe
 .rij-kol { justify-content: flex-start; }
 .rij-kop { min-height: 3.45em; display: flex; align-items: flex-end; justify-content: center; gap: .3em; }
 .rij-kol .rij-kaart.knip { align-self: stretch; }
+/* Dichtst erbij!: de onthulling vult het scherm, hoe minder spelers hoe groter de letters */
+.sc-uit { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 3vw; }
+.sc-lijst.groot { font-size: min(4.6vh, calc(64vh / var(--rijen) / 2.95)); gap: .28em; }
+.sc-lijst.groot.veel { font-size: min(4.6vh, calc(64vh / var(--rijen) / 2.95)); column-gap: 1vw; }
+.sc-lijst.groot .sc-rij { padding: .22em 1.1em .22em .6em; }
+.sc-lijst.groot .sc-rij u { min-width: 3.2em; font-size: 1.1em; }
+.sc-lijst.groot .sc-rij em { min-width: 6em; }
+.sc-foto.klein { max-height: 30vh; }
+.sc-antwoord .sc-getal { font-size: 24vh; }
+.sc-antwoord .wz-label { font-size: 2.4vh; }
+.sc-antwoord .sc-eenheid { font-size: 3.4vh; }
+.sc-lijst.groot { grid-template-columns: minmax(0, 1fr); min-width: 0; font-size: min(4.6vh, 2.3vw, calc(64vh / var(--rijen) / 2.95)); }
+.sc-lijst.groot.veel { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: min(4.6vh, 1.55vw, calc(64vh / var(--rijen) / 2.95)); }
+.sc-lijst.groot .sc-rij { min-width: 0; }
+.sc-lijst.groot .sc-rij i, .sc-lijst.groot .sc-rij em, .sc-lijst.groot .sc-rij u { white-space: nowrap; flex: none; }
+.sc-lijst.groot .sc-rij em { min-width: 0; }
