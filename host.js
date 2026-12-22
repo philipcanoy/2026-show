@@ -889,13 +889,20 @@
 
   // ---------- aftellen ----------
   // Loopt op de klok en niet op het tekenen van het scherm, dus het begint nooit opnieuw.
-  let aftelStap = -1;
+  let aftelStap = -1, aftelKlonk = 0;
   setInterval(() => {
     if (state.phase !== 'aftel') { aftelStap = -1; return; }
     const n = state.aftel || 5, i = Math.floor((Date.now() - state.aftelStart) / 1000);
     if (i > n) return ask(state.aftelNaar || 1);
     if (i === aftelStap || i < 0) return;
     aftelStap = i;
+    // Het aftelgeluid: bij elke aftelling één keer starten, de tikken zitten er al in. Bij het korte aftellen (3)
+    // beginnen we verderop in het bestand, zodat het einde gelijk valt met GO. Dat geldt ook voor een zelfgekozen geluid.
+    const opname = Geluid.heeft('aftel');
+    if (opname && aftelKlonk !== state.aftelStart && i < n) {
+      aftelKlonk = state.aftelStart;
+      Geluid.cue('aftel', 0, { vanaf: Math.max(0, AFTEL - n) + Math.max(0, (Date.now() - state.aftelStart) / 1000) });
+    }
     const el = $('#af-stap');
     if (!el) return;
     const go = i === n;
@@ -909,12 +916,7 @@
       <span class="af-vonken">${vonken}</span>
       ${go ? '' : '<svg class="af-klok" viewBox="0 0 100 100"><circle class="spoor" cx="50" cy="50" r="46"/><circle class="loop" cx="50" cy="50" r="46"/></svg>'}
       <b class="af-n ${go ? 'go' : ''}">${go ? 'GO!' : n - i}</b>`;
-    // Met vijf tellen klinkt het opgenomen aftelgeluid: één keer starten, de tikken zitten er al in.
-    // Het standaardgeluid heeft vijf tikken; bij drie tellen slaan we de eerste twee over.
-    // Een zelfgekozen aftelgeluid klinkt alleen bij het lange aftellen, want daar is het op geknipt.
-    const eigen = Geluid.gekozen('aftel');
-    const opname = Geluid.heeft('aftel') && (eigen ? n === AFTEL : n === 5 || n === 3);
-    if (opname) { if (i === 0) Geluid.cue('aftel', 0, { vanaf: eigen ? 0 : 5 - n }); } else if (go) Geluid.cue('go'); else Geluid.cue('tel', 0, { i, n });
+    if (!opname) { if (go) Geluid.cue('go'); else Geluid.cue('tel', 0, { i, n }); }
     if (go) Vuurwerk.knal(10);
   }, 30);
 
