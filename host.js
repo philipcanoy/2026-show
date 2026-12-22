@@ -904,7 +904,7 @@
     if (eerste || scores) return;
     if (state.phase === 'question') {
       // na het aftellen klinkt het aftelgeluid nog even uit; anders begint de quizmuziek meteen
-      if (wasAftel) stilte(state.q === 1 ? Math.min(6, Math.max(1.5, Geluid.duur('aftel') - (AFTEL + 1) + 0.2)) : 1.7);
+      if (wasAftel) stilte(0.5);      // de quizmuziek begint vrijwel meteen na GO
     } else if (state.phase === 'reveal') Geluid.cue('goed', 0.35);      // altijd hetzelfde vrolijke geluid
     else if (state.phase === 'rondeuit') { if (!Geluid.heeft('scorebord')) { Geluid.cue('winnaar'); stilte(7.5); } }
     else if (state.phase === 'end') {

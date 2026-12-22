@@ -34,6 +34,7 @@ window.Geluid = (function () {
     const el = new Audio();
     el.preload = 'auto'; el.volume = fxVol(); el.src = url;
     el.addEventListener('loadedmetadata', () => luisteraars.forEach((f) => f()));
+    el.addEventListener('ended', () => { el.wil = false; });      // klaar met spelen: niet meer 'gewenst'
     el.addEventListener('error', () => {
       if (els[naam] !== el) return;
       delete els[naam];
@@ -51,10 +52,10 @@ window.Geluid = (function () {
     Object.keys(els).forEach((naam) => {
       const el = els[naam];
       if (el.vrij || el.bezig || !el.paused) return;
-      el.bezig = true; el.muted = true;
+      el.bezig = true; el.wil = false; el.muted = true; el.volume = 0;    // onhoorbaar vrijmaken
       let p;
       try { p = el.play(); } catch (e) { p = null; }
-      const af = (ok) => { el.bezig = false; if (ok) el.vrij = true; if (!el.wil) { el.pause(); try { el.currentTime = 0; } catch (e) { /* nog niet geladen */ } } el.muted = false; };
+      const af = (ok) => { el.bezig = false; if (ok) el.vrij = true; if (!el.wil) { el.pause(); try { el.currentTime = 0; } catch (e) { /* nog niet geladen */ } el.volume = elVol(naam); } el.muted = false; };
       if (p && p.then) p.then(() => af(true), () => af(false)); else af(true);
     });
   }
@@ -537,7 +538,8 @@ window.Geluid = (function () {
       if (actief) { clearInterval(actief.timer); actief = null; }
       if (ctx) { try { ctx.close().catch(() => {}); } catch (e) { /* al dicht */ } }
       ctx = null;
-      Object.keys(els).forEach((n) => { els[n].vrij = false; els[n].fout = ''; });
+      // Losse geluiden die nog lopen stoppen; ze niet opnieuw 'vrijmaken', want dat speelde ze allemaal tegelijk af.
+      Object.keys(els).forEach((n) => { const el = els[n]; clearTimeout(el.timer); el.wil = false; el.fout = ''; if (!el.bezig) { try { el.pause(); el.currentTime = 0; } catch (e) { /* stond al stil */ } } });
       speelFout = ''; vrij = false;
       if (eigenEl) { clearInterval(eigenTimer); try { eigenEl.pause(); } catch (e) { /* stond al stil */ } eigenF = 0; }
       ontgrendel();
