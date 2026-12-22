@@ -568,15 +568,6 @@ form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppe
 .sc-foto { display: block; margin: 0 auto; max-height: 46vh; max-width: 62vw; border-radius: 1.4vh; border: .5vh solid rgba(255, 255, 255, .9); box-shadow: 0 2vh 5vh rgba(0, 0, 0, .5); object-fit: contain; }
 .sc-foto.klein { max-height: 22vh; max-width: 100%; margin-bottom: 2vh; border-width: .35vh; }
 .sc-antwoord .sc-getal { font-size: 16vh; }
-/* Top 3 van de totaalstand onder elke onthulling */
-.top3 { flex: none; display: flex; align-items: center; justify-content: center; gap: 1.4vw; margin-top: 1.4vh; padding: .9vh 1.6vw; background: rgba(0, 0, 0, .28); border-radius: 999px; align-self: center; font-size: clamp(14px, 2.3vh, 26px); animation: pod-wie .5s ease 1.2s both; }
-.top3 > b { font-family: var(--font-display); letter-spacing: .04em; color: var(--gold); margin-right: .4vw; white-space: nowrap; }
-.top3 span { display: flex; align-items: center; gap: .45em; background: var(--panel); border-radius: 999px; padding: .2em .9em .2em .5em; font-weight: 700; }
-.top3 span > i { font-style: normal; font-weight: 800; width: 1.1em; text-align: center; opacity: .7; }
-.top3 span em { font-style: normal; max-width: 14vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.top3 span u { text-decoration: none; color: var(--gold); font-variant-numeric: tabular-nums; }
-.top3 .t1 { box-shadow: 0 0 0 2px var(--gold) inset; }
-.top3 .t1 > i { color: var(--gold); opacity: 1; }
 /* Ranglijst per vraag, ook bij Wazig! en Op een rij! */
 .wz.rev .wz-midden { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 .sc-lijst.smal { text-align: left; font-size: .82em; margin: .6vh 0; }
@@ -618,3 +609,18 @@ form.sc-form .sc-veld span { font-weight: 800; opacity: .8; text-transform: uppe
 .sc-lijst.groot .sc-rij { min-width: 0; }
 .sc-lijst.groot .sc-rij i, .sc-lijst.groot .sc-rij em, .sc-lijst.groot .sc-rij u { white-space: nowrap; flex: none; }
 .sc-lijst.groot .sc-rij em { min-width: 0; }
+/* Scorebord: groot, rustig en alle rijen gelijk */
+.scores:not(.eind) { height: 100%; gap: 2.5vh; }
+.scores:not(.eind) h1 { font-size: 7.5vh; }
+.scores:not(.eind) .score-list { width: min(100%, 78vw); font-size: min(4.8vh, calc(66vh / var(--rijen, 8) / 2.9)); gap: .32em; align-content: center; }
+.scores:not(.eind) .score-list:not(.two) { width: min(100%, 62vw); }
+.scores:not(.eind) .score-row { padding: .25em 1.4em .25em .55em; gap: .8em; }
+.scores:not(.eind) .score-row .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scores:not(.eind) .score-row .pts { font-family: var(--font-display); font-size: 1.25em; color: var(--gold); font-variant-numeric: tabular-nums; }
+.scores:not(.eind) .score-row .rank { width: 1.6em; text-align: center; font-family: var(--font-display); font-size: 1.15em; }
+.scores:not(.eind) .score-row.top1 { box-shadow: 0 0 0 .1em var(--gold) inset; }
+.scores:not(.eind) > .hint { font-size: 1.8vh; opacity: .55; }
+.pod-sub { margin: -1vh 0 0; font-weight: 800; text-transform: uppercase; letter-spacing: .16em; color: var(--gold); font-size: 2.2vh; }
+.scores.eind:has(.pod-sub) .podium { margin-top: 0; }
+.scores.eind:has(.pod-sub) .pod-rest { margin-top: 1.5vh; }
+.scores.eind:has(.pod-sub) .podium { margin-top: 2vh; }

@@ -83,7 +83,7 @@
 
   function startRound() {
     DB.set(base + '/answers', null);
-    state = { phase: 'titel', spel: Date.now(), sets: kiesRijen(), q: 0, scores: state.scores || {} };
+    state = { phase: 'titel', spel: Date.now(), sets: kiesRijen(), q: 0, scores: state.scores || {}, basis: { ...(state.scores || {}) } };
     save();
   }
 
@@ -137,6 +137,7 @@
     state = ronde === 'schat' ? { phase: 'titel', ronde: 'schat', spel, q: 0, scores }
       : ronde === 'wazig' ? { phase: 'titel', ronde: 'wazig', spel, q: 0, wn: WZ.length, scores }
         : { phase: 'titel', spel, sets: bewaardeSets, q: 0, scores };
+    state.basis = { ...scores }; podiumStart = 0;
     if (!q) return save();
     DB.set(`${base}/answers/${LETTER[ronde]}${q}`, null);
     ask(q);
@@ -147,6 +148,7 @@
     ...(SC.length ? Array.from({ length: SC.length + 1 }, (_, q) => ['schat', q]) : []), ['eind', 0]];
   function plekNu() {
     if (state.phase === 'end') return plekken().length - 1;
+    if (state.phase === 'rondeuit') return plekken().findIndex((p) => p[0] === rondeNu() && p[1] === total()) + 1;
     if (!['titel', 'aftel', 'question', 'reveal', 'intro'].includes(state.phase)) return -1;
     const r = rondeNu(), q = state.phase === 'titel' ? 0 : state.phase === 'aftel' ? (state.aftelNaar || 1) : state.q;
     return plekken().findIndex((p) => p[0] === r && p[1] === q);
@@ -188,7 +190,7 @@
   // ---------- ronde 3: Dichtst erbij! ----------
   const ST = S.schatTijd || 30;
   function startSchat() {
-    state = { phase: 'titel', ronde: 'schat', spel: state.spel, q: 0, scores: state.scores || {} };
+    state = { phase: 'titel', ronde: 'schat', spel: state.spel, q: 0, scores: state.scores || {}, basis: { ...(state.scores || {}) } };
     save();
   }
   function askS(q) {
@@ -221,7 +223,7 @@
   }
 
   function startWazig() {
-    state = { phase: 'titel', ronde: 'wazig', spel: state.spel, q: 0, wn: WZ.length, scores: state.scores || {} };
+    state = { phase: 'titel', ronde: 'wazig', spel: state.spel, q: 0, wn: WZ.length, scores: state.scores || {}, basis: { ...(state.scores || {}) } };
     save();
   }
   // Nakijken van een ingetypt antwoord. Hoofdletters, accenten en spaties tellen niet,
@@ -368,6 +370,10 @@
       case 'question': return reveal();
       case 'reveal':
         if (state.q < total()) return aftellen(state.q + 1);
+        // eerst het podium van deze ronde, daarna pas verder
+        podiumStart = 0; state.phase = 'rondeuit'; state.showScores = false; return save();
+      case 'rondeuit':
+        podiumStart = 0;
         if (rondeNu() === 'rij' && WZ.length) return startWazig();
         if (!isS() && SC.length) return startSchat();
         state.phase = 'end'; state.showScores = false; return save();
@@ -388,7 +394,13 @@
   // Eindstand als erepodium: eerst nummer 3, dan 2, dan de winnaar. De animatie loopt op
   // de klok, zodat hij niet opnieuw begint als het scherm tussendoor opnieuw wordt opgebouwd.
   let podiumStart = 0;
-  function podiumHTML(list) {
+  // De punten die in deze ronde zijn gehaald: de stand nu min de stand bij het begin van de ronde.
+  function rondeLijst() {
+    const b = state.basis || {}, sc = state.scores || {}, r = {};
+    Object.keys(players).forEach((p) => { r[p] = (sc[p] || 0) - (b[p] || 0); });
+    return ranglijst(players, r);
+  }
+  function podiumHTML(list, titel, sub) {
     if (!podiumStart) podiumStart = Date.now();
     const t = ((Date.now() - podiumStart) / 1000).toFixed(2);
     const plek = (i) => {
@@ -401,7 +413,7 @@
     };
     const rest = list.slice(3);
     return `<section class="scores eind" style="--t:-${t}s">
-      <h1>🎆 Eindstand</h1>
+      <h1>${titel || '🎆 Eindstand'}</h1>${sub ? `<p class="pod-sub">${sub}</p>` : ''}
       <div class="podium">${plek(1)}${plek(0)}${plek(2)}</div>
       ${rest.length ? `<div class="pod-rest">${rest.map((p, i) => `<div class="score-row" data-pid="${esc(p.id)}">
         <span class="rank">${i + 4}</span>${avatarHTML(p)}<span class="nm">${esc(p.naam)}</span><span class="pts">${p.score}</span></div>`).join('')}</div>` : ''}
@@ -414,13 +426,7 @@
       .map((p, i) => `<div class="sc-rij${res[p].plek === 1 && res[p].pts ? ' raak' : ''}" style="--n:${i}">
         <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}</span>${wat(res[p])}<u>+${res[p].pts}${res[p].bonus ? ' ⭐' : ''}</u></div>`).join('');
   }
-  // De top 3 van de totaalstand, onderaan elk onthulscherm.
-  function top3HTML() {
-    return '';   // weggehaald: de ranglijst per vraag zegt al genoeg
-    const list = ranglijst(players, state.scores).slice(0, 3);
-    if (!list.length) return '';
-    return `<div class="top3"><b>🏆 De stand</b>${list.map((p, i) => `<span class="t${i + 1}" style="--n:${i}"><i>${i + 1}</i>${avatarHTML(p, 'sm')}<em>${esc(p.naam)}</em><u>${(state.scores || {})[p.id] || 0}</u></span>`).join('')}</div>`;
-  }
+  function top3HTML() { return ''; }
   function scoreHTML(title) {
     const list = ranglijst(players, state.scores);
     const res = state.results || {};
@@ -428,7 +434,7 @@
     podiumStart = 0;
     return `<section class="scores">
       <h1>${title}</h1>
-      <div class="score-list ${list.length > 8 ? 'two' : ''}">
+      <div class="score-list ${list.length > 8 ? 'two' : ''}" style="--rijen:${Math.max(4, Math.min(8, list.length))}">
         ${list.map((p, i) => `<div class="score-row ${i < 3 ? 'top' + (i + 1) : ''}" data-pid="${esc(p.id)}">
           <span class="rank">${i + 1}</span>${avatarHTML(p)}
           <span class="nm">${esc(p.naam)}</span>
@@ -514,6 +520,11 @@
         <p class="welkom">Welkom bij</p>
         <div class="logo-adem"><h1 class="logo">${esc(S.titel)}</h1></div>
       </section>`;
+    }
+    if (state.phase === 'rondeuit' && !state.showScores) {
+      const R = isS() ? RONDE3 : isW() ? RONDE2 : RONDE1, lijst = rondeLijst().slice(0, 5);
+      return lijst.length ? podiumHTML(lijst, `🏅 Winnaars van ${esc(R.titel)}`, 'De top 5 van deze ronde')
+        : '<section class="scores"><h1>🏅 Ronde klaar</h1><p class="hint">Nog geen spelers</p></section>';
     }
     if (state.phase === 'end') return scoreHTML('🎆 Eindstand');
     if (state.showScores) return scoreHTML('🏆 Scorebord');
@@ -604,8 +615,8 @@
       $('#result').innerHTML = `<b>${good.length} van ${list.length} hadden ${isW() ? 'het' : 'alles'} goed</b>
         ${n < list.length ? `<span class="hint"> · ${list.length - n} zonder antwoord</span>` : ''}`;
     }
-    const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isS() ? 'Eerste vraag ▶' : isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', question: isS() || isW() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
-      reveal: state.q < total() ? (isS() ? 'Volgende vraag ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : (rondeNu() === 'rij' && WZ.length) || (!isS() && SC.length) ? 'Volgende ronde ▶' : 'Eindstand ▶', end: 'Afgelopen' };
+    const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isS() ? 'Eerste vraag ▶' : isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', rondeuit: (rondeNu() === 'rij' && WZ.length) || (!isS() && SC.length) ? 'Volgende ronde ▶' : 'Eindstand ▶', question: isS() || isW() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
+      reveal: state.q < total() ? (isS() ? 'Volgende vraag ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : 'Winnaars van de ronde ▶', end: 'Afgelopen' };
     $('#btn-next').textContent = state.titelscherm ? 'Verder ▶' : state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
     $('#btn-next').disabled = state.phase === 'end';
   }
@@ -613,7 +624,7 @@
   function render() {
     const key = [state.spel, state.ronde, state.phase, state.q, !!state.showScores, !!state.titelscherm,
       state.phase === 'reveal' ? Object.keys(players).length : ''].join('|');   // de stand en de lijst met schattingen hebben de spelers nodig
-    const isScores = (state.phase === 'end' || state.showScores) && !state.titelscherm;
+    const isScores = (state.phase === 'end' || state.phase === 'rondeuit' || state.showScores) && !state.titelscherm;
     if (key !== screenKey || isScores) {
       screenKey = key;
       stage.innerHTML = skeleton();
@@ -621,7 +632,7 @@
       if (key !== lastFx) {
         lastFx = key;
         geluidBij();
-        Vuurwerk.niveau(state.titelscherm || state.phase === 'welkom' ? 2 : state.phase === 'end' ? 3 : ['lobby', 'titel', 'intro', 'aftel'].includes(state.phase) || state.showScores ? 1 : 0);
+        Vuurwerk.niveau(state.titelscherm || state.phase === 'welkom' ? 2 : state.phase === 'end' ? 3 : state.phase === 'rondeuit' ? 2 : ['lobby', 'titel', 'intro', 'aftel'].includes(state.phase) || state.showScores ? 1 : 0);
         if (state.phase === 'titel') Vuurwerk.knal(5);
         const res = state.results || {};
         if (state.phase === 'reveal' && !state.showScores && Object.keys(res).some((p) => res[p].ok)) Vuurwerk.knal(4);
@@ -637,7 +648,7 @@
   function gewenst() {
     if (state.titelscherm) return 'eigen';
     if (Date.now() < muziekVanaf) return null;
-    if (state.showScores || ['welkom', 'lobby', 'titel', 'end'].includes(state.phase)) return 'eigen';
+    if (state.showScores || ['welkom', 'lobby', 'titel', 'end', 'rondeuit'].includes(state.phase)) return 'eigen';
     if (state.phase === 'question') return state.deadline - Date.now() <= 10000 ? 'spanning' : 'quiz';
     return null;
   }
@@ -663,6 +674,7 @@
       // na het aftellen klinkt het aftelgeluid nog even uit; anders begint de quizmuziek meteen
       if (wasAftel) stilte(state.q === 1 ? Math.min(6, Math.max(1.5, Geluid.duur('aftel') - (AFTEL + 1) + 0.2)) : 1.7);
     } else if (state.phase === 'reveal') Geluid.cue('goed', 0.35);      // altijd hetzelfde vrolijke geluid
+    else if (state.phase === 'rondeuit') { Geluid.cue('winnaar'); stilte(7.5); }
     else if (state.phase === 'end') {
       if (Geluid.heeft('eindstand')) { Geluid.cue('eindstand'); stilte(Geluid.duur('eindstand') + 0.3); }
       else { Geluid.cue('winnaar'); stilte(7.5); }
