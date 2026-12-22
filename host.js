@@ -724,6 +724,10 @@
     </section>`;
   }
   // De winkel op de tv: wie zit in welke groep, wat kost het, en wat is er al gekocht.
+  // Rekenvoorbeeld bij de winkel: wat houd je over aan een verdubbelaar bij zoveel goed?
+  // Gerekend met ongeveer 100 punten per goed antwoord, min de prijs en min de boete per misser.
+  const voorbeeldN = (n) => [...new Set([1, .8, .6, .5, .4].map((f) => Math.round(n * f)))].filter((x) => x > 0);
+  const x2Netto = (goed, n, prijs) => goed * 100 - (n - goed) * BOETE - prijs;
   function winkelTvHTML(R) {
     const k = state.koop || {}, ids = Object.keys(k), tel = (f) => ids.reduce((s, p) => s + f(k[p]), 0);
     const nx = tel((v) => (v.x2 ? 1 : 0)), nh = tel((v) => v.hk || 0), ns = tel((v) => (v.schild ? 1 : 0));
@@ -736,9 +740,10 @@
     return `<div class="wk-tv-g g${g}"><h2>${GROEP[g]}</h2>
           <p class="wk-tv-extra">${g === 0 ? '🎁 Eerste item gratis, daarna halve prijs' : g === 2 ? 'Dubbele prijs' : 'Gewone prijs'}</p>
           <ul>${ITEMS().map(([key, ic, naam]) => `<li><i class="${key === 'hint' ? 'h' : ''}">${ic}</i><span>${naam}</span><b>${prijsIn(g, key)}</b></li>`).join('')}</ul>
+          <div class="wk-tv-som"><em>×2 levert op bij</em>${voorbeeldN(total()).map((n) => { const v = x2Netto(n, total(), g === 0 ? 0 : prijsIn(g, 'x2')); return `<span><small>${n} ${isS() ? 'raak' : 'goed'}</small><b class="${v < 0 ? 'min' : v > 0 ? 'plus' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}</b></span>`; }).join('')}</div>
           <div class="wk-tv-wie">${wie.map((p) => `<span class="${k[p.id] ? 'kocht' : ''}">${avatarHTML(p, 'sm')}${esc(p.naam)}</span>`).join('') || '<em>niemand</em>'}</div></div>`;
   }).join('')}</div>
-      <p class="wk-tv-tel">Koop op je telefoon<span>Gekocht: <b>${nx}</b> ${nx === 1 ? 'verdubbelaar' : 'verdubbelaars'} · <b>${nh}</b> ${nh === 1 ? 'hint' : 'hints'}${DRANK ? ` · <b>${ns}</b> ${ns === 1 ? 'schild' : 'schilden'}` : ''}</span></p>
+      <p class="wk-tv-tel">Koop op je telefoon<span class="wk-tv-noot">Rekenvoorbeeld: ${total()} vragen, ±100 punten per goed antwoord, ${BOETE} eraf per misser${isS() ? ' (verste helft)' : ''}. Onderste derde: met de gratis verdubbelaar.</span><span>Gekocht: <b>${nx}</b> ${nx === 1 ? 'verdubbelaar' : 'verdubbelaars'} · <b>${nh}</b> ${nh === 1 ? 'hint' : 'hints'}${DRANK ? ` · <b>${ns}</b> ${ns === 1 ? 'schild' : 'schilden'}` : ''}</span></p>
     </section>`;
   }
   function titelkaart(kicker, titel) {

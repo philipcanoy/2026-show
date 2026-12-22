@@ -822,3 +822,13 @@ body.alarm .timer.low { animation: none; color: #fff; border-color: #ff6b6b; }
 .g-toets { display: inline-block; min-width: 1.5em; margin-right: .3em; padding: .05em .3em; border-radius: .4em; background: var(--gold); color: #2b1d00; text-align: center; }
 .menu-bord { font-size: .8em; color: #fff; margin: .6em 0 0; }
 .sc-rij u small.mis { background: #ff5d8f; color: #fff; }
+.wk-tv-som { display: flex; flex-wrap: wrap; align-items: stretch; gap: .5vh .4vw; }
+.wk-tv-som em { flex-basis: 100%; font-style: normal; font-size: 1.7vh; font-weight: 700; opacity: .75; }
+.wk-tv-som span { flex: 1; display: grid; justify-items: center; background: rgba(255, 255, 255, .06); border-radius: .7em; padding: .5vh .2vw; }
+.wk-tv-som small { font-size: 1.6vh; font-weight: 700; opacity: .8; white-space: nowrap; }
+.wk-tv-som b, .wk-som b { font-family: var(--font-display); font-weight: 400; font-size: 2.5vh; }
+.wk-tv-som b.plus, .wk-som b.plus { color: #7be0a0; } .wk-tv-som b.min, .wk-som b.min { color: #ff7da6; }
+.wk-tv-tel span.wk-tv-noot { display: block; margin: .5vh 0 .6vh; font-size: .68em; opacity: .65; }
+.wk-som { margin: -.2em 0 .6em; font-size: .82em; display: flex; flex-wrap: wrap; gap: .3em .9em; }
+.wk-som em { flex-basis: 100%; font-style: normal; opacity: .75; }
+.wk-som b { font-size: 1.05em; }

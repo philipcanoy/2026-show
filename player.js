@@ -388,10 +388,15 @@
 
     const BOETE = S.boete == null ? 50 : S.boete;
     const x2Uitleg = isS() ? `Hele ronde dubbele punten. Zit je bij de verste helft? Dan ${BOETE} eraf.` : `Hele ronde: goed telt dubbel, fout of niets kost ${BOETE} punten.`;
+    const nQ = aantalQ(), som = (pr) => [...new Set([1, .8, .6, .5, .4].map((f) => Math.round(nQ * f)))].filter((x) => x > 0).map((g) => {
+      const v = g * 100 - (nQ - g) * BOETE - pr;
+      return `<span>${g} ${isS() ? 'raak' : 'goed'} <b class="${v < 0 ? 'min' : 'plus'}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}</b></span>`;
+    }).join('');
     // de winkel: alleen open vóór een ronde
     if (ph === 'winkel') {
       const rijen = [];
       rijen.push(kaart('x2', x2Uitleg, mijn.x2 ? vast('Gekocht ✓') : knop('x2', verzoek.x2 && !mijn.x2)));
+      if (!mijn.x2 && nQ) rijen.push(`<p class="wk-som"><em>Verdubbelaar levert jou op (van ${nQ} vragen):</em>${som(prijs('x2'))}</p>`);
       const hk = mijn.hk || 0;
       rijen.push(kaart('hint', `Hulp bij één vraag naar keuze. Je hebt er nu <b>${voorraad}</b>.`,
         hk >= MAXHINT ? vast(`${MAXHINT} gekocht ✓`) : knop('hint', (verzoek.hk || 0) > hk)));
