@@ -318,7 +318,7 @@
         return setTimeout(() => { if (state.phase === 'titel') aftellen(); }, 900);
       }
       case 'intro': return ask(1);
-      case 'aftel': return;        // tijdens het aftellen valt er niets te klikken
+      case 'aftel': Geluid.stop('aftel'); return ask(state.aftelNaar || 1);   // verder tijdens het aftellen = aftellen overslaan
       case 'question': return reveal();
       case 'reveal':
         if (state.q < total()) return aftellen(state.q + 1);
