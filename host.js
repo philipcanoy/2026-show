@@ -97,11 +97,12 @@
   // De prijs hangt af van je plek in de stand: onderste derde halve prijs en het eerste item gratis,
   // middenmoot de gewone prijs, bovenste derde het dubbele. Verdubbelaar en schild gelden de hele ronde;
   // hints koop je los (hooguit twee per ronde) en gebruik je bij een vraag naar keuze.
-  const PRIJS = Object.assign({ x2: 200, hint: 40, schild: 50 }, S.prijzen || {});
+  const PRIJS = Object.assign({ x2: 40, hint: 40, schild: 50 }, S.prijzen || {});
   const START = S.startPunten == null ? 0 : S.startPunten;
   const FACTOR = [0.5, 1, 2], GROEP = ['Onderste derde', 'Middenmoot', 'Bovenste derde'], MAXHINT = 2;
   const groepVan = (p) => (state.tier && state.tier[p] != null ? state.tier[p] : 1);
-  const prijsIn = (g, k) => Math.round(PRIJS[k] * FACTOR[g]);
+  // De verdubbelaar kost een bedrag per vraag in de ronde: hoe langer de ronde, hoe duurder.
+  const prijsIn = (g, k) => Math.round(PRIJS[k] * (k === 'x2' ? total() : 1) * FACTOR[g]);
   function maakGroepen() {
     const r = ranglijst(players, state.scores), n = r.length, d = Math.floor(n / 3), t = {};
     r.forEach((p) => { t[p.id] = 1; });
@@ -718,7 +719,7 @@
         <div class="ul-stap"><b>3</b><h2>Je plek bepaalt de prijs</h2><p><i class="g0">Onderste derde</i> eerste item gratis, daarna halve prijs<br><i class="g1">Middenmoot</i> gewone prijs<br><i class="g2">Bovenste derde</i> dubbele prijs</p></div>
       </div>
       <div class="ul-items">${ITEMS().map(([k, ic, naam, tekst]) => `<div class="ul-item"><span class="ul-ic${k === 'hint' ? ' h' : ''}">${ic}</span>
-        <div><h3>${naam}<small>${PRIJS[k]} punten</small></h3><p>${tekst}</p></div></div>`).join('')}</div>
+        <div><h3>${naam}<small>${PRIJS[k]} punten${k === 'x2' ? ' per vraag' : ''}</small></h3><p>${tekst}</p></div></div>`).join('')}</div>
       ${DRANK ? `<p class="ul-drank">🥂 Na elke ronde deelt de top 3 slokken uit: ${SLOK.join(', ').replace(/, ([^,]*)$/, ' en $1')}.</p>` : ''}
     </section>`;
   }

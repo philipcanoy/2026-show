@@ -334,7 +334,7 @@
 
   // ---------- winkel, cadeau en slokken ----------
   // Staat onder het gewone scherm en wordt los daarvan bijgewerkt, zodat een aankoop meteen zichtbaar is.
-  const PRIJS = Object.assign({ x2: 200, hint: 40, schild: 50 }, S.prijzen || {});
+  const PRIJS = Object.assign({ x2: 40, hint: 40, schild: 50 }, S.prijzen || {});
   const FACTOR = [0.5, 1, 2], GROEP = ['de onderste derde', 'de middenmoot', 'de bovenste derde'], MAXHINT = 2;
   const NAAM = { x2: 'Verdubbelaar', hint: 'Hint', schild: 'Schild' };
   const ICOON = { x2: '×2', hint: '💡', schild: '🛡' };
@@ -349,7 +349,7 @@
     const ph = state.phase, mijn = (state.koop && state.koop[pid]) || {}, sc = myScore(), drank = state.drank !== false;
     const groep = state.tier && state.tier[pid] != null ? state.tier[pid] : 1;
     const voorraad = (state.hints && state.hints[pid]) || 0;
-    const prijs = (k) => (groep === 0 && !mijn.gratis ? 0 : Math.round(PRIJS[k] * FACTOR[groep]));
+    const prijs = (k) => (groep === 0 && !mijn.gratis ? 0 : Math.round(PRIJS[k] * (k === 'x2' ? aantalQ() : 1) * FACTOR[groep]));
     const nm = (id) => esc((players[id] || {}).naam || '?');
     if (verzoek.rk !== rk()) verzoek = {};
     const kaart = (k, uitleg, rechts) => `<div class="wk-kaart${rechts.aan ? ' aan' : ''}"><span class="wk-ic">${ICOON[k]}</span>
