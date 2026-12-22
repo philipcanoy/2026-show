@@ -26,6 +26,9 @@ window.Geluid = (function () {
   // Safari bewezen werkt; de gemaakte geluiden (CUES en TRACKS) lopen via de AudioContext.
   const lokaal = {}, els = {};
   const fxVol = () => (inst.fx && !inst.dempen ? Math.max(0, Math.min(1, inst.volFx * 0.75)) : 0);
+  // Roepjes moeten boven de muziek uitkomen: die spelen op vol effectvolume, en de muziek zakt even weg (duik).
+  const elVol = (naam) => (/^roep-/.test(naam) ? (inst.fx && !inst.dempen ? Math.max(0, Math.min(1, inst.volFx * 1.25)) : 0) : fxVol());
+  let duikTot = 0, duikF = 1;
   function maakEl(naam, url) {
     if (els[naam]) { try { els[naam].pause(); } catch (e) { /* al weg */ } }
     const el = new Audio();
@@ -91,8 +94,8 @@ window.Geluid = (function () {
       busM.gain.setTargetAtTime(inst.muziek && !inst.dempen ? inst.volMuziek * 0.55 : 0, t, 0.05);
       busF.gain.setTargetAtTime(inst.fx && !inst.dempen ? inst.volFx * 0.6 : 0, t, 0.05);
     }
-    Object.keys(els).forEach((naam) => { els[naam].volume = fxVol(); });
-    if (eigenEl) eigenEl.volume = Math.max(0, Math.min(1, (inst.muziek && !inst.dempen ? inst.volMuziek * 0.7 : 0) * eigenF));
+    Object.keys(els).forEach((naam) => { els[naam].volume = elVol(naam); });
+    if (eigenEl) eigenEl.volume = Math.max(0, Math.min(1, (inst.muziek && !inst.dempen ? inst.volMuziek * 0.7 : 0) * eigenF * duikF));
   }
   // Browsers laten pas geluid toe na een toets of klik van de gebruiker.
   function ontgrendel() {
@@ -466,6 +469,15 @@ window.Geluid = (function () {
     if (eigenEl && (eigenDoel ? eigenEl.paused || eigenF < 1 : !eigenEl.paused)) fadeEigen(eigenDoel);
   }
 
+  // De duik: zolang een roepje klinkt, zakt de muziek naar 40% en komt daarna vloeiend terug.
+  setInterval(() => {
+    const doel = Date.now() < duikTot ? 0.4 : 1;
+    if (duikF === doel) return;
+    duikF += Math.sign(doel - duikF) * (doel < duikF ? 0.2 : 0.06);
+    if (Math.abs(doel - duikF) < 0.07) duikF = doel;
+    volumes();
+  }, 40);
+
   // Bewaker: houdt de browser de muziek tegen of valt ze stil, dan pakt dit ze vanzelf weer op zodra het mag.
   setInterval(() => {
     if (ctx && ctx.state !== 'running') { try { ctx.resume().then(() => zetMuziek(), () => {}); } catch (e) { /* oude browser */ } }
@@ -494,7 +506,8 @@ window.Geluid = (function () {
         const el = els[naam];
         clearTimeout(el.timer);
         const start = () => {
-          el.wil = true; el.muted = false; el.volume = fxVol();
+          el.wil = true; el.muted = false; el.volume = elVol(naam);
+          if (/^roep-/.test(naam)) duikTot = Date.now() + (isFinite(el.duration) ? el.duration : 2) * 1000 + 150;
           try { el.currentTime = Math.max(0, (o && o.vanaf) || 0); } catch (e) { /* begin dan bij het begin */ }
           const p = el.play();
           if (p && p.then) p.then(() => { el.vrij = true; el.fout = ''; }, (e) => { if (!e || e.name !== 'AbortError') el.fout = (e && e.name) || 'fout'; });
