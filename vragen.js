@@ -30,16 +30,26 @@ window.RESERVE = [
   { id: 'dune',     maand: 12, dag: 16, emoji: '🏜️', titel: 'Dune: Part Three gaat in première in de bioscoop' }
 ];
 
-// Ronde "Wazig!": een foto die langzaam scherp wordt, met vier antwoorden.
-// goed = het juiste antwoord, fout = drie foute, volledig = wat er bij de onthulling staat. Een vraag zonder 'goed' wordt overgeslagen.
+// Ronde "Wazig!": een foto die langzaam scherp wordt. De speler typt het antwoord zelf in.
+// toon = wat er bij de onthulling staat.
+// goed = alles wat goed gerekend wordt. Elke regel is één manier om het goed te hebben:
+//   'korfbal'                          dit woord moet in het antwoord staan
+//   [['konijn', 'rabbit'], ['cavia']]  uit elk groepje moet er één in het antwoord staan
+// Hoofdletters, accenten, spaties en een tikfout maken niet uit, en er mag tekst omheen staan.
+// bonus = extra punten als ook dit in het antwoord staat.
 // De foto's staan niet op de site: de presentator laadt ze op het tv-scherm (toets D).
 // Het bestand moet heten zoals de id, dus wazig-korfbal.jpg.
 window.WAZIG = [
-  { id: 'wazig-korfbal', vraag: 'Welke sport is dit?', goed: 'Korfbal', fout: ['Netbal', 'Basketbal', 'Handbal'] },
-  { id: 'wazig-dieren', vraag: 'Welke twee dieren zie je hier?', goed: 'Konijn en cavia', fout: ['Haas en hamster', 'Konijn en hamster', 'Chinchilla en cavia'] },
-  { id: 'wazig-strip', vraag: 'Welke stripfiguren zijn dit?', goed: 'Kwik, Kwek en Kwak', fout: ['Lizzy, Juultje en Babetje', 'Knabbel en Babbel', 'De Zware Jongens'] },
-  // bonus: na het kiezen mag je iets intypen voor extra punten (hier de achternaam)
-  { id: 'wazig-bn', vraag: "Welke BN'er is dit?", goed: 'Ewout', fout: ['Tim', 'Kaj', 'Ruben'], volledig: 'Ewout Genemans',
-    bonus: { vraag: 'Weet je ook zijn achternaam?', goed: ['Genemans'], punten: 20 } },
-  { id: 'wazig-attractie', vraag: 'Welke toeristische attractie is dit?', goed: 'Het Vrijheidsbeeld', fout: ['Christus de Verlosser', 'De Kleine Zeemeermin', 'Alcatraz'] }
+  { id: 'wazig-korfbal', vraag: 'Welke sport is dit?', toon: 'Korfbal',
+    goed: ['korfbal', 'korfballen', 'korfbalwedstrijd', 'korfball', 'korf bal'] },
+  { id: 'wazig-dieren', vraag: 'Welke twee dieren zie je hier?', toon: 'Konijn en cavia',
+    goed: [[['konijn', 'konijntje', 'konijnen', 'rabbit', 'bunny', 'dwergkonijn'], ['cavia', 'caviaatje', "cavia's", 'guinea pig', 'guineapig', 'hamster']]] },
+  { id: 'wazig-strip', vraag: 'Welke stripfiguren zijn dit?', toon: 'Kwik, Kwek en Kwak',
+    goed: [[['kwik'], ['kwek'], ['kwak']], [['huey'], ['dewey'], ['louie']], [['neefjes', 'neefje', 'nephews'], ['donald', 'duck']], 'de neefjes', 'kwikkwekkwak', 'kwik kwek en kwak',
+      [['kwik', 'kwick', 'quick'], ['kwek', 'kweck'], ['kwak', 'kwack', 'quack']]] },
+  { id: 'wazig-bn', vraag: "Welke BN'er is dit?", toon: 'Ewout Genemans',
+    goed: ['ewout', 'ewoud', 'genemans'],
+    bonus: { vraag: 'Achternaam erbij', goed: ['genemans', 'gennemans', 'geenemans'], punten: 20 } },
+  { id: 'wazig-attractie', vraag: 'Welke toeristische attractie is dit?', toon: 'Het Vrijheidsbeeld',
+    goed: ['vrijheidsbeeld', 'vrijheidsstandbeeld', 'vrijheidsbeeldje', 'vrijheid beeld', 'standbeeld van de vrijheid', 'statue of liberty', 'liberty statue', 'lady liberty', 'liberty island', 'freiheitsstatue', 'statue de la liberte', 'liberty'] }
 ];

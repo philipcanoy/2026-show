@@ -45,7 +45,7 @@
   const RIJEN = S.rijen || 3;       // aantal keer dat je een rij moet maken
   const PER_RIJ = 4;                 // nieuwsfeiten per rij
   // Ronde 2, "Wazig!": foto's die langzaam scherp worden
-  const WZ = (window.WAZIG || []).filter((w) => w.goed && (w.fout || []).length === 3);
+  const WZ = (window.WAZIG || []).filter((w) => Array.isArray(w.goed) && w.goed.length);
   const WT = S.wazigTijd || 20, W_WACHT = 5;      // na W_WACHT seconden verschijnen de antwoorden
   const isW = () => state.ronde === 'wazig';
   const akey = () => (isW() ? 'w' : 'q') + state.q;
@@ -123,46 +123,61 @@
     state = { phase: 'titel', ronde: 'wazig', spel: state.spel, q: 0, wn: WZ.length, scores: state.scores || {} };
     save();
   }
-  // Vergelijkt een ingetypt antwoord met het goede: hoofdletters, accenten en één of twee tikfouten tellen niet.
+  // Nakijken van een ingetypt antwoord. Hoofdletters, accenten en spaties tellen niet,
+  // een tikfout mag (twee bij lange woorden), en er mag tekst omheen staan.
   const kaal = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
-  function lijktOp(a, b) {
-    a = kaal(a); b = kaal(b);
-    if (!a || Math.abs(a.length - b.length) > 2) return false;
+  function afstand(a, b) {
     let rij = Array.from({ length: b.length + 1 }, (_, j) => j);
     for (let i = 1; i <= a.length; i++) {
       const nieuw = [i];
       for (let j = 1; j <= b.length; j++) nieuw[j] = Math.min(rij[j] + 1, nieuw[j - 1] + 1, rij[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
       rij = nieuw;
     }
-    return rij[b.length] <= (b.length > 5 ? 2 : 1);
+    return rij[b.length];
   }
+  // Staat `variant` ergens in `tekst`? We proberen elk stukje van één tot vijf woorden achter elkaar.
+  function bevat(tekst, variant) {
+    const v = kaal(variant), mag = v.length <= 4 ? 0 : v.length <= 7 ? 1 : 2;
+    const w = String(tekst).toLowerCase().normalize('NFD').split(/[^a-z0-9\u0300-\u036f']+/).map(kaal).filter(Boolean);
+    for (let i = 0; i < w.length; i++) {
+      let stuk = '';
+      for (let j = i; j < Math.min(w.length, i + 5); j++) {
+        stuk += w[j];
+        if (Math.abs(stuk.length - v.length) <= mag && afstand(stuk, v) <= mag) return true;
+      }
+    }
+    return false;
+  }
+  // Eén manier om het goed te hebben: een los woord, of groepjes waarvan er uit elk één moet voorkomen.
+  const klopt = (tekst, manier) => (typeof manier === 'string' ? bevat(tekst, manier)
+    : manier.every((groep) => [].concat(groep).some((variant) => bevat(tekst, variant))));
+  const isGoed = (tekst, w) => w.goed.some((m) => klopt(tekst, m));
+
   function askW(q) {
     seen = {};
     const w = WZ[q - 1];
     state.phase = 'question'; state.q = q;
-    state.w = { id: w.id, vraag: w.vraag, opties: schud([w.goed, ...w.fout]) };
+    state.w = { id: w.id, vraag: w.vraag };
     if (w.bonus) { state.w.bonus = w.bonus.vraag; state.w.bonusPts = w.bonus.punten; }
     state.dur = WT; state.start = Date.now(); state.deadline = state.start + WT * 1000;
-    state.results = null; state.goed = null; state.showScores = false;
+    state.results = null; state.antwoord = null; state.showScores = false;
     save();
   }
   // Goed antwoord: 150 punten aan het begin, aflopend naar 50 als de foto scherp is.
   function revealW() {
     const w = WZ[state.q - 1], given = answers[akey()] || {}, scores = state.scores || {}, results = {};
-    const goed = state.w.opties.indexOf(w.goed);
     Object.keys(players).forEach((pid) => {
       const a = given[pid];
-      if (!a || typeof a.keuze !== 'number') return;
-      const ok = a.keuze === goed;
+      if (!a || typeof a.tekst !== 'string') return;
+      const ok = isGoed(a.tekst, w);
       const t = seen[pid] ? seen[pid].t : state.deadline;
       const frac = Math.max(0, Math.min(1, (state.deadline - t) / (state.dur * 1000)));
-      // bonus: alleen bij een goed antwoord, en een tikfout mag
-      const bonus = !!(ok && w.bonus && typeof a.extra === 'string' && w.bonus.goed.some((g) => lijktOp(a.extra, g)));
+      const bonus = !!(ok && w.bonus && w.bonus.goed.some((g) => bevat(a.tekst, g)));
       const pts = ok ? 50 + Math.round(100 * frac) + (bonus ? w.bonus.punten : 0) : 0;
-      results[pid] = { ok, pts, keuze: a.keuze, bonus };
+      results[pid] = { ok, pts, bonus, tekst: a.tekst.slice(0, 40) };
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
-    state.goed = goed; state.antwoord = w.volledig || w.goed; state.results = results; state.scores = scores; state.phase = 'reveal';
+    state.antwoord = w.toon; state.results = results; state.scores = scores; state.phase = 'reveal';
     save();
   }
 
@@ -302,23 +317,28 @@
     </section>`;
   }
 
-  // Hoe wazig is de foto nu? Helemaal wazig aan het begin, scherp op 90% van de tijd.
+  // Hoe wazig is de foto nu? Helemaal wazig aan het begin, daarna snel helderder: halverwege
+  // zie je al vormen, op 85% van de tijd is hij scherp.
   function wazigheid() {
     if (state.phase !== 'question') return 0;
     const p = (Date.now() - state.start) / (state.dur * 1000);
-    return Math.pow(Math.max(0, 1 - p / 0.9), 1.3) * 7;      // in vmin
+    return Math.pow(Math.max(0, 1 - p / 0.85), 2.4) * 6.5;      // in vmin
   }
   function wazigHTML() {
-    const w = state.w || { opties: [] }, src = fotos[w.id], rev = state.phase === 'reveal';
-    const wacht = !rev && Date.now() - state.start < W_WACHT * 1000;
+    const w = state.w || {}, src = fotos[w.id], rev = state.phase === 'reveal';
+    const res = state.results || {};
+    const fout = Object.keys(res).filter((p) => !res[p].ok && players[p]);
     return `<section class="wz">
       <p class="kicker">Foto ${state.q} van ${total()}</p>
       <h1 class="rij-vraag">${esc(w.vraag || '')}</h1>
       <div class="wz-midden">
         <div class="wz-foto">${src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
     : `<p class="hint">Foto niet geladen.<br>Druk op D en kies ${esc(w.id || '')}.jpg</p>`}</div>
-        <div class="wz-opties ${wacht ? 'wacht' : ''}" id="wz-opties">${(w.opties || []).map((o, i) =>
-    `<div class="wz-optie k${i} ${rev ? (i === state.goed ? 'goed' : 'fout') : ''}"><b>${'ABCD'[i]}</b><span>${esc(rev && i === state.goed ? state.antwoord || o : o)}</span></div>`).join('')}${!rev && w.bonus ? `<p class="wz-bonus">⭐ ${esc(w.bonus)} +${w.bonusPts}</p>` : ''}</div>
+        <div class="wz-zij">${rev ? `<p class="wz-label">Het antwoord</p><p class="wz-antwoord">${esc(state.antwoord || '')}</p>
+          ${fout.length ? `<p class="wz-label">Niet goed</p><div class="wz-fout">${fout.map((p) => `<span>${avatarHTML(players[p], 'sm')}<i>${esc(res[p].tekst)}</i></span>`).join('')}</div>` : ''}`
+    : `<p class="wz-typ">⌨️ Typ je antwoord op je telefoon</p>
+          <p class="wz-uitleg">Eén kans. Hoe eerder goed, hoe meer punten.</p>
+          ${w.bonus ? `<p class="wz-bonus">⭐ ${esc(w.bonus)}: +${w.bonusPts}</p>` : ''}`}</div>
       </div>
       ${rev ? '<div id="result" class="result"></div>'
     : '<div class="status"><div id="timer" class="timer"></div><div class="answered"><b id="acount"></b><div id="alist" class="alist"></div></div></div>'}
@@ -410,7 +430,7 @@
     if ($('#alist')) {
       const given = answers[akey()] || {};
       const done = list.filter((p) => given[p.id]);
-      $('#acount').textContent = `${done.length} van ${list.length} hebben ${isW() ? 'gekozen' : 'een rij gemaakt'}`;
+      $('#acount').textContent = `${done.length} van ${list.length} hebben ${isW() ? 'geantwoord' : 'een rij gemaakt'}`;
       $('#alist').innerHTML = done.map((p) => avatarHTML(p, 'sm')).join('');
     }
     if ($('#result')) {
@@ -524,7 +544,7 @@
     answers = v || {};
     const given = answers[akey()] || {};
     Object.keys(given).forEach((pid) => {
-      const k = isW() ? String(given[pid].keuze) : (given[pid].volgorde || []).join();
+      const k = isW() ? String(given[pid].tekst) : (given[pid].volgorde || []).join();
         if (!seen[pid] || seen[pid].k !== k) seen[pid] = { k, t: Date.now() };
     });
     render();
@@ -536,9 +556,8 @@
     const el = $('#timer');
     if (el) { el.textContent = Math.max(0, rem); el.classList.toggle('low', rem <= 5); }
     if (isW()) {
-      const img = $('#wz-img'), op = $('#wz-opties');
+      const img = $('#wz-img');
       if (img) img.style.filter = `blur(${wazigheid().toFixed(2)}vmin)`;
-      if (op) op.classList.toggle('wacht', Date.now() - state.start < W_WACHT * 1000);
     }
     Geluid.muziek(gewenst());
     if (rem <= 0) reveal();

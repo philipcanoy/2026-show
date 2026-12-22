@@ -127,7 +127,7 @@
   // ---------- spelen ----------
   const isW = () => state.ronde === 'wazig';
   const ansKey = () => `show-ans-${room}-${state.spel || 0}-${isW() ? 'w' : ''}${state.q}`;
-  let wKeuze = null, wExtra = null;        // gekozen antwoord in de ronde Wazig!
+  let wTekst = null;        // ingestuurd antwoord in de ronde Wazig!
   const myScore = () => (state.scores && state.scores[pid]) || 0;
 
   // De rij zoals de speler hem nu heeft staan, en of hij is vastgezet.
@@ -184,39 +184,33 @@
   }
 
   function wazigVraagHTML() {
-    const w = state.w || { opties: [] };
+    const w = state.w || {};
     return `<p class="s-vraag">${esc(w.vraag || '')}</p>
-      <p class="sub" id="wz-wacht">👀 Kijk goed naar de tv…</p>
-      <div class="wz-knoppen" id="wz-knoppen" hidden>${(w.opties || []).map((o, i) =>
-    `<button type="button" class="wz-knop k${i}" data-w="${i}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>
-      ${w.bonus ? `<form class="wz-bonus" id="wz-bonus" hidden><label for="wz-extra">⭐ ${esc(w.bonus)} <b>+${w.bonusPts}</b></label>
-        <div><input id="wz-extra" maxlength="30" autocomplete="off" autocapitalize="words" placeholder="Typ hier"><button class="primary" type="submit">Stuur</button></div></form>` : ''}
+      <p class="sub">👀 Kijk naar de tv en typ wat je ziet</p>
+      <form class="wz-form" id="wz-form">
+        <input id="wz-in" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Jouw antwoord" enterkeyhint="send">
+        <button class="primary" type="submit">Stuur in</button>
+      </form>
+      ${w.bonus ? `<p class="wz-bonus">⭐ ${esc(w.bonus)}: +${w.bonusPts}</p>` : ''}
       <div class="pbar"><i id="pbar"></i></div>
-      <p class="hint" id="wz-hint">Je mag één keer kiezen. Hoe eerder goed, hoe meer punten.</p>`;
+      <p class="hint" id="wz-hint"></p>`;
   }
   function wzMark() {
-    const k = app.querySelector('#wz-knoppen');
-    if (!k) return;
-    k.querySelectorAll('button').forEach((b) => {
-      b.disabled = wKeuze != null || dicht;
-      b.classList.toggle('gekozen', Number(b.dataset.w) === wKeuze);
-    });
-    k.classList.toggle('vast', wKeuze != null || dicht);
-    const bf = app.querySelector('#wz-bonus');
-    if (bf) {
-      bf.hidden = wKeuze == null;
-      bf.querySelector('input').disabled = bf.querySelector('button').disabled = dicht || wExtra != null;
-      if (wExtra != null) { bf.querySelector('input').value = wExtra; bf.querySelector('button').textContent = '✓'; }
-    }
-    app.querySelector('#wz-hint').textContent = wKeuze != null ? 'Vastgezet ✓ Kijk naar de tv' : dicht ? 'Tijd is om' : 'Je mag één keer kiezen. Hoe eerder goed, hoe meer punten.';
+    const f = app.querySelector('#wz-form');
+    if (!f) return;
+    const op = wTekst != null || dicht;
+    f.querySelector('input').disabled = f.querySelector('button').disabled = op;
+    if (wTekst != null) f.querySelector('input').value = wTekst;
+    f.classList.toggle('vast', wTekst != null);
+    app.querySelector('#wz-hint').textContent = wTekst != null ? 'Ingestuurd ✓ Kijk naar de tv' : dicht ? 'Tijd is om'
+      : 'Je hebt één kans. Hoe eerder goed, hoe meer punten. Een tikfout is niet erg.';
   }
 
   function laadOrde() {
     if (isW()) {
       let b = null;
       try { b = JSON.parse(localStorage.getItem(ansKey()) || 'null'); } catch (e) { /* niets bewaard */ }
-      wKeuze = b && typeof b.keuze === 'number' ? b.keuze : null;
-      wExtra = b && typeof b.extra === 'string' ? b.extra : null;
+      wTekst = b && typeof b.tekst === 'string' ? b.tekst : null;
       return;
     }
     let bewaard = null;
@@ -274,15 +268,15 @@
     if (state.phase === 'aftel') return '<p class="s-vraag">' + (state.aftelNaar > 1 ? (isW() ? 'Volgende foto!' : 'Volgende rij!') : 'Daar gaan we!') + '</p><div class="p-aftel" id="p-aftel"></div><p class="sub">Kijk naar de tv</p>';
     if (isW() && state.phase === 'question') return wazigVraagHTML();
     if (isW() && state.phase === 'reveal') {
-      const r = state.results && state.results[pid], w = state.w || { opties: [] };
+      const r = state.results && state.results[pid], w = state.w || {};
       const head = r && r.ok ? `<div class="big">🎉</div><h2>Goed! +${r.pts}</h2>${r.bonus ? `<p class="sub">⭐ Inclusief ${w.bonusPts} bonuspunten</p>` : ''}`
-        : r ? '<div class="big">😬</div><h2>Helaas, fout</h2>' : '<div class="big">⏰</div><h2>Niet gekozen</h2>';
-      return `${head}<p class="sub">Het goede antwoord:</p><p class="score-big wz-antwoord">${esc(state.antwoord || w.opties[state.goed] || '')}</p>`;
+        : r ? `<div class="big">😬</div><h2>Helaas, fout</h2><p class="sub">Jij typte: ${esc(r.tekst || '')}</p>` : '<div class="big">⏰</div><h2>Niets ingestuurd</h2>';
+      return `${head}<p class="sub">Het goede antwoord:</p><p class="score-big wz-antwoord">${esc(state.antwoord || '')}</p>`;
     }
     if (isW() && (state.phase === 'intro' || state.phase === 'titel')) {
       return `<div class="big">🔍</div><h2>Wazig!</h2>
-        <p class="sub">Op de tv komt een wazige foto die langzaam scherp wordt. Kies hier het goede antwoord.</p>
-        <p class="sub">Je mag één keer kiezen. Hoe eerder je het goed hebt, hoe meer punten: van 150 naar 50.</p>`;
+        <p class="sub">Op de tv komt een wazige foto die langzaam scherp wordt. Typ hier wat je ziet.</p>
+        <p class="sub">Je hebt één kans per foto. Hoe eerder je het goed hebt, hoe meer punten: van 150 naar 50. Een tikfout is niet erg.</p>`;
     }
     if (state.phase === 'question') return questionHTML();
     if (state.phase === 'reveal') {
@@ -389,36 +383,26 @@
         const left = Math.max(0, 1 - (Date.now() - t0) / dur);
         const bar = document.querySelector('#pbar');
         if (bar) bar.style.width = left * 100 + '%';
-        // Wazig!: de antwoorden komen pas na vijf seconden, of meteen als je al gekozen had
-        const kn = document.querySelector('#wz-knoppen');
-        if (kn && kn.hidden && (Date.now() - t0 >= 5000 || wKeuze != null)) { kn.hidden = false; document.querySelector('#wz-wacht').hidden = true; }
         if (!left) { clearInterval(tick); los(); dicht = true; markChoice(); wzMark(); }
       }, 100);
     }
   }
 
   app.addEventListener('submit', (e) => {
-    if (e.target.id !== 'wz-bonus') return;
+    if (e.target.id !== 'wz-form') return;
     e.preventDefault();
-    const tekst = e.target.querySelector('input').value.trim();
-    if (!tekst || wKeuze == null || wExtra != null || dicht || state.phase !== 'question') return;
-    wExtra = tekst.slice(0, 30);
-    localStorage.setItem(ansKey(), JSON.stringify({ keuze: wKeuze, extra: wExtra }));
-    DB.set(`${base}/answers/w${state.q}/${pid}`, { keuze: wKeuze, extra: wExtra });
+    const tekst = e.target.querySelector('input').value.trim().slice(0, 40);
+    if (!tekst || wTekst != null || dicht || state.phase !== 'question') return;
+    wTekst = tekst;
+    localStorage.setItem(ansKey(), JSON.stringify({ tekst }));
+    DB.set(`${base}/answers/w${state.q}/${pid}`, { tekst });
     wzMark();
+    if (navigator.vibrate) navigator.vibrate(30);
+    document.activeElement && document.activeElement.blur();
   });
   app.addEventListener('click', (e) => {
     if (e.target.closest('#demo-verder')) { demoN = (demoN + 1) % DEMO_STAPPEN.length; return demo(); }
     if (e.target.closest('#demo-terug')) { demoN = Math.max(0, demoN - 1); return demo(); }
-    const wk = e.target.closest('[data-w]');
-    if (wk && isW() && state.phase === 'question' && wKeuze == null && !dicht) {
-      wKeuze = Number(wk.dataset.w);
-      localStorage.setItem(ansKey(), JSON.stringify({ keuze: wKeuze }));
-      DB.set(`${base}/answers/w${state.q}/${pid}`, { keuze: wKeuze });
-      wzMark();
-      if (navigator.vibrate) navigator.vibrate(30);
-      return;
-    }
     if (e.target.closest('#klaar') && !vast && !dicht) {
       vast = true;
       stuur();
