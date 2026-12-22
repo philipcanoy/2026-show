@@ -855,8 +855,9 @@
   function geluidBij() {
     const fk = [state.spel, state.phase, state.q].join('|');
     const scores = !!state.showScores && state.phase !== 'end';
-    // Scorebord en de stand na een ronde: het zelfgekozen scorebordgeluid, als dat er is
-    const bord = scores || (state.phase === 'rondeuit' && !!state.stand);
+    // Scorebord, het podium na een ronde en De stand daarna: één keer het zelfgekozen scorebordgeluid,
+    // dat gewoon doorloopt als je van het podium naar De stand gaat.
+    const bord = scores || state.phase === 'rondeuit';
     if (bord && !stondOpScores) Geluid.stop('winnaar');
     if (bord && !stondOpScores && faseKey !== '' && Geluid.heeft('scorebord')) { Geluid.cue('scorebord'); stilte(Geluid.duur('scorebord') + 0.3); }
     if (!bord && stondOpScores) { Geluid.stop('scorebord'); muziekVanaf = 0; }
@@ -871,7 +872,7 @@
       // na het aftellen klinkt het aftelgeluid nog even uit; anders begint de quizmuziek meteen
       if (wasAftel) stilte(state.q === 1 ? Math.min(6, Math.max(1.5, Geluid.duur('aftel') - (AFTEL + 1) + 0.2)) : 1.7);
     } else if (state.phase === 'reveal') Geluid.cue('goed', 0.35);      // altijd hetzelfde vrolijke geluid
-    else if (state.phase === 'rondeuit') { Geluid.cue('winnaar'); stilte(7.5); }
+    else if (state.phase === 'rondeuit') { if (!Geluid.heeft('scorebord')) { Geluid.cue('winnaar'); stilte(7.5); } }
     else if (state.phase === 'end') {
       if (Geluid.heeft('eindstand')) { Geluid.cue('eindstand'); stilte(Geluid.duur('eindstand') + 0.3); }
       else { Geluid.cue('winnaar'); stilte(7.5); }
