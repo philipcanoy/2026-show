@@ -483,8 +483,9 @@ body.tv #stage { padding-bottom: 3vh; }
 /* ronde Wazig!: tv */
 .wz { display: flex; flex-direction: column; gap: 1.6vh; min-height: 0; height: 100%; }
 .wz-midden { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 2.5vw; align-items: center; }
-.wz-foto { height: 100%; min-height: 0; border-radius: 1.4em; overflow: hidden; background: #0b0820; display: grid; place-items: center; box-shadow: 0 1vh 4vh rgba(0, 0, 0, .5); }
-.wz-foto img { width: 100%; height: 100%; object-fit: contain; transform: scale(1.04); transition: filter .25s linear; will-change: filter; }
+.wz-foto { position: relative; height: 100%; min-height: 0; border-radius: 1.4em; overflow: hidden; background: #0b0820; display: grid; place-items: center; box-shadow: 0 1vh 4vh rgba(0, 0, 0, .5); }
+/* Los van de hoogte van de foto zelf: anders rekt Safari een staande foto uit en valt het gezicht buiten beeld. */
+.wz-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: scale(1.04); transition: filter .25s linear; will-change: filter; }
 .wz-opties { display: grid; gap: 1.4vh; transition: opacity .5s, transform .5s; }
 .wz-opties.wacht { opacity: 0; transform: translateX(3vw); }
 .wz-optie { display: grid; grid-template-columns: 2.2em 1fr; align-items: center; gap: .7em; padding: .55em .8em; border-radius: 1em; background: var(--kl); color: #17122e; font-weight: 800; font-size: 1.25em; transition: opacity .4s, transform .4s; }
