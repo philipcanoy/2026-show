@@ -83,6 +83,29 @@
         // vijf artiesten, het kopje van de minuten en het getal. Lukt dat niet, dan gelden de vaste plekken.
         const H = 960, B = 540, y0 = Math.round(H * .52), y1 = Math.round(H * .92);
         c.width = B; c.height = H; g.drawImage(im, 0, 0, B, H);
+        // Een ander soort kaart: de vijf topnummers, elk met een hoesje dat per plek kleiner wordt. Links staan
+        // de cijfers 1 tot en met 5, elk midden voor zijn hoesje. Daaruit rekenen we uit waar de rijen liggen.
+        // De vakjes gaan open van plek 5 naar plek 1, steeds eerst het hoesje en dan de titel.
+        {
+          const sx = Math.round(B * .05), sb = Math.round(B * .055), sy = Math.round(H * .22), sh = Math.round(H * .63);
+          const q = g.getImageData(sx, sy, sb, sh).data, cij = [];
+          let v = -1, lg = 0, vol = 0;   // vol: een rij die bijna helemaal oplicht is de kleurengloed, geen cijfer
+          for (let y = 0; y <= sh; y++) {
+            let n = 0;
+            if (y < sh) for (let x = 0; x < sb; x++) { const i = (y * sb + x) * 4; if (q[i] > 140 && q[i] - q[i + 2] > 40) n++; }
+            if (n > 0) { if (v < 0) { v = y; vol = 0; } lg = 0; if (n > sb * .6) vol = 1; }
+            else if (v >= 0 && ++lg > 2) { const t = (sy + v) / H * 100, o = (sy + y - lg + 1) / H * 100; if (!vol && o - t > .8 && o - t < 4) cij.push((t + o) / 2); v = -1; }
+          }
+          if (cij.length === 5) {
+            const D = [1, 2, 3, 4].map((i) => cij[i] - cij[i - 1]), d = (D[0] - D[3]) / 3, h1 = (D[0] + D[1] + D[2] + D[3]) / 4 + 2 * d;
+            if (d >= 0 && d < 2.5 && h1 > 6 && h1 < 16) {
+              const st = []; let t = cij[0] - h1 / 2;
+              for (let i = 0; i < 5; i++) { const h = h1 - i * d, b = h * 16 / 9 + 1.2; st.push([[[12, t - .2, b, h + .4]], [[12 + b, t - .2, 88 - b, h + .4]]]); t += h; }
+              WRG[k] = st.reverse().flat();
+              return;
+            }
+          }
+        }
         const p = g.getImageData(Math.round(B * .07), y0, Math.round(B * .36), y1 - y0), pb = p.width, banden = [];
         let van = -1, leeg = 0;
         for (let y = 0; y <= p.height; y++) {
@@ -1091,7 +1114,7 @@
   function wrapHTML() {
     const w = WR[state.q - 1] || { naam: '?', artiesten: [] }, rev = state.phase === 'reveal', res = state.results || {};
     const src = w.beeld && fotos[w.beeld];
-    const regels = wrapRegels(w), open = wrapOpen(src ? WR_DEK.length : regels.length);
+    const regels = wrapRegels(w), open = wrapOpen(src ? (WRG[w.beeld] || WR_DEK).length : regels.length);
     // De afbeelding van Spotify heeft altijd dezelfde indeling: de vakjes dekken de gegevens af en verdwijnen één voor één.
     const kaart = src ? `<div class="wr-beeld" id="wr-kaart"><div class="wr-plaat"><img src="${src}" alt="">${(WRG[w.beeld] || WR_DEK).map((vakken, i) => vakken.map(([x, y, b, hh]) =>
       `<i class="wr-dek${i < open ? ' open' : ''}" data-stap="${i}" style="left:${x}%;top:${y > 50 && !WRG[w.beeld] ? y + (WRDY[w.beeld] || 0) : y}%;width:${b}%;height:${hh}%"></i>`).join('')).join('')}${WR_REST.map(([x, y, b, hh]) =>
