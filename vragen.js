@@ -39,20 +39,8 @@ window.RESERVE = [
 // bonus = extra punten als ook dit in het antwoord staat.
 // De foto's staan niet op de site: de presentator laadt ze op het tv-scherm (toets D).
 // Het bestand moet heten zoals de id, dus wazig-korfbal.jpg.
-window.WAZIG = [
-  { id: 'wazig-korfbal', vraag: 'Welke sport is dit?', toon: 'Korfbal', fout: ['Basketbal', 'Handbal', 'Netbal'],
-    goed: ['korfbal', 'korfballen', 'korfbalwedstrijd', 'korfball', 'korf bal'] },
-  { id: 'wazig-dieren', vraag: 'Welke twee dieren zie je hier?', toon: 'Konijn en cavia', fout: ['Hamster en konijn', 'Kat en cavia', 'Haas en rat'],
-    goed: [[['konijn', 'konijntje', 'konijnen', 'rabbit', 'bunny', 'dwergkonijn'], ['cavia', 'caviaatje', "cavia's", 'guinea pig', 'guineapig', 'hamster']]] },
-  { id: 'wazig-strip', vraag: 'Welke stripfiguren zijn dit?', toon: 'Kwik, Kwek en Kwak', fout: ['De Zware Jongens', 'Knabbel en Babbel', 'De Smurfen'],
-    goed: [[['kwik'], ['kwek'], ['kwak']], [['huey'], ['dewey'], ['louie']], [['neefjes', 'neefje', 'nephews'], ['donald', 'duck']], 'de neefjes', 'kwikkwekkwak', 'kwik kwek en kwak',
-      [['kwik', 'kwick', 'quick'], ['kwek', 'kweck'], ['kwak', 'kwack', 'quack']]] },
-  { id: 'wazig-bn', vraag: "Welke BN'er is dit?", toon: 'Ewout Genemans', fout: ['Johnny de Mol', 'Tim Hofman', 'Art Rooijakkers'],
-    goed: ['ewout', 'ewoud', 'genemans'],
-    bonus: { vraag: 'Achternaam erbij', goed: ['genemans', 'gennemans', 'geenemans'], punten: 20 } },
-  { id: 'wazig-attractie', vraag: 'Welke toeristische attractie is dit?', toon: 'Het Vrijheidsbeeld', fout: ['De Eiffeltoren', 'Christus de Verlosser', 'De Big Ben'],
-    goed: ['vrijheidsbeeld', 'vrijheidsstandbeeld', 'vrijheidsbeeldje', 'vrijheid beeld', 'standbeeld van de vrijheid', 'statue of liberty', 'liberty statue', 'lady liberty', 'liberty island', 'freiheitsstatue', 'statue de la liberte', 'liberty'] }
-];
+// De vaste foto's uit de testfase zijn eruit: de ronde bestaat nu uit de geladen kinderfoto's (kinderfoto-NAAM.jpg).
+window.WAZIG = [];
 
 // Ronde "Dichtst erbij!": een schatvraag met een getal. Wie er het dichtst bij zit krijgt de meeste punten.
 // id = de naam van het fotobestand (schat-milka.jpg); laden met toets D, net als de andere foto's.
