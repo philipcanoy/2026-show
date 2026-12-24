@@ -1033,11 +1033,11 @@
   }
 
   // Hoe wazig is de foto nu? Helemaal wazig aan het begin, daarna snel helderder: halverwege
-  // zie je al vormen, op 85% van de tijd is hij scherp.
+  // zie je al vormen, na 15 seconden (wazigScherp in config.js) is hij helemaal scherp.
   function wazigheid() {
     if (state.phase !== 'question') return 0;
-    const p = (Date.now() - state.start) / (state.dur * 1000);
-    return Math.pow(Math.max(0, 1 - p / 0.85), 2.4) * 6.5;      // in vmin
+    const p = (Date.now() - state.start) / (Math.min(S.wazigScherp || 15, state.dur * .85) * 1000);
+    return Math.pow(Math.max(0, 1 - p), 2.4) * 6.5;      // in vmin
   }
   function schatHTML() {
     const s = state.s || {}, rev = state.phase === 'reveal', res = state.results || {}, src = fotos[s.id];

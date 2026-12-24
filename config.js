@@ -43,7 +43,8 @@ window.SHOW = {
   topTijd: 90,          // seconden om de Top 10 in te vullen
   topPunten: 10,        // punten per plek: plek 10 is 10 keer zoveel, plek 1 één keer
   wrapTijd: 40,         // seconden waarin een Wrapped regel voor regel in beeld komt
-  wazigTijd: 30,        // seconden waarin een wazige foto scherp wordt
+  wazigTijd: 30,        // seconden om een wazige foto te raden
+  wazigScherp: 15,      // na zoveel seconden is de foto helemaal scherp
   startPunten: 0,       // niemand begint met punten: ronde 1 is zonder winkel
   boete: 50,            // met een verdubbelaar kost een misser dit aantal punten
   prijzen: { x2: 40, hint: 40, schild: 50, mc: 40 },   // gewone prijs (middenmoot); onderste derde de helft, bovenste derde het dubbele. x2 is per vraag in de ronde: bij 5 vragen dus 200
