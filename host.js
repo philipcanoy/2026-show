@@ -47,7 +47,8 @@
   const RIJEN = S.rijen || 3;       // aantal keer dat je een rij moet maken
   const PER_RIJ = 4;                 // nieuwsfeiten per rij
   // Ronde 2, "Wazig!": foto's die langzaam scherp worden
-  const WZ = (window.WAZIG || []).filter((w) => Array.isArray(w.goed) && w.goed.length);
+  // Wazig!: de vaste foto's uit vragen.js, en daarna elke geladen kinderfoto (kinderfoto-NAAM.jpg): 'Wie is dit?'
+  const WZ0 = (window.WAZIG || []).filter((w) => Array.isArray(w.goed) && w.goed.length), WZ = WZ0.slice();
   const WT = S.wazigTijd || 20, W_WACHT = 5;      // na W_WACHT seconden verschijnen de antwoorden
   const SC = (window.SCHAT || []).filter((s) => s.vraag && typeof s.antwoord === 'number');
   // Ronde 4, "Spotify Wrapped": van wie is deze Wrapped? De gegevens staan niet op de site:
@@ -115,6 +116,11 @@
       lijst.push({ naam, ook: [], artiesten: [], nummer: '', beeld: k });
     });
     WR = lijst.sort((a, b) => wHash(a.naam) - wHash(b.naam) || (a.naam < b.naam ? -1 : 1));
+    const kind = Object.keys(fotos).filter((k) => /^kinderfoto-./.test(k)).map((k) => {
+      const naam = k.slice(11).split('-').filter(Boolean).map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(' ');
+      return { id: k, kind: true, vraag: 'Wie is dit?', toon: naam, goed: [naam.toLowerCase(), naam.split(' ')[0].toLowerCase()] };
+    }).sort((a, b) => wHash(a.toon + 'k') - wHash(b.toon + 'k') || (a.toon < b.toon ? -1 : 1));
+    WZ.length = 0; WZ.push(...WZ0, ...kind);
   }
   bouwWR();
   const PT = S.wrapTijd || 40;
@@ -675,7 +681,9 @@
     const w = WZ[q - 1];
     state.phase = 'question'; state.q = q;
     state.w = { id: w.id, vraag: w.vraag };
-    state.mc = Array.isArray(w.fout) ? maakKeuzes(w.toon, w.fout) : null;
+    // Bij een kinderfoto zijn de foute keuzes andere namen: van de andere kinderfoto's, de Wrappeds en de spelers.
+    const namen = w.kind ? WZ.filter((x) => x.kind).map((x) => x.toon).concat(WR.map((x) => x.naam.split(/\s+/)[0]), Object.values(players).map((p) => String(p.naam || '').trim().split(/\s+/)[0])).filter(Boolean) : null;
+    state.mc = w.kind ? (namen.length > 1 ? maakKeuzes(w.toon, namen) : null) : Array.isArray(w.fout) ? maakKeuzes(w.toon, w.fout) : null;
     if (w.bonus) { state.w.bonus = w.bonus.vraag; state.w.bonusPts = w.bonus.punten; }
     state.dur = WT; state.start = Date.now(); state.deadline = state.start + WT * 1000;
     state.results = null; state.antwoord = null; state.showScores = false;
@@ -1717,7 +1725,7 @@
   // ---------- materiaal: foto's en geluiden in één keer laden, of alles in één bestand opslaan om te delen ----------
   const SOORT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', aac: 'audio/aac' };
   const uitgang = (naam) => ((naam || '').match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
-  const fotoId = (id) => /^wrapped-./.test(id) || EV[id] || (window.WAZIG || []).some((w) => w.id === id) || (window.SCHAT || []).some((s) => s.id === id);
+  const fotoId = (id) => /^(wrapped|kinderfoto)-./.test(id) || EV[id] || (window.WAZIG || []).some((w) => w.id === id) || (window.SCHAT || []).some((s) => s.id === id);
   const crc32 = (() => {
     const t = new Uint32Array(256);
     for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
