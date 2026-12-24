@@ -62,7 +62,7 @@
   const wHash = (s) => { let x = 7; for (const c of wSlug(s)) x = (x * 31 + c.charCodeAt(0)) % 9973; return x; };
   // Een topgenre van twee regels schuift de lijstjes op de afbeelding omhoog. Per afbeelding meten we waar
   // het kopje 'Topartiesten' begint; de vakjes schuiven evenveel mee (in procenten van de hoogte).
-  const WRDY = {};
+  const WRDY = {}, WRG = {};
   function meetWR(k) {
     if (k in WRDY || !fotos[k]) return;
     WRDY[k] = 0;
@@ -76,6 +76,27 @@
           let n = 0;
           for (let x = 0; x < 55; x++) { const i = (y * 55 + x) * 4; if (d[i] > 120 && d[i + 2] < 200) n++; }
           if (n > 2) { WRDY[k] = Math.max(-4, Math.min(2, (250 + y) / 480 * 100 - 56.9)); break; }
+        }
+        // Spotify maakt de letters groter of kleiner naar de lengte van de namen, dus de regels staan niet op elke
+        // kaart even ver uit elkaar. We zoeken de regels zelf op: in de linkerkolom staan onder elkaar het kopje,
+        // vijf artiesten, het kopje van de minuten en het getal. Lukt dat niet, dan gelden de vaste plekken.
+        const H = 960, B = 540, y0 = Math.round(H * .52), y1 = Math.round(H * .92);
+        c.width = B; c.height = H; g.drawImage(im, 0, 0, B, H);
+        const p = g.getImageData(Math.round(B * .07), y0, Math.round(B * .36), y1 - y0), pb = p.width, banden = [];
+        let van = -1, leeg = 0;
+        for (let y = 0; y <= p.height; y++) {
+          let n = 0;
+          if (y < p.height) for (let x = 0; x < pb; x++) { if (p.data[(y * pb + x) * 4] > 110) n++; }
+          if (n > 1) { if (van < 0) van = y; leeg = 0; }
+          else if (van >= 0 && ++leeg > 2) { banden.push([(y0 + van) / H * 100, (y0 + y - leeg + 1) / H * 100]); van = -1; }
+        }
+        if (banden.length === 8) {
+          const r = banden.slice(1, 6), tus = (r[1][0] - r[0][1]) / 2, nr = banden[7];
+          const vak = (x, b, i) => { const t = i ? (r[i - 1][1] + r[i][0]) / 2 : r[0][0] - tus, o = i < 4 ? (r[i][1] + r[i + 1][0]) / 2 : r[4][1] + tus; return [x, t, b, o - t]; };
+          const mt = nr[0] - 1, mh = nr[1] - nr[0] + 2;
+          WRG[k] = [[[6, mt, 40, mh]], [vak(6, 42, 0), [15, 5.5, 70, 39.4]], [vak(51, 43, 0)],
+            [vak(6, 42, 1)], [vak(6, 42, 2)], [vak(6, 42, 3)], [vak(6, 42, 4)],
+            [vak(51, 43, 1)], [vak(51, 43, 2)], [vak(51, 43, 3)], [vak(51, 43, 4)], [[51, mt, 44, 91.5 - mt]]];
         }
       } catch (e) { /* dan blijven de vakjes op de gewone plek */ }
     };
@@ -1064,8 +1085,8 @@
     const src = w.beeld && fotos[w.beeld];
     const regels = wrapRegels(w), open = wrapOpen(src ? WR_DEK.length : regels.length);
     // De afbeelding van Spotify heeft altijd dezelfde indeling: de vakjes dekken de gegevens af en verdwijnen één voor één.
-    const kaart = src ? `<div class="wr-beeld" id="wr-kaart"><div class="wr-plaat"><img src="${src}" alt="">${WR_DEK.map((vakken, i) => vakken.map(([x, y, b, hh]) =>
-      `<i class="wr-dek${i < open ? ' open' : ''}" data-stap="${i}" style="left:${x}%;top:${y > 50 ? y + (WRDY[w.beeld] || 0) : y}%;width:${b}%;height:${hh}%"></i>`).join('')).join('')}${WR_REST.map(([x, y, b, hh]) =>
+    const kaart = src ? `<div class="wr-beeld" id="wr-kaart"><div class="wr-plaat"><img src="${src}" alt="">${(WRG[w.beeld] || WR_DEK).map((vakken, i) => vakken.map(([x, y, b, hh]) =>
+      `<i class="wr-dek${i < open ? ' open' : ''}" data-stap="${i}" style="left:${x}%;top:${y > 50 && !WRG[w.beeld] ? y + (WRDY[w.beeld] || 0) : y}%;width:${b}%;height:${hh}%"></i>`).join('')).join('')}${WR_REST.map(([x, y, b, hh]) =>
       `<i class="wr-dek${rev ? ' open' : ''}" data-stap="99" style="left:${x}%;top:${y}%;width:${b}%;height:${hh}%"></i>`).join('')}</div></div>`
       : `<div class="wr-kaart" id="wr-kaart">${regels.map(([ic, kop, tekst], i) => `<div class="wr-regel${i === 0 ? ' groot' : ''}${i < open ? ' open' : ''}" data-stap="${i}" style="--n:${i}">
           <span class="wr-ic">${ic}</span><span class="wr-kop">${esc(kop)}</span><b>${esc(tekst)}</b><i class="wr-dicht">?</i></div>`).join('')}</div>`;
