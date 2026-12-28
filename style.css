@@ -142,7 +142,7 @@ body.tv { display: flex; flex-direction: column; overflow: hidden; font-size: cl
 .tl-item.new { background: var(--teal); color: #012; animation: slide .6s cubic-bezier(.2, 1.4, .4, 1); }
 .tl-item.new .tl-m { color: #012; }
 @keyframes slide { from { transform: translateX(-30vw); opacity: 0; } }
-.tl-m { width: 5.6em; flex: none; color: var(--gold); font-weight: 800; text-transform: capitalize; }
+.tl-m { width: 7.6em; flex: none; color: var(--gold); font-weight: 800; text-transform: capitalize; }
 .tl-e { font-size: 1.3em; }
 .tl-t { line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
@@ -354,7 +354,7 @@ body.tv #stage { padding-bottom: 3vh; }
 /* antwoordscherm: tijdlijn van links naar rechts, zonder tegels */
 .zo-rij { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.2vw; align-content: center; position: relative; }
 .zo { display: grid; gap: 1.1em; align-content: start; animation: slide .6s cubic-bezier(.2, 1.2, .4, 1) both; animation-delay: calc(var(--n) * .45s); }
-.zo-maand { font-family: var(--font-display); font-size: 2.3em; color: var(--teal); text-transform: capitalize; display: flex; align-items: center; gap: .45em; padding-bottom: .45em; border-bottom: .09em solid rgba(255, 255, 255, .22); position: relative; }
+.zo-maand { font-family: var(--font-display); font-size: 1.7em; white-space: nowrap; color: var(--teal); text-transform: capitalize; display: flex; align-items: center; gap: .45em; padding-bottom: .45em; border-bottom: .09em solid rgba(255, 255, 255, .22); position: relative; }
 .zo-maand span { font-size: .6em; color: #2b1d00; background: var(--gold); width: 1.7em; height: 1.7em; border-radius: 50%; display: grid; place-items: center; flex: none; }
 .zo-maand::after { content: ""; position: absolute; left: 0; bottom: -.24em; width: .4em; height: .4em; border-radius: 50%; background: var(--gold); }
 .zo:not(:last-child) .zo-maand { margin-right: -2.2vw; }

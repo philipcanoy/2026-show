@@ -44,7 +44,7 @@
 
   // ---------- spelverloop ----------
   const fotos = {};
-  const RIJEN = S.rijen || 3;       // aantal keer dat je een rij moet maken
+  const RIJEN = S.rijen || 5;       // aantal keer dat je een rij moet maken
   const PER_RIJ = 4;                 // nieuwsfeiten per rij
   // Ronde 2, "Wazig!": foto's die langzaam scherp worden
   // Wazig!: de vaste foto's uit vragen.js, en daarna elke geladen kinderfoto (kinderfoto-NAAM.jpg): 'Wie is dit?'
@@ -165,7 +165,7 @@
   const schud = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
   const opVolgorde = (ids) => [...ids].sort((a, b) => (eerder(EV[a], EV[b]) ? -1 : 1));
 
-  // Kies per rij vier feiten uit vier verschillende maanden; geen feit komt twee keer voor.
+  // Kies per rij vier feiten van vier verschillende dagen; geen feit komt twee keer voor.
   function kiesRijen() {
     for (let poging = 0; poging < 50; poging++) {
       const pot = schud(window.TIJDLIJN.map((e) => e.id));
@@ -173,7 +173,7 @@
       while (sets.length < RIJEN) {
         const rij = [];
         for (const id of [...pot]) {
-          if (rij.length < PER_RIJ && rij.every((x) => EV[x].maand !== EV[id].maand)) {
+          if (rij.length < PER_RIJ && rij.every((x) => EV[x].maand !== EV[id].maand || EV[x].dag !== EV[id].dag)) {
             rij.push(id); pot.splice(pot.indexOf(id), 1);
           }
         }
@@ -821,7 +821,7 @@
     return (ids || []).map((id) => {
       const e = EV[id];
       return `<div class="tl-item ${id === hi ? 'new' : ''}">
-        <span class="tl-m">${MAANDEN[e.maand]}</span>
+        <span class="tl-m">${datum(e)}</span>
         <span class="tl-e">${e.emoji}</span>
         <span class="tl-t">${esc(e.titel)}</span></div>`;
     }).join('');
@@ -1201,7 +1201,7 @@
       }
       if (isReveal) {
         return `<div class="zo" style="--n:${i}">
-          <p class="zo-maand"><span>${i + 1}</span>${MAANDEN[e.maand]}</p>
+          <p class="zo-maand"><span>${i + 1}</span>${datum(e)}</p>
           <div class="zo-beeld">${src ? `<img src="${src}" alt="">` : `<span class="zo-groot">${e.emoji}</span>`}${src ? `<span class="zo-emo">${e.emoji}</span>` : ''}</div>
           <p class="zo-tekst">${e.bron ? `<em>${esc(e.bron)}</em>` : ''}<b>${esc(e.titel)}</b></p>
         </div>`;

@@ -166,10 +166,10 @@
 
   // Voorbeeld voor de uitleg: vier feiten uit 2025, in de goede volgorde genummerd 0 t/m 3.
   const DEMO = [
-    { emoji: '🇺🇸', titel: 'Trump wordt opnieuw beëdigd als president', maand: 'januari' },
-    { emoji: '⛪', titel: 'Leo XIV wordt de nieuwe paus', maand: 'mei' },
-    { emoji: '🗳️', titel: 'D66 wint de Tweede Kamerverkiezingen', maand: 'oktober' },
-    { emoji: '🏎️', titel: 'Lando Norris wordt wereldkampioen Formule 1', maand: 'december' }
+    { emoji: '🇺🇸', titel: 'Trump wordt opnieuw beëdigd als president', maand: '20 januari' },
+    { emoji: '⛪', titel: 'Leo XIV wordt de nieuwe paus', maand: '8 mei' },
+    { emoji: '🗳️', titel: 'D66 wint de Tweede Kamerverkiezingen', maand: '29 oktober' },
+    { emoji: '🏎️', titel: 'Lando Norris wordt wereldkampioen Formule 1', maand: '7 december' }
   ];
   const DEMO_STAPPEN = [
     { orde: [2, 0, 3, 1], tekst: 'Je krijgt steeds vier nieuwsfeiten, door elkaar.' },
@@ -599,7 +599,7 @@
       return `${head}<ol class="v-uitslag">${state.juist.map((id, i) => {
         const e = EV[id];
         const ok = r && r.volgorde && r.volgorde[i] === id;
-        return `<li class="${r ? (ok ? 'ok' : 'fout') : ''}"><span>${e.emoji}</span><b>${esc(e.kort || e.titel)}</b><i>${MAANDEN[e.maand]}</i></li>`;
+        return `<li class="${r ? (ok ? 'ok' : 'fout') : ''}"><span>${e.emoji}</span><b>${esc(e.kort || e.titel)}</b><i>${datum(e)}</i></li>`;
       }).join('')}</ol>${standRegel()}`;
     }
     if (state.phase === 'intro' || state.phase === 'titel') {

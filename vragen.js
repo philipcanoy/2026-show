@@ -1,19 +1,27 @@
 // Ronde "Op een rij!": nieuwsfeiten van het afgelopen jaar.
-// maand = 1 t/m 12, dag bepaalt de volgorde binnen een maand.
+// maand = 1 t/m 12 en dag = de datum; die staat bij de onthulling voluit in beeld (3 januari).
 // kort = de korte titel op de telefoon, titel = de kop van het bericht, bron = waar het stond (zonder datum).
 // De foto's staan niet op de site: de presentator laadt ze op het tv-scherm
 // met de knop "Foto's". Het bestand moet heten zoals de id, dus maduro.jpg.
 window.TIJDLIJN = [
+  { id: 'vondel',    maand: 1,  dag: 1,  emoji: '🔥', kort: 'Vondelkerk in Amsterdam brandt uit', bron: 'NOS Nieuws', titel: 'Brand verwoest Vondelkerk in Amsterdam, huizen ontruimd vanwege vonkenregen' },
   { id: 'maduro',    maand: 1,  dag: 3,  emoji: '🇻🇪', kort: 'VS pakken Maduro op in Venezuela', bron: 'NOS Nieuws', titel: 'Trump claimt gevangenname van Venezolaanse president Maduro en bevestigt aanvallen' },
+  { id: 'badbunny',  maand: 2,  dag: 8,  emoji: '🐰', kort: 'Bad Bunny doet de Super Bowl', bron: 'NOS Nieuws', titel: "Bad Bunny eert Puerto Rico en liefde in halftime-show: 'Samen zijn we Amerika'" },
   { id: 'goud',      maand: 2,  dag: 21, emoji: '⛸️', kort: 'Tien keer goud op de Winterspelen', bron: 'NOS Sport', titel: 'Tien keer goud, nooit eerder deed Nederland het zo goed bij de Winterspelen' },
   { id: 'jetten',    maand: 2,  dag: 23, emoji: '🤝', kort: 'Kabinet-Jetten beëdigd', bron: 'NOS Nieuws', titel: 'Kabinet-Jetten officieel beëdigd en kan aan de slag' },
+  { id: 'artemis',   maand: 4,  dag: 1,  emoji: '🚀', kort: 'Artemis II vertrekt naar de maan', bron: 'NOS Nieuws', titel: 'Astronauten Artemis II gelanceerd voor historisch rondje om de maan' },
+  { id: 'psv',       maand: 4,  dag: 5,  emoji: '🏆', kort: 'PSV landskampioen', bron: 'NOS Voetbal', titel: 'PSV viert 27ste landstitel na misstap Feyenoord in Volendam' },
+  { id: 'dokkum',    maand: 4,  dag: 27, emoji: '👑', kort: 'Koningsdag in Dokkum', bron: 'NOS Nieuws', titel: "Zo verliep Koningsdag in Dokkum: 'Ik zou eigenlijk niet meer weg willen'" },
+  { id: 'songfest',  maand: 5,  dag: 16, emoji: '🎤', kort: 'Bulgarije wint het Songfestival', bron: 'NOS Nieuws', titel: 'Bangaranga! Bulgarije wint Eurovisie Songfestival voor het eerst, Israël tweede' },
   { id: 'musk',      maand: 6,  dag: 12, emoji: '💰', kort: 'Musk eerste biljonair ooit', bron: 'NOS Nieuws', titel: 'SpaceX goed door eerste dag op de beurs, Musk eerste biljonair ooit' },
   { id: 'marokko',   maand: 6,  dag: 30, emoji: '😭', kort: 'Nederland ligt uit het WK', bron: 'NOS Voetbal', titel: 'WK voorbij voor Oranje, sterk Marokko wint zenuwslopend duel na strafschoppen' },
   { id: 'tour',      maand: 7,  dag: 26, emoji: '🚴', kort: 'Pogačar wint de Tour de France', bron: 'NOS Wielrennen', titel: 'Van der Poel wint zinderende slotetappe, vijfde eindzege voor Pogacar in Tour de France' },
   { id: 'eclips',    maand: 8,  dag: 12, emoji: '🌑', kort: 'Zonsverduistering boven Europa', bron: 'National Geographic', titel: 'Heel even verdween de zon boven Europa. Dit zijn de spectaculairste beelden van de eclips' },
+  { id: 'dolly',     maand: 8,  dag: 25, emoji: '🎸', kort: 'Dolly Parton overlijdt', bron: 'NOS Nieuws', titel: 'Country-icoon Dolly Parton (9 to 5, Jolene) op 80-jarige leeftijd overleden' },
   { id: 'prinsjes',  maand: 9,  dag: 15, emoji: '🎩', kort: 'Prinsjesdag', bron: 'NOS Nieuws', titel: 'Minderheidskabinet wacht spannende eerste Prinsjesdag' },
   { id: 'antonelli', maand: 11, dag: 1,  emoji: '🏎️', kort: 'Antonelli wereldkampioen Formule 1', bron: 'NOS Sport', titel: 'Antonelli jongste wereldkampioen Formule 1, Verstappen wint Grand Prix van Mexico' },
   { id: 'midterms',  maand: 11, dag: 4,  emoji: '🇺🇸', kort: 'Democraten winnen in Amerika', bron: 'NOS Nieuws', titel: 'Amerikaanse kiezer rekent af met Trump: Democratische meerderheid in Huis en Senaat' },
+  { id: 'gta',       maand: 11, dag: 19, emoji: '🎮', kort: 'GTA VI komt uit', bron: 'NOS Nieuws', titel: 'GTA VI verschijnt na 13 jaar: hoe de game-reeks de wereld veroverde' },
   { id: 'keijzer',   maand: 12, dag: 7,  emoji: '🙋‍♀️', kort: 'Mona Keijzer begint eigen partij', bron: 'NOS Nieuws', titel: 'Nieuwe partij Mona Keijzer heet Vooruit CVN: kleine overheid, minder migranten' },
   { id: 'euro',      maand: 12, dag: 14, emoji: '💶', kort: 'Nieuwe eurobiljetten onthuld', bron: 'NOS Nieuws', titel: 'Nieuwe eurobiljetten bekend: vanaf 2030 briefjes met vogels en rivieren' }
 ];
@@ -21,12 +29,8 @@ window.TIJDLIJN = [
 // Reserve: staat klaar, doet niet mee. Zet een regel in de lijst hierboven om hem te gebruiken.
 window.RESERVE = [
   { id: 'raad',     maand: 3,  dag: 18, emoji: '🗳️', titel: 'Nederland stemt voor de gemeenteraad' },
-  { id: 'artemis',  maand: 4,  dag: 1,  emoji: '🚀', titel: 'Voor het eerst sinds 1972 vliegen er weer mensen om de maan' },
-  { id: 'dokkum',   maand: 4,  dag: 27, emoji: '👑', titel: 'De koninklijke familie viert Koningsdag in Dokkum' },
-  { id: 'songfest', maand: 5,  dag: 16, emoji: '🎤', titel: 'Bulgarije wint het Songfestival met "Bangaranga"' },
   { id: 'spanje',   maand: 7,  dag: 19, emoji: '⚽', titel: 'Spanje wordt wereldkampioen voetbal' },
   { id: 'lula',     maand: 10, dag: 25, emoji: '🇧🇷', titel: 'Lula wint de Braziliaanse verkiezingen van Flávio Bolsonaro' },
-  { id: 'gta',      maand: 11, dag: 19, emoji: '🎮', titel: 'GTA VI komt eindelijk uit en breekt alle verkooprecords' },
   { id: 'dune',     maand: 12, dag: 16, emoji: '🏜️', titel: 'Dune: Part Three gaat in première in de bioscoop' }
 ];
 

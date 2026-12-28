@@ -3,6 +3,9 @@ const MAANDEN = ['', 'januari', 'februari', 'maart', 'april', 'mei', 'juni', 'ju
   'augustus', 'september', 'oktober', 'november', 'december'];
 const EV = Object.fromEntries(window.TIJDLIJN.map((e) => [e.id, e]));
 
+// De datum voluit: 3 januari
+const datum = (e) => (e.dag ? e.dag + ' ' : '') + MAANDEN[e.maand];
+
 // Gebeurde a eerder in het jaar dan b?
 const eerder = (a, b) => a.maand * 100 + (a.dag || 0) < b.maand * 100 + (b.dag || 0);
 
