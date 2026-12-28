@@ -989,7 +989,7 @@
     const w = Math.max(0, ...ids.map((p) => stat.p[p][f] || 0));
     return w >= (k === 'reeks' ? 2 : 1) ? { ids: ids.filter((p) => stat.p[p][f] === w), w, pts: BONUS[k] } : { ids: [], w: 0, pts: BONUS[k] };
   }
-  const bonusKan = () => BSTAP.some((k) => BONUS[k] > 0 && (stat.g[k] ? stat.g[k].ids.length : bonusWin(k).ids.length));
+  const bonusKan = () => BSTAP.some((k) => BONUS[k] > 0 && ((stat.g[k] ? stat.g[k].ids : bonusWin(k).ids) || []).length);
   function geefBonus(k) {
     if (!stat.g[k]) {                            // punten maar één keer uitdelen, ook als je terugspringt
       const b = bonusWin(k), scores = state.scores || {};
@@ -1003,7 +1003,7 @@
       top: ['🚀', 'Topscore', 'De meeste punten op één vraag', (w) => `${w} punten in één keer`], snel: ['⚡', 'Snelste vingers', 'Het vaakst als eerste goed', (w) => `${w}× de snelste`] };
     const kaart = (k, i) => {
       const [ic, naam, uitleg, wat] = info[k], b = i < open ? (state.bonus || {})[k] : null;
-      const wie = b ? b.ids.map((p) => players[p]).filter(Boolean) : [];
+      const wie = b ? (b.ids || []).map((p) => players[p]).filter(Boolean) : [];     // de database bewaart een lege lijst niet: zonder winnaar is er geen ids
       return `<div class="bn-kaart${b ? ' open' : ''}${b && i === open - 1 ? ' nieuw' : ''}"><span class="bn-ic">${ic}</span><b>${naam}</b><i>${uitleg}</i>
         ${b ? (wie.length ? `<div class="bn-wie">${wie.length <= 3 ? wie.map((p) => avatarHTML(p)).join('') : ''}<strong>${wie.map((p) => esc(p.naam)).join(wie.length > 2 ? ', ' : ' & ')}</strong></div><p class="bn-wat">${wat(b.w)}</p>` : '<div class="bn-wie"><strong>Niemand</strong></div>')
           : '<div class="bn-dicht">?</div>'}<em>+${BONUS[k]} punten${b && wie.length > 1 ? ' elk' : ''}</em></div>`;
@@ -1042,7 +1042,7 @@
       return `<section class="scores eo e0">
         <p class="eo-kicker">De eindstand</p>
         <h1 class="eo-plek">Wie staan er op het podium?</h1>
-        ${rest.length ? `<p class="pod-sub">Eerst plek 4 tot en met ${list.length}</p><div class="pod-rest eo-rest">${rest.map((p, i) => chip(p, i + 3)).join('')}</div>` : ''}
+        ${rest.length ? `<p class="pod-sub">Eerst plek 4${list.length > 4 ? ` tot en met ${list.length}` : ''}</p><div class="pod-rest eo-rest">${rest.map((p, i) => chip(p, i + 3)).join('')}</div>` : ''}
         <div class="eo-trom stil">🥁</div>
       </section>`;
     }
