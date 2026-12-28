@@ -2267,3 +2267,24 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
 
   render();
 })();
+
+// ---------- klokje linksboven: hoe laat het is en hoe lang nog tot het nieuwe jaar ----------
+(function () {
+  const el = document.createElement('div');
+  el.id = 'tijd';
+  document.body.appendChild(el);
+  function teken() {
+    const nu = new Date(), uur = nu.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+    let rest;
+    if (nu.getMonth() === 0 && nu.getDate() === 1) rest = `🎆 Gelukkig ${nu.getFullYear()}!`;      // op nieuwjaarsdag zelf
+    else {
+      const jaar = nu.getFullYear() + 1, min = Math.max(1, Math.ceil((new Date(jaar, 0, 1) - nu) / 60000));
+      const d = Math.floor(min / 1440), u = Math.floor((min % 1440) / 60), m = min % 60;
+      rest = `nog ${d ? `${d} d ${u} u` : u ? `${u} u ${m} min` : `${m} min`} tot ${jaar}`;
+    }
+    const t = `<b>${uur}</b><span>${rest}</span>`;
+    if (el.innerHTML !== t) el.innerHTML = t;
+  }
+  teken();
+  setInterval(teken, 5000);
+})();
