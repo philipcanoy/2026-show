@@ -129,12 +129,13 @@
 
   // ---------- spelen ----------
   const isE = () => state.ronde === 'emoji';          // Emoji Decode: werkt als Wazig!, met emoji's op de tv
-  const isW = () => state.ronde === 'wazig' || isE();
+  const isG = () => state.ronde === 'geluid';         // geluidsronde: werkt als Emoji Decode, met een geluid op de tv
+  const isW = () => state.ronde === 'wazig' || isE() || isG();
   const isS = () => state.ronde === 'schat';
   const isP = () => state.ronde === 'wrap';          // ronde 4: Spotify Wrapped
   const isT = () => isW() || isP();                  // rondes waarin je een antwoord intypt
   const isL = () => state.ronde === 'top';           // ronde 5: de Top 10
-  const ansKey = () => `show-ans-${room}-${state.spel || 0}-${isL() ? 't' : isS() ? 's' : isP() ? 'p' : isE() ? 'e' : isW() ? 'w' : ''}${state.q}`;
+  const ansKey = () => `show-ans-${room}-${state.spel || 0}-${isL() ? 't' : isS() ? 's' : isP() ? 'p' : isG() ? 'g' : isE() ? 'e' : isW() ? 'w' : ''}${state.q}`;
   const heeftNamen = () => isT() && Array.isArray(state.namen) && state.namen.length > 1;
   const plat = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
   let wKeus = '';           // de naam die is aangetikt maar nog niet ingestuurd
@@ -231,7 +232,7 @@
   }
   // Regeltje onder de uitslag: was je de snelste, en op welke plek stond je op deze vraag?
   const plekTekst = (r) => (!r ? '' : (r.snelste ? '<p class="snelste">⚡ Je was de snelste!</p>' : '')
-    + (r.plek && r.van > 1 ? `<p class="sub plek">Plek ${r.plek} van ${r.van} op deze ${isL() ? 'lijst' : isS() ? 'vraag' : isP() ? 'Wrapped' : isE() ? 'emoji' : isW() ? 'foto' : 'rij'}</p>` : ''));
+    + (r.plek && r.van > 1 ? `<p class="sub plek">Plek ${r.plek} van ${r.van} op ${isG() ? 'dit' : 'deze'} ${isL() ? 'lijst' : isS() ? 'vraag' : isP() ? 'Wrapped' : isG() ? 'geluid' : isE() ? 'emoji' : isW() ? 'foto' : 'rij'}</p>` : ''));
 
   function schatVraagHTML() {
     const s = state.s || {};
@@ -329,7 +330,7 @@
         <button class="primary" type="submit">Stuur in</button>
       </form>`;
     return `<p class="s-vraag">${esc(w.vraag || '')}</p>
-      <p class="sub">👀 Kijk naar de tv en ${heeftMc() ? 'kies een antwoord' : heeftNamen() ? 'zoek de naam' : isP() ? 'typ de naam' : isE() ? 'typ wat er bedoeld wordt' : 'typ wat je ziet'}</p>
+      <p class="sub">${isG() ? '👂 Luister goed en ' : '👀 Kijk naar de tv en '}${heeftMc() ? 'kies een antwoord' : heeftNamen() ? 'zoek de naam' : isP() ? 'typ de naam' : isG() ? 'typ wat je hoort' : isE() ? 'typ wat er bedoeld wordt' : 'typ wat je ziet'}</p>
       ${w.cat ? `<p class="em-cat" id="em-cat" hidden>💡 ${esc(w.cat)}</p>` : ''}
       ${invoer}
       ${w.bonus ? `<p class="wz-bonus">⭐ ${esc(w.bonus)}: +${w.bonusPts}</p>` : ''}
@@ -470,7 +471,7 @@
   const FACTOR = [0.5, 1, 2], GROEP = ['de losers', 'de middenmoot', 'de winnaars'], MAXHINT = 2;
   const NAAM = { x2: 'Verdubbelaar', hint: 'Hint', schild: 'Schild', mc: 'Multiple choice' };
   const ICOON = { x2: '×2', hint: '💡', schild: '🛡', mc: '🔠' };
-  const rondeNu = () => (isL() ? 'top' : isS() ? 'schat' : isP() ? 'wrap' : isE() ? 'emoji' : isW() ? 'wazig' : 'rij');
+  const rondeNu = () => (isL() ? 'top' : isS() ? 'schat' : isP() ? 'wrap' : isG() ? 'geluid' : isE() ? 'emoji' : isW() ? 'wazig' : 'rij');
   const rk = () => `${state.spel}|${rondeNu()}`;
   const aantalQ = () => (isS() ? (window.SCHAT || []).filter((s) => s.vraag && typeof s.antwoord === 'number').length : isT() || isL() ? state.wn || 0 : (state.sets || []).length);
   const volgendeQ = () => (state.phase === 'titel' ? 1 : state.phase === 'aftel' ? (state.aftelNaar || 1) : state.phase === 'reveal' && state.q < aantalQ() ? state.q + 1 : 0);
@@ -597,12 +598,12 @@
     const pos = rank.findIndex((p) => p.id === pid) + 1;
     if (state.titelscherm) return '<div class="big">🥂</div><h2>Even pauze</h2><p class="sub">We gaan zo weer verder. Kijk naar de tv.</p>';
     if (state.phase === 'uitleg') return '<div class="big">📺</div><h2>Zo werkt het</h2><p class="sub">Kijk naar de tv voor de uitleg.' + (state.winkel !== false ? ' Na ronde 1 gaat hier de winkel open.' : '') + '</p>';
-    if (state.phase === 'winkel' && !state.showScores) return `<div class="big">🛒</div><h2>De winkel is open</h2><p class="sub">Kies hieronder wat je wilt kopen voor de ronde ${isL() ? 'De Top 10' : isS() ? 'Dichtst erbij' : isP() ? 'Spotify Wrapped' : isE() ? 'Emoji Decode' : isW() ? 'Wazig' : 'die komt'}. Niets kopen mag ook.</p>`;
+    if (state.phase === 'winkel' && !state.showScores) return `<div class="big">🛒</div><h2>De winkel is open</h2><p class="sub">Kies hieronder wat je wilt kopen voor de ronde ${isL() ? 'De Top 10' : isS() ? 'Dichtst erbij' : isP() ? 'Spotify Wrapped' : isG() ? 'Oren open' : isE() ? 'Emoji Decode' : isW() ? 'Wazig' : 'die komt'}. Niets kopen mag ook.</p>`;
     if (state.phase === 'rondeuit' && !state.showScores && !state.stand) {
       const rq = state.rq || {};      // de punten van alle vragen in deze ronde bij elkaar, net als op de tv
       const rl = Object.keys(players).map((id) => ({ id, pt: Object.keys(rq).reduce((t, q) => t + ((rq[q] || {})[id] || 0), 0) })).sort((x, y) => y.pt - x.pt);
       const ik = rl.findIndex((x) => x.id === pid);
-      const naam = isL() ? 'De Top 10' : isS() ? 'Dichtst erbij!' : isP() ? 'Spotify Wrapped' : isE() ? 'Emoji Decode' : isW() ? 'Wazig!' : 'Op een rij!';
+      const naam = isL() ? 'De Top 10' : isS() ? 'Dichtst erbij!' : isP() ? 'Spotify Wrapped' : isG() ? 'Oren open!' : isE() ? 'Emoji Decode' : isW() ? 'Wazig!' : 'Op een rij!';
       return `<div class="big">${ik === 0 ? '🥇' : ik === 1 ? '🥈' : ik === 2 ? '🥉' : '🏅'}</div>
         <h2>${esc(naam)} zit erop</h2>
         ${ik >= 0 ? `<p class="sub">In deze ronde werd je <b>nummer ${ik + 1}</b> van ${rl.length}</p><p class="score-big">${rl[ik].pt} punten</p>` : ''}
@@ -615,7 +616,7 @@
         ${state.phase === 'end' ? '' : standRegel().replace(/<p>Je staat nu[^]*?<\/p>/, '')}
         <div class="mini">${rank.slice(0, 3).map((p, i) => `<div>${['🥇', '🥈', '🥉'][i]} ${esc(p.naam)} <b>${p.score}</b></div>`).join('')}</div>`;
     }
-    if (state.phase === 'aftel') return '<p class="s-vraag">' + (state.aftelNaar > 1 ? (isL() ? 'Volgende lijst!' : isS() ? 'Volgende vraag!' : isP() ? 'Volgende Wrapped!' : isE() ? 'Volgende emoji!' : isW() ? 'Volgende foto!' : 'Volgende rij!') : 'Daar gaan we!') + '</p><div class="p-aftel" id="p-aftel"></div><p class="sub">Kijk naar de tv</p>';
+    if (state.phase === 'aftel') return '<p class="s-vraag">' + (state.aftelNaar > 1 ? (isL() ? 'Volgende lijst!' : isS() ? 'Volgende vraag!' : isP() ? 'Volgende Wrapped!' : isG() ? 'Volgend geluid!' : isE() ? 'Volgende emoji!' : isW() ? 'Volgende foto!' : 'Volgende rij!') : 'Daar gaan we!') + '</p><div class="p-aftel" id="p-aftel"></div><p class="sub">Kijk naar de tv</p>';
     if (state.phase === 'question') gifsKlaarzetten();
     if (isL() && state.phase === 'question') return topVraagHTML();
     if (isL() && state.phase === 'reveal') {
@@ -665,6 +666,12 @@
       const head = r && r.ok ? `${uitslagBeeld(r, '🎉')}<h2>Goed! +${r.pts}</h2>${plekTekst(r)}${r.bonus ? `<p class="sub">⭐ Inclusief ${w.bonusPts} bonuspunten</p>` : ''}`
         : r ? `${uitslagBeeld(r, '😬')}<h2>Helaas, fout</h2><p class="sub">Jij typte: ${esc(r.tekst || '')}</p>` : '<div class="big">⏰</div><h2>Niets ingestuurd</h2>';
       return `${head}<p class="sub">Het goede antwoord:</p><p class="score-big wz-antwoord">${esc(state.antwoord || '')}</p>${standRegel()}`;
+    }
+    if (isG() && (state.phase === 'intro' || state.phase === 'titel')) {
+      return `<div class="big">🔊</div><h2>Oren open!</h2>
+        <p class="sub">Op de tv hoor je een geluid. Waar komt het van, of wat gebeurt er? Typ hier je antwoord.</p>
+        <p class="sub">Je hebt één kans per geluid. Hoe eerder goed, hoe meer punten: van 150 naar 50. Een tikfout is niet erg.</p>
+        <p class="sub">De laatste 10 seconden komt er een hint bij.</p>`;
     }
     if (isE() && (state.phase === 'intro' || state.phase === 'titel')) {
       return `<div class="big">🤔</div><h2>Emoji Decode</h2>
@@ -812,7 +819,7 @@
     if (!tekst || wTekst != null || dicht || state.phase !== 'question') return;
     wTekst = tekst; wKeus = '';
     localStorage.setItem(ansKey(), JSON.stringify({ tekst }));
-    DB.set(`${base}/answers/${isP() ? 'p' : isE() ? 'e' : 'w'}${state.q}/${pid}`, { tekst });
+    DB.set(`${base}/answers/${isP() ? 'p' : isG() ? 'g' : isE() ? 'e' : 'w'}${state.q}/${pid}`, { tekst });
     wzMark(); scMark(); winkel();
     if (navigator.vibrate) navigator.vibrate(30);
     document.activeElement && document.activeElement.blur();
@@ -844,7 +851,7 @@
     if (!tekst) return;
     wTekst = tekst;
     localStorage.setItem(ansKey(), JSON.stringify({ tekst }));
-    DB.set(`${base}/answers/${isP() ? 'p' : isE() ? 'e' : 'w'}${state.q}/${pid}`, { tekst });
+    DB.set(`${base}/answers/${isP() ? 'p' : isG() ? 'g' : isE() ? 'e' : 'w'}${state.q}/${pid}`, { tekst });
     wzMark(); winkel();
     if (navigator.vibrate) navigator.vibrate(30);
   });
@@ -935,9 +942,10 @@
       ['2 Wazig · vraag (namen zoeken)', () => vraag({ ronde: 'wazig', w: { vraag: 'Wie is dit?' }, namen })],
       ['2 Wazig · uitslag goed', () => ({ ...basis(), phase: 'reveal', ronde: 'wazig', q: 1, w: { vraag: 'Wie is dit?' }, antwoord: 'Sanne', ...res({ ok: true, pts: 120, tekst: 'Sanne', plek: 1, niveau: 'top', snelste: true }) })],
       ['2 Wazig · uitslag fout', () => ({ ...basis(), phase: 'reveal', ronde: 'wazig', q: 1, w: { vraag: 'Wie is dit?' }, antwoord: 'Sanne', ...res({ ok: false, pts: 0, tekst: 'Lieke', plek: 4, niveau: 'ergst' }) })],
-      ['3 Dichtst erbij · uitleg', () => ({ ...basis(), phase: 'titel', ronde: 'schat', q: 0 })],
-      ['3 Dichtst erbij · vraag', () => vraag({ ronde: 'schat', s: { vraag: SCH.vraag, eenheid: SCH.eenheid || '' } })],
-      ['3 Dichtst erbij · uitslag', () => ({ ...basis(), phase: 'reveal', ronde: 'schat', q: 1, s: { vraag: SCH.vraag, eenheid: SCH.eenheid || '' }, antwoord: SCH.antwoord, ...res({ ok: true, getal: Math.round(SCH.antwoord * 0.9), naast: Math.round(SCH.antwoord * 0.1), pts: 110 }) })],
+      ['3 Geluid · uitleg', () => ({ ...basis(), phase: 'titel', ronde: 'geluid', q: 0 })],
+      ['3 Geluid · vraag (hint na 20 s)', () => ({ ...basis(), phase: 'question', ronde: 'geluid', q: 1, dur: 30, start: Date.now(), deadline: Date.now() + 30000, w: { vraag: 'Welk geluid is dit?', cat: 'Welke game zoeken we?', catBij: 10, geluid: true } })],
+      ['3 Geluid · uitslag goed', () => ({ ...basis(), phase: 'reveal', ronde: 'geluid', q: 1, w: {}, antwoord: 'Angry Birds', ...res({ ok: true, pts: 130, tekst: 'angry birds', plek: 1, niveau: 'top' }) })],
+      ['3 Geluid · uitslag fout', () => ({ ...basis(), phase: 'reveal', ronde: 'geluid', q: 1, w: {}, antwoord: 'Angry Birds', ...res({ ok: false, pts: 0, tekst: 'Candy Crush', plek: 4, niveau: 'ergst' }) })],
       ['4 Emoji · uitleg', () => ({ ...basis(), phase: 'titel', ronde: 'emoji', q: 0 })],
       ['4 Emoji · vraag (hint na 20 s)', () => ({ ...basis(), phase: 'question', ronde: 'emoji', q: 1, dur: 30, start: Date.now(), deadline: Date.now() + 30000, w: { vraag: 'Wat wordt hier bedoeld?', cat: 'Welke film zoeken we?', catBij: 10 } })],
       ['4 Emoji · uitslag goed', () => ({ ...basis(), phase: 'reveal', ronde: 'emoji', q: 1, w: {}, antwoord: 'The Lion King', ...res({ ok: true, pts: 130, tekst: 'lion king', plek: 1, niveau: 'top' }) })],

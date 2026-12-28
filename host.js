@@ -51,7 +51,7 @@
   // Wazig!: de vaste foto's uit vragen.js, en daarna elke geladen kinderfoto (kinderfoto-NAAM.jpg): 'Wie is dit?'
   const WZ0 = (window.WAZIG || []).filter((w) => Array.isArray(w.goed) && w.goed.length), WZ = WZ0.slice();
   const WT = S.wazigTijd || 20, W_WACHT = 5;      // na W_WACHT seconden verschijnen de antwoorden
-  const SC = (window.SCHAT || []).filter((s) => s.vraag && typeof s.antwoord === 'number');
+  const SC = [];      // De ronde Dichtst erbij! is vervangen door de geluidsronde. De vragen staan nog in vragen.js (window.SCHAT).
   // Ronde 4, "Spotify Wrapped": van wie is deze Wrapped? De gegevens staan niet op de site:
   // de presentator laadt het bestand wrapped.json op de tv (toets D), net als de foto's.
   const leesWrapped = (v) => (Array.isArray(v) ? v : []).filter((w) => w && typeof w.naam === 'string' && w.naam.trim())
@@ -175,8 +175,27 @@
   }
   const ET = S.emojiTijd || 30, ECAT = 10;      // de laatste ECAT seconden staat de categorie erbij
   const isE = () => state.ronde === 'emoji';
-  const isW = () => state.ronde === 'wazig' || isE();
-  const WL = () => (isE() ? EM : WZ);          // de lijst van deze ronde
+  // Geluidsronde: werkt als Emoji Decode, met een geluid in plaats van emoji's. De geluiden zelf staan niet op de site:
+  // de presentator laadt ze met D als geluid-<id>.mp3 en ze blijven in deze browser. S speelt het geluid opnieuw af.
+  const GL = (window.GELUID || []).filter((x) => x && x.id && x.toon && Array.isArray(x.goed)).map((x) => ({ ...x, gid: 'geluid-' + x.id, vraag: 'Welk geluid is dit?' }));
+  schudVast(GL, 'geluid');
+  for (let i = 1; i < GL.length; i++) {
+    if (GL[i].cat !== GL[i - 1].cat) continue;
+    const j = GL.findIndex((x, k) => k !== i && k !== i - 1 && x.cat !== GL[i].cat && (!GL[k - 1] || GL[k - 1].cat !== GL[i].cat) && (!GL[k + 1] || GL[k + 1].cat !== GL[i].cat) && (!GL[i + 1] || GL[i + 1].cat !== x.cat) && GL[i - 1].cat !== x.cat);
+    if (j >= 0) [GL[i], GL[j]] = [GL[j], GL[i]];
+  }
+  const GT = S.geluidTijd || 30;
+  const isG = () => state.ronde === 'geluid';
+  const isEG = () => isE() || isG();
+  const stopGeluiden = () => GL.forEach((w) => Geluid.stop(w.gid));
+  function speelGeluid() {
+    const w = isG() && GL[state.q - 1];
+    if (!w) return;
+    if (!Geluid.heeft(w.gid)) return melding(`Dit geluid is niet geladen. Druk op D en kies ${w.gid}.mp3`, 7000);
+    Geluid.cue(w.gid);
+  }
+  const isW = () => state.ronde === 'wazig' || isE() || isG();
+  const WL = () => (isG() ? GL : isE() ? EM : WZ);          // de lijst van deze ronde
   const isS = () => state.ronde === 'schat';
   const isP = () => state.ronde === 'wrap';
   const isT = () => isW() || isP();                 // rondes waarin je een antwoord intypt
@@ -187,12 +206,12 @@
   schudVast(SC, 'schat'); schudVast(TP, 'top');      // ook deze rondes per show in een andere volgorde
   const TT = S.topTijd || 120, TPP = S.topPunten || 10, TMAX = 10, TSTAP = (S.topStap || 2.5) * 1000;
   const isL = () => state.ronde === 'top';
-  const LETTER = { rij: 'q', wazig: 'w', schat: 's', emoji: 'e', wrap: 'p', top: 't' };
-  const rondeNu = () => (isE() ? 'emoji' : isW() ? 'wazig' : isS() ? 'schat' : isP() ? 'wrap' : isL() ? 'top' : 'rij');
+  const LETTER = { rij: 'q', wazig: 'w', schat: 's', geluid: 'g', emoji: 'e', wrap: 'p', top: 't' };
+  const rondeNu = () => (isG() ? 'geluid' : isE() ? 'emoji' : isW() ? 'wazig' : isS() ? 'schat' : isP() ? 'wrap' : isL() ? 'top' : 'rij');
   const akey = () => LETTER[rondeNu()] + state.q;
-  const total = () => (isL() ? TP.length : isS() ? SC.length : isP() ? state.wn || WR.length : isE() ? EM.length : isW() ? state.wn || WZ.length : state.sets ? state.sets.length : RIJEN);
-  const heeftRonde = { wazig: () => WZ.length, schat: () => SC.length, emoji: () => EM.length, wrap: () => WR.length, top: () => TP.length };
-  const volgendeRonde = () => { const o = ['rij', 'wazig', 'schat', 'emoji', 'wrap', 'top']; return o.slice(o.indexOf(rondeNu()) + 1).find((r) => heeftRonde[r]()); };
+  const total = () => (isL() ? TP.length : isS() ? SC.length : isP() ? state.wn || WR.length : isG() ? GL.length : isE() ? EM.length : isW() ? state.wn || WZ.length : state.sets ? state.sets.length : RIJEN);
+  const heeftRonde = { wazig: () => WZ.length, schat: () => SC.length, geluid: () => GL.length, emoji: () => EM.length, wrap: () => WR.length, top: () => TP.length };
+  const volgendeRonde = () => { const o = ['rij', 'wazig', 'geluid', 'schat', 'emoji', 'wrap', 'top']; return o.slice(o.indexOf(rondeNu()) + 1).find((r) => heeftRonde[r]()); };
   const getal = (n) => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 2 });
   const schud = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
   const opVolgorde = (ids) => [...ids].sort((a, b) => (eerder(EV[a], EV[b]) ? -1 : 1));
@@ -458,6 +477,7 @@
     state = ronde === 'top' ? { phase: 'titel', ronde: 'top', spel, q: 0, wn: TP.length, scores }
       : ronde === 'wrap' ? { phase: 'titel', ronde: 'wrap', spel, q: 0, wn: WR.length, scores }
       : ronde === 'schat' ? { phase: 'titel', ronde: 'schat', spel, q: 0, scores }
+      : ronde === 'geluid' ? { phase: 'titel', ronde: 'geluid', spel, q: 0, scores }
       : ronde === 'emoji' ? { phase: 'titel', ronde: 'emoji', spel, q: 0, scores }
       : ronde === 'wazig' ? { phase: 'titel', ronde: 'wazig', spel, q: 0, wn: WZ.length, scores }
         : { phase: 'titel', spel, sets: bewaardeSets, q: 0, scores };
@@ -472,6 +492,7 @@
   const plekken = () => [...Array.from({ length: RIJEN + 1 }, (_, q) => ['rij', q]),
     ...(WZ.length ? Array.from({ length: WZ.length + 1 }, (_, q) => ['wazig', q]) : []),
     ...(SC.length ? Array.from({ length: SC.length + 1 }, (_, q) => ['schat', q]) : []),
+    ...(GL.length ? Array.from({ length: GL.length + 1 }, (_, q) => ['geluid', q]) : []),
     ...(EM.length ? Array.from({ length: EM.length + 1 }, (_, q) => ['emoji', q]) : []),
     ...(WR.length ? Array.from({ length: WR.length + 1 }, (_, q) => ['wrap', q]) : []),
     ...(TP.length ? Array.from({ length: TP.length + 1 }, (_, q) => ['top', q]) : []), ['eind', 0]];
@@ -503,6 +524,8 @@
       <div class="spring-rij">${knop('wazig', 0, 'Titelkaart')}${WZ.map((w, i) => knop('wazig', i + 1, `Foto ${i + 1}${fotos[w.id] ? '' : ' (niet geladen)'}`)).join('')}</div>` : ''}
       ${SC.length ? `<h3>Ronde 3 · Dichtst erbij!</h3>
       <div class="spring-rij">${knop('schat', 0, 'Titelkaart')}${SC.map((s, i) => knop('schat', i + 1, `Vraag ${i + 1}${!s.id || fotos[s.id] ? '' : ' (geen foto)'}`)).join('')}</div>` : ''}
+      ${GL.length ? `<h3>Ronde 3 · Oren open!</h3>
+      <div class="spring-rij">${knop('geluid', 0, 'Titelkaart')}${GL.map((w, i) => knop('geluid', i + 1, `Geluid ${i + 1}${Geluid.heeft(w.gid) ? '' : ' (niet geladen)'}`)).join('')}</div>` : ''}
       ${EM.length ? `<h3>Ronde 4 · Emoji Decode</h3>
       <div class="spring-rij">${knop('emoji', 0, 'Titelkaart')}${EM.map((w, i) => knop('emoji', i + 1, `${i + 1}. ${w.emoji}`)).join('')}</div>` : ''}
       ${WR.length ? `<h3>Ronde 5 · Spotify Wrapped</h3>
@@ -698,6 +721,11 @@
   let topKlok = 0;
   const topKlaar = () => !isL() || !state.top || state.top.open >= 10;
 
+  function startGeluid() {
+    state = { phase: 'titel', ronde: 'geluid', spel: state.spel, q: 0, scores: state.scores || {}, basis: { ...(state.scores || {}) }, hints: state.hints || null };
+    openWinkel();
+    save();
+  }
   function startEmoji() {
     state = { phase: 'titel', ronde: 'emoji', spel: state.spel, q: 0, scores: state.scores || {}, basis: { ...(state.scores || {}) }, hints: state.hints || null };
     openWinkel();
@@ -760,10 +788,12 @@
 
   function askW(q) {
     seen = {};
-    const w = WL()[q - 1], tijd = isE() ? ET : WT;
+    const w = WL()[q - 1], tijd = isG() ? GT : isE() ? ET : WT;
     state.phase = 'question'; state.q = q;
     state.w = { id: w.id || '', vraag: w.vraag };
-    if (isE()) { state.w.emoji = w.emoji; state.w.cat = w.cat || ''; state.w.catBij = ECAT; }
+    if (isE()) state.w.emoji = w.emoji;
+    if (isEG()) { state.w.cat = w.cat || ''; state.w.catBij = ECAT; }
+    if (isG()) { state.w.geluid = true; stopGeluiden(); speelGeluid(); }
     // Bij een kinderfoto zijn de foute keuzes andere namen: van de andere kinderfoto's, de Wrappeds en de spelers.
     const namen = w.kind ? WZ.filter((x) => x.kind).map((x) => x.toon).concat(WR.map((x) => x.naam.split(/\s+/)[0]), Object.values(players).map((p) => String(p.naam || '').trim().split(/\s+/)[0])).filter(Boolean) : null;
     state.mc = w.kind ? (namen.length > 1 ? maakKeuzes(w.toon, namen) : null) : Array.isArray(w.fout) ? maakKeuzes(w.toon, w.fout) : null;
@@ -873,7 +903,7 @@
       case 'rondeuit':
         if (!state.stand) { state.stand = true; return save(); }     // na het podium eerst de stand
         podiumStart = 0; state.stand = null;
-        { const v = volgendeRonde(); if (v === 'wazig') return startWazig(); if (v === 'schat') return startSchat(); if (v === 'emoji') return startEmoji(); if (v === 'wrap') return startWrap(); if (v === 'top') return startTop(); }
+        { const v = volgendeRonde(); if (v === 'wazig') return startWazig(); if (v === 'geluid') return startGeluid(); if (v === 'schat') return startSchat(); if (v === 'emoji') return startEmoji(); if (v === 'wrap') return startWrap(); if (v === 'top') return startTop(); }
         state.phase = 'end'; state.showScores = false; return save();
     }
   }
@@ -1026,10 +1056,11 @@
   const RONDE1 = { kicker: 'Ronde 1 · De tijdlijn van 2026', titel: 'Op een rij!' };
   const RONDE2 = { kicker: 'Ronde 2 · Steeds scherper', titel: 'Wazig!' };
   const RONDE3 = { kicker: 'Ronde 3 · Wie schat het best?', titel: 'Dichtst erbij!' };
+  const RONDE_G = { kicker: 'Ronde 3 · Welk geluid is dit?', titel: 'Oren open!' };
   const RONDE_E = { kicker: 'Ronde 4 · Wat wordt hier bedoeld?', titel: 'Emoji Decode' };
   const RONDE4 = { kicker: 'Ronde 5 · Van wie is deze?', titel: 'Spotify Wrapped' };
   const RONDE5 = { kicker: 'Ronde 6 · Zet ze op de goede plek', titel: 'De Top 10' };
-  const rondeInfo = () => (isL() ? RONDE5 : isP() ? RONDE4 : isS() ? RONDE3 : isE() ? RONDE_E : isW() ? RONDE2 : RONDE1);
+  const rondeInfo = () => (isL() ? RONDE5 : isP() ? RONDE4 : isS() ? RONDE3 : isG() ? RONDE_G : isE() ? RONDE_E : isW() ? RONDE2 : RONDE1);
   // Uitleg na de lobby: hoe de punten, de winkel en de drie items werken.
   const ITEMS = () => [['x2', '×2', 'Verdubbelaar', `De hele ronde: goed telt dubbel, een misser kost ${BOETE} punten.`],
     ['hint', '💡', 'Hint', `Hulp bij één vraag. Jij kiest welke. Hooguit ${MAXHINT} per ronde, bewaren mag.`]]
@@ -1128,12 +1159,12 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     const fout = Object.keys(res).filter((p) => !res[p].ok && players[p] && res[p].plek > 5);
     const beste = rev ? besteRijen(5, (r) => `<em class="${r.ok ? '' : 'mis'}">${esc(r.tekst || '')}</em>`) : '';
     return `<section class="wz${rev ? ' rev' : ''}">
-      <p class="kicker">${isE() ? 'Emoji' : 'Foto'} ${state.q} van ${total()}${inzetHTML()}</p>
+      <p class="kicker">${isG() ? 'Geluid' : isE() ? 'Emoji' : 'Foto'} ${state.q} van ${total()}${inzetHTML()}</p>
       <h1 class="rij-vraag">${esc(w.vraag || '')}</h1>
       <div class="wz-midden">
-        <div class="wz-foto${isE() ? ' em' : ''}">${isE() ? `<p class="em-groot">${esc(w.emoji || '')}</p>${w.cat ? `<p class="em-cat" id="em-cat"${rev || (state.deadline - Date.now()) / 1000 <= ECAT ? '' : ' hidden'}>💡 ${esc(w.cat)}</p>` : ''}` : src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
+        <div class="wz-foto${isEG() ? ' em' : ''}">${isEG() ? `${isG() ? `<p class="em-groot gl${rev ? ' stil' : ''}">🔊</p>${Geluid.heeft((WL()[state.q - 1] || {}).gid) ? '<p class="gl-tip">S = nog een keer afspelen</p>' : `<p class="gl-tip mis">Geluid niet geladen. Druk op D en kies ${esc((WL()[state.q - 1] || {}).gid || '')}.mp3</p>`}` : `<p class="em-groot">${esc(w.emoji || '')}</p>`}${w.cat ? `<p class="em-cat" id="em-cat"${rev || (state.deadline - Date.now()) / 1000 <= ECAT ? '' : ' hidden'}>💡 ${esc(w.cat)}</p>` : ''}` : src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
     : `<p class="hint">Foto niet geladen.<br>Druk op D en kies ${esc(w.id || '')}.jpg</p>`}</div>
-        <div class="wz-zij">${rev ? `${isE() && (WL()[state.q - 1] || {}).beeld ? `<img class="em-beeld" src="${esc(WL()[state.q - 1].beeld)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<p class="wz-label">Het antwoord</p><p class="wz-antwoord">${esc(state.antwoord || '')}</p>
+        <div class="wz-zij">${rev ? `${isEG() && (WL()[state.q - 1] || {}).beeld ? `<img class="em-beeld" src="${esc(WL()[state.q - 1].beeld)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<p class="wz-label">Het antwoord</p><p class="wz-antwoord">${esc(state.antwoord || '')}</p>
           ${beste ? `<div class="sc-lijst smal">${beste}</div>` : ''}
           ${fout.length ? `<p class="wz-label">Ook geprobeerd</p><div class="wz-fout">${fout.map((p) => `<span>${avatarHTML(players[p], 'sm')}<i>${esc(res[p].tekst)}</i></span>`).join('')}</div>` : ''}`
     : `<p class="wz-typ">⌨️ Typ je antwoord op je telefoon</p>
@@ -1317,8 +1348,8 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       $('#result').innerHTML = `<b>${good.length} van ${list.length} hadden ${isT() ? 'het' : 'alles'} goed</b>
         ${n < list.length ? `<span class="hint"> · ${list.length - n} zonder antwoord</span>` : ''}`;
     }
-    const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isL() ? 'Start de lijst ▶' : isS() ? 'Eerste vraag ▶' : isP() ? 'Eerste Wrapped ▶' : isE() ? 'Eerste emoji ▶' : isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', rondeuit: !state.stand ? 'De stand ▶' : volgendeRonde() ? 'Volgende ronde ▶' : 'Eindstand ▶', question: isS() || isT() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
-      reveal: !topKlaar() ? 'Hele lijst tonen ▶' : state.q < total() ? (isL() ? 'Volgende lijst ▶' : isS() ? 'Volgende vraag ▶' : isP() ? 'Volgende Wrapped ▶' : isE() ? 'Volgende emoji ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : 'Winnaars van de ronde ▶', end: 'Afgelopen' };
+    const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isL() ? 'Start de lijst ▶' : isS() ? 'Eerste vraag ▶' : isP() ? 'Eerste Wrapped ▶' : isG() ? 'Eerste geluid ▶' : isE() ? 'Eerste emoji ▶' : isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', rondeuit: !state.stand ? 'De stand ▶' : volgendeRonde() ? 'Volgende ronde ▶' : 'Eindstand ▶', question: isS() || isT() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
+      reveal: !topKlaar() ? 'Hele lijst tonen ▶' : state.q < total() ? (isL() ? 'Volgende lijst ▶' : isS() ? 'Volgende vraag ▶' : isP() ? 'Volgende Wrapped ▶' : isG() ? 'Volgende geluid ▶' : isE() ? 'Volgende emoji ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : 'Winnaars van de ronde ▶', end: 'Afgelopen' };
     $('#btn-next').textContent = state.titelscherm ? 'Verder ▶' : state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
     $('#btn-next').disabled = state.phase === 'end';
   }
@@ -1366,6 +1397,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     if (Date.now() < muziekVanaf) return null;
     if (state.showScores || ['welkom', 'lobby', 'uitleg', 'winkel', 'titel', 'end', 'rondeuit', 'reveal'].includes(state.phase)) return 'eigen';     // ook op het antwoordscherm: geen stilte
     if (state.phase === 'question') {
+      if (isG()) return null;      // geluidsronde: geen muziek onder het geluid dat je moet raden
       const rest = state.deadline - Date.now();
       if (Geluid.heeft('klok')) return rest <= Geluid.duur('klok') * 1000 ? null : 'quiz';     // laatste seconden: alleen het klokgeluid
       return rest <= 5000 ? 'spanning' : 'quiz';
@@ -1389,6 +1421,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     if (fk === faseKey) return;
     if (state.phase !== 'end') Geluid.stop('eindstand');
     if (state.phase !== 'question') Geluid.stop('klok');
+    if (!(isG() && state.phase === 'question')) stopGeluiden();      // het raadgeluid stopt zodra je verder gaat; S speelt het opnieuw
     const wasAftel = faseKey.split('|')[1] === 'aftel';
     const eerste = faseKey === '';           // pagina net geladen: geen geluid voor een stand die er al was
     faseKey = fk;
@@ -1490,7 +1523,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     const rem = Math.ceil((state.deadline - Date.now()) / 1000);
     const el = $('#timer');
     if (el) { el.textContent = Math.max(0, rem); el.classList.toggle('low', rem <= 5); }
-    if (isE()) { const c = $('#em-cat'); if (c && c.hidden && rem <= ECAT) c.hidden = false; }
+    if (isEG()) { const c = $('#em-cat'); if (c && c.hidden && rem <= ECAT) c.hidden = false; }
     if (isW()) {
       const img = $('#wz-img');
       if (img) img.style.filter = `blur(${wazigheid().toFixed(2)}vmin)`;
@@ -1761,7 +1794,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
   const zetRoep = (id, f) => { if (!roepen.includes(id)) roepen.push(id); Geluid.laad(id, f); };
   opslag().then((d) => {
     const st = d.transaction('f').objectStore('f'), k = st.getAllKeys(), v = st.getAll();
-    v.onsuccess = () => k.result.forEach((id, i) => { if (/^roep-/.test(id) && v.result[i]) zetRoep(id, v.result[i]); });
+    v.onsuccess = () => k.result.forEach((id, i) => { if (/^roep-/.test(id) && v.result[i]) zetRoep(id, v.result[i]); else if (/^geluid-/.test(id) && v.result[i]) Geluid.laad(id, v.result[i]); });
   }).catch(() => {});
   function wisRoepen() {
     opslag().then((d) => { const t = d.transaction('f', 'readwrite'); roepen.forEach((id) => t.objectStore('f').delete(id)); t.oncomplete = () => location.reload(); }).catch(() => {});
@@ -1880,8 +1913,9 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     alle.forEach((f) => {
       let id = f.name.replace(/\.[^.]+$/, '').toLowerCase();
       if (/^audio\//.test(f.type) && /second-countdown|^klok/.test(id)) id = 'klok';
-      if (id === 'muziek' || (alle.length === 1 && !heeftMuziek && /^audio\//.test(f.type) && !EIGEN[id] && !/^roep-/.test(id))) { zetMuziek(f); speel(); ng.push(['muziek', f]); }
+      if (id === 'muziek' || (alle.length === 1 && !heeftMuziek && /^audio\//.test(f.type) && !EIGEN[id] && !/^(roep|geluid)-/.test(id))) { zetMuziek(f); speel(); ng.push(['muziek', f]); }
       else if (EIGEN[id]) { namen[id] = f.name; Geluid.laad(id, f); ng.push([id, f]); }
+      else if (/^geluid-/.test(id) && (/^audio\//.test(f.type) || /^(mp3|wav|m4a|ogg|aac)$/.test(uitgang(f.name)))) { const g = 'geluid-' + id.slice(7).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); Geluid.laad(g, f); ng.push([g, f]); }
       else if (/^audio\//.test(f.type) || /^(mp3|wav|m4a|ogg|aac)$/.test(uitgang(f.name))) { const r = roepId(id); if (r !== 'roep-') { zetRoep(r, f); ng.push([r, f]); } }
       else if (fotoId(id)) { zetFoto(id, f); nf.push([id, f]); }
     });
@@ -2015,6 +2049,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     else if (k === 'l') geluidspaneel();
     else if (k === 'm') dempen();
     else if (k === 'x') herstelGeluid();
+    else if (k === 's' && isG() && (state.phase === 'question' || state.phase === 'reveal')) speelGeluid();
     else if (roepToets(k)) e.preventDefault();
     else if (k === 'j') document.body.classList.toggle('balk');
   });

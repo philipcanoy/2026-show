@@ -28,7 +28,7 @@ window.Geluid = (function () {
   const lokaal = {}, els = {};
   const fxVol = () => (inst.fx && !inst.dempen ? Math.max(0, Math.min(1, inst.volFx * 0.75)) : 0);
   // Roepjes moeten boven de muziek uitkomen: die spelen op vol effectvolume, en de muziek zakt even weg (duik).
-  const elVol = (naam) => (/^roep-/.test(naam) ? (inst.fx && !inst.dempen ? Math.max(0, Math.min(1, inst.volFx * 1.25)) : 0) : fxVol());
+  const elVol = (naam) => (/^(roep|geluid)-/.test(naam) ? (inst.fx && !inst.dempen ? Math.max(0, Math.min(1, inst.volFx * 1.25)) : 0) : fxVol());
   let duikTot = 0, duikF = 1;
   function maakEl(naam, url) {
     if (els[naam]) { try { els[naam].pause(); } catch (e) { /* al weg */ } }

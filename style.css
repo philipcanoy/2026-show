@@ -968,3 +968,10 @@ body.proef { padding-bottom: 4.2rem; }
 
 /* Emoji Decode: plaatje bij het antwoord */
 .em-beeld { display: block; max-width: 100%; max-height: 36vh; margin: 0 auto 2vh; padding: .8vh; border-radius: 1.6vh; background: #fff; object-fit: contain; box-shadow: 0 1vh 4vh rgba(0, 0, 0, .5); animation: em-in .5s ease-out; }
+
+/* Geluidsronde: luidspreker op tv */
+.em-groot.gl { animation: gl-puls 1.1s ease-in-out infinite; }
+.em-groot.gl.stil { animation: none; opacity: .55; }
+.gl-tip { margin: 1.5vh 0 0; font-size: 2.2vh; opacity: .55; letter-spacing: .04em; }
+.gl-tip.mis { opacity: 1; color: #ffd166; }
+@keyframes gl-puls { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }

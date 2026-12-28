@@ -173,3 +173,18 @@ window.TOP10 = [
     ],
   },
 ];
+
+// Ronde 3, "Oren open!": welk geluid is dit? De geluiden zelf staan NIET op deze site (ze zijn van anderen):
+// de presentator laadt ze met D uit de eigen map, als geluid-<id>.mp3. Hier staan alleen de antwoorden.
+// goed = wat er goed gerekend wordt (het antwoord moet een van deze stukjes bevatten; een tikfout mag).
+// cat = de hint die in de laatste 10 seconden in beeld komt. beeld = plaatje bij het antwoord (van Wikipedia geladen).
+window.GELUID = [
+  { id: 'angry-birds', toon: 'Angry Birds', cat: 'Welke game zoeken we?', goed: ['Angry Birds', 'Angry Bird', 'Angrybirds'] },
+  { id: 'jeugdjournaal', toon: 'NOS Jeugdjournaal', cat: 'Welk tv-programma zoeken we?', goed: ['Jeugdjournaal', 'Jeugd journaal'] },
+  { id: 'tokyo-drift', toon: 'The Fast and the Furious: Tokyo Drift', beeld: 'https://upload.wikimedia.org/wikipedia/en/4/4f/Poster_-_Fast_and_Furious_Tokyo_Drift.jpg', cat: 'Welke film zoeken we?', goed: ['Tokyo Drift', 'Tokio Drift', 'Fast and the Furious', 'Fast and Furious', 'Fast & Furious', 'Fast en Furious', 'Fast Furious'] },
+  { id: 'netflix', toon: 'Netflix', cat: 'Welk bedrijf zoeken we?', goed: ['Netflix'] },
+  { id: 'ns', toon: 'In- en uitchecken bij de NS', cat: 'Wat gebeurt hier?', goed: ['inchecken', 'incheck', 'uitchecken', 'uitcheck', 'checken', 'ov-chipkaart', 'ov chipkaart', 'ovchipkaart', 'chipkaart', 'ov-chip', 'ov chip'] },
+  { id: 'kruidvat', toon: 'Kruidvat', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Kruidvat.jpg/960px-Kruidvat.jpg', cat: 'Welke winkel zoeken we?', goed: ['Kruidvat'] },
+  { id: '20th-century-fox', toon: '20th Century Fox', cat: 'Welk filmbedrijf zoeken we?', goed: ['20th Century', '20 Century', 'Twentieth Century', 'Century Fox', '20th Fox', 'Fox'] },
+  { id: 'wilhelmus', toon: 'Het Wilhelmus', cat: 'Welk lied zoeken we?', goed: ['Wilhelmus', 'volkslied'] }
+];

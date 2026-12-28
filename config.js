@@ -43,6 +43,7 @@ window.SHOW = {
   topTijd: 120,          // seconden om de Top 10 in te vullen
   topPunten: 10,        // punten per plek: plek 10 is 10 keer zoveel, plek 1 één keer
   wrapTijd: 40,         // seconden waarin een Wrapped regel voor regel in beeld komt
+  geluidTijd: 30,       // seconden om een geluid te raden; de laatste 10 seconden staat de categorie erbij
   emojiTijd: 30,        // seconden om een emoji-raadsel op te lossen; de laatste 10 seconden staat de categorie erbij
   wazigTijd: 30,        // seconden om een wazige foto te raden
   wazigScherp: 15,      // na zoveel seconden is de foto helemaal scherp
