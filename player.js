@@ -300,9 +300,10 @@
     if (tLijst.length !== tMax()) tLijst = tLeeg().map((x, i) => tLijst[i] || '');
     const n = tLijst.filter(Boolean).length, inp = app.querySelector('#tp-in');
     doos.classList.toggle('vast', dicht);
-    doos.innerHTML = tLijst.map((t, i) => `<div class="tp-plek${i === tActief && !dicht ? ' actief' : ''}${t ? ' vol' : ''}" data-plek="${i}"><b>${i + 1}</b><span>${t ? esc(t) : i === tActief && !dicht ? 'zoek hierboven' : ''}</span>${t && !dicht ? `<button type="button" data-tpweg="${i}" aria-label="Weghalen">×</button>` : ''}</div>`).join('');
+    const hf = state.w && state.w.helften;
+    doos.innerHTML = tLijst.map((t, i) => `${hf && i % 5 === 0 ? `<p class="tp-kop">${esc(hf[i / 5])}</p>` : ''}<div class="tp-plek${i === tActief && !dicht ? ' actief' : ''}${t ? ' vol' : ''}" data-plek="${i}"><b>${hf ? i % 5 + 1 : i + 1}</b><span>${t ? esc(t) : i === tActief && !dicht ? 'zoek hierboven' : ''}</span>${t && !dicht ? `<button type="button" data-tpweg="${i}" aria-label="Weghalen">×</button>` : ''}</div>`).join('');
     inp.disabled = dicht;
-    inp.placeholder = dicht ? 'Tijd is om' : `🔍 Plek ${tActief + 1}: typ om te zoeken`;
+    inp.placeholder = dicht ? 'Tijd is om' : hf ? `🔍 ${hf[tActief < 5 ? 0 : 1]} ${tActief % 5 + 1}: typ om te zoeken` : `🔍 Plek ${tActief + 1}: typ om te zoeken`;
     if (dicht) app.querySelector('#tp-sug').innerHTML = '';
     app.querySelector('#tp-hint').textContent = dicht ? 'Tijd is om. Kijk naar de tv' : n >= tMax() ? 'Alle tien ingevuld. Tik op een plek om te wisselen.'
       : `${n} van ${tMax()} ingevuld. Tik op een plek om die te kiezen.`;
@@ -623,8 +624,9 @@
       if (!r) return `<div class="big">⏰</div><h2>Niets ingevuld</h2><p class="sub">Kijk naar de tv voor de lijst</p>${klaar ? standRegel() : ''}`;
       const te = (x) => x.r && x.r > 10 - open;
       const nu = r.g.filter(te).reduce((s, x) => s + x.pts, 0);
-      const lijst = `<div class="tp-uit">${r.g.map((x) => `<span class="${te(x) ? (x.p === x.r ? 'raak' : 'bijna') : klaar ? 'mis' : ''}"><i>${x.p}</i><em>${esc(x.t)}${te(x) && x.p !== x.r ? `<small>staat op ${x.r}</small>` : klaar && !x.r ? '<small>staat er niet in</small>' : ''}</em>${te(x) ? `<b>+${x.pts}</b>` : ''}</span>`).join('')}</div>`;
-      if (!klaar) return `<div class="big">🥁</div><h2>Plek ${Math.max(1, 10 - open)}…</h2><p class="sub">Kijk naar de tv${nu ? ` · tot nu toe <b>+${nu}</b>` : ''}</p>${lijst}`;
+      const hf = state.w && state.w.helften, kort = (n) => (hf ? hf[n > 5 ? 1 : 0].charAt(0) + ((n - 1) % 5 + 1) : n), waar = (x) => (hf ? ((x.p > 5) !== (x.r > 5) ? `staat bij de ${hf[x.r > 5 ? 1 : 0].toLowerCase()} op ${(x.r - 1) % 5 + 1}` : `staat op ${(x.r - 1) % 5 + 1}`) : `staat op ${x.r}`);
+      const lijst = `<div class="tp-uit">${r.g.map((x) => `<span class="${te(x) ? (x.p === x.r ? 'raak' : 'bijna') : klaar ? 'mis' : ''}"><i>${kort(x.p)}</i><em>${esc(x.t)}${te(x) && x.p !== x.r ? `<small>${waar(x)}</small>` : klaar && !x.r ? '<small>staat er niet in</small>' : ''}</em>${te(x) ? `<b>+${x.pts}</b>` : ''}</span>`).join('')}</div>`;
+      if (!klaar) return `<div class="big">🥁</div><h2>${hf ? `${hf[10 - open > 5 ? 1 : 0]}, plek ${(Math.max(1, 10 - open) - 1) % 5 + 1}` : `Plek ${Math.max(1, 10 - open)}`}…</h2><p class="sub">Kijk naar de tv${nu ? ` · tot nu toe <b>+${nu}</b>` : ''}</p>${lijst}`;
       return `${uitslagBeeld(r, r.pts ? '🎉' : '😬')}<h2>${r.pts ? `${r.n} precies goed, +${r.pts}` : 'Helaas, geen één goed'}</h2>${plekTekst(r)}${lijst}${standRegel()}`;
     }
     if (isL() && (state.phase === 'intro' || state.phase === 'titel')) {
@@ -948,7 +950,7 @@
       ['6 Top 10 · uitleg', () => ({ ...basis(), phase: 'titel', ronde: 'top', q: 0 })],
     ];
     TOP.forEach((l, n) => {
-      const w = { vraag: l.vraag || l.titel, titel: l.titel || '', max: 10, punt: [50, 30, 10], opt: (window.OPTIES && window.OPTIES[l.opties]) ? l.opties : '', soort: l.soort || 'nummers' };
+      const w = { vraag: l.vraag || l.titel, titel: l.titel || '', max: 10, punt: [50, 30, 10], opt: (window.OPTIES && window.OPTIES[l.opties]) ? l.opties : '', soort: l.soort || 'nummers', helften: l.helften || null };
       S_.push([`6 Top 10 · invullen: ${l.titel}`, () => vraag({ ronde: 'top', q: n + 1, w })]);
       if (n === 0) {
         const x = l.lijst, g = [[1, 1, 50], [2, 3, 30], [3, 9, 10], [4, 4, 50]].map(([pl, r, pts]) => ({ p: pl, r, pts, t: label(x[r - 1]) })).concat([{ p: 5, r: 0, pts: 0, t: 'Iets dat er niet in staat' }]);

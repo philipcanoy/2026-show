@@ -952,3 +952,9 @@ body.proef { padding-bottom: 4.2rem; }
 .em-cat[hidden] { display: none; }
 @keyframes em-in { from { opacity: 0; transform: translateY(1.5vh) scale(.9); } to { opacity: 1; transform: none; } }
 .view .em-cat { margin: 0; padding: .7rem 1rem; border-radius: 1rem; background: rgba(255, 209, 102, .16); color: var(--gold); font-weight: 800; font-size: 1.1rem; text-align: center; animation: em-in .5s ease-out; }
+
+/* Top 10 in twee helften (bijvoorbeeld top 5 jongens + top 5 meisjes) */
+.tp-kolom.kop { grid-template-rows: auto repeat(5, minmax(0, 1fr)); }
+.tp-kolom .tp-kop { margin: 0; font-family: var(--font-display); font-size: min(3.6vh, 2.2vw); color: var(--gold); text-align: center; }
+.tp-plekken .tp-kop { margin: .7rem 0 .1rem; font-weight: 800; color: var(--gold); text-align: left; font-size: 1.05rem; }
+.tp-plekken .tp-kop:first-child { margin-top: 0; }

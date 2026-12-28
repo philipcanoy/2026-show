@@ -136,31 +136,19 @@ window.TOP10 = [
     ],
   },
   {
-    titel: 'Jongensnamen',
-    opties: 'jongens',   // keuzelijst op de telefoon, uit opties.js
+    titel: 'Babynamen',
+    opties: 'babynamen',   // keuzelijst op de telefoon: jongens- en meisjesnamen samen, uit opties.js
     soort: 'namen',
-    vraag: 'Wat zijn de 10 populairste jongensnamen voor baby\'s?',
+    helften: ['Jongens', 'Meisjes'],   // plek 1-5 is de top 5 van de jongens, plek 6-10 de top 5 van de meisjes
+    vraag: 'Wat zijn de 5 populairste jongensnamen en de 5 populairste meisjesnamen voor baby\'s?',
     bron: 'Sociale Verzekeringsbank (SVB), kindernamen 2025, de nieuwste cijfers',
     lijst: [
       { t: 'Noah', sub: '883 jongens', precies: true }, { t: 'Liam', sub: '723 jongens', precies: true },
       { t: 'Luca', sub: '702 jongens', precies: true }, { t: 'Sem', sub: '674 jongens', precies: true },
-      { t: 'Mees', sub: '664 jongens', precies: true }, { t: 'James', sub: '652 jongens', precies: true },
-      { t: 'Lucas', sub: '625 jongens', precies: true }, { t: 'Sam', sub: '605 jongens', precies: true },
-      { t: 'Finn', sub: '595 jongens', precies: true }, { t: 'Levi', sub: '588 jongens', precies: true },
-    ],
-  },
-  {
-    titel: 'Meisjesnamen',
-    opties: 'meisjes',   // keuzelijst op de telefoon, uit opties.js
-    soort: 'namen',
-    vraag: 'Wat zijn de 10 populairste meisjesnamen voor baby\'s?',
-    bron: 'Sociale Verzekeringsbank (SVB), kindernamen 2025, de nieuwste cijfers',
-    lijst: [
+      { t: 'Mees', sub: '664 jongens', precies: true },
       { t: 'Noor', sub: '705 meisjes', precies: true }, { t: 'Olivia', sub: '676 meisjes', precies: true },
       { t: 'Nora', sub: '640 meisjes', precies: true }, { t: 'Julia', sub: '634 meisjes', precies: true },
-      { t: 'Mila', sub: '618 meisjes', precies: true }, { t: 'Sophie', sub: '610 meisjes', precies: true },
-      { t: 'Emma', sub: '605 meisjes', precies: true }, { t: 'Yara', sub: '499 meisjes', precies: true },
-      { t: 'Milou', sub: '496 meisjes', precies: true }, { t: 'Sara', sub: '482 meisjes', precies: true },
+      { t: 'Mila', sub: '618 meisjes', precies: true },
     ],
   },
 ];

@@ -647,7 +647,7 @@
     seen = {};
     const l = TP[q - 1];
     state.phase = 'question'; state.q = q;
-    state.w = { vraag: l.vraag || l.titel || 'Wat staat er in de top 10?', titel: l.titel || '', max: TMAX, punt: TPUNT, opt: (window.OPTIES && window.OPTIES[l.opties]) ? l.opties : '', soort: l.soort || 'nummers', hoes: l.lijst.some((x) => x.hoes) ? (l.breed ? 2 : 1) : 0 };
+    state.w = { vraag: l.vraag || l.titel || 'Wat staat er in de top 10?', titel: l.titel || '', max: TMAX, punt: TPUNT, opt: (window.OPTIES && window.OPTIES[l.opties]) ? l.opties : '', soort: l.soort || 'nummers', helften: Array.isArray(l.helften) ? l.helften : null, hoes: l.lijst.some((x) => x.hoes) ? (l.breed ? 2 : 1) : 0 };
     state.mc = null; state.top = null;
     state.dur = TT; state.start = Date.now(); state.deadline = state.start + TT * 1000;
     state.results = null; state.antwoord = null; state.showScores = false;
@@ -675,7 +675,8 @@
         if (!t) return;
         const n = l.lijst.findIndex((x, k) => !bezet[k] && (kaal(t) === kaal(tLabel(x)) || kaal(t) === kaal(x.t) || (!keuze && isTitel(t, x))));
         if (n >= 0) bezet[n] = 1;
-        const d = n < 0 ? -1 : Math.abs(n - i), pts = d < 0 ? 0 : d === 0 ? TPUNT[0] : d === 1 ? TPUNT[1] : TPUNT[2];
+        // Bij een lijst in twee helften (top 5 + top 5) telt 'één plek ernaast' alleen binnen dezelfde helft.
+        const d0 = n < 0 ? -1 : Math.abs(n - i), d = d0 === 1 && l.helften && (n < 5) !== (i < 5) ? 2 : d0, pts = d < 0 ? 0 : d === 0 ? TPUNT[0] : d === 1 ? TPUNT[1] : TPUNT[2];
         if (d === 0) tel[n]++; else if (d > 0) bij[n]++;
         g.push({ t: t.slice(0, 60), p: i + 1, r: n + 1, pts });
       });
@@ -1153,9 +1154,10 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
   const WR_REST = [];
   function topHTML() {
     const rev = state.phase === 'reveal', tp = state.top || {}, open = rev ? tp.open || 0 : 0, klaar = rev && open >= 10;
+    const hf = state.w && state.w.helften, plekNaam = (p) => (hf ? `${hf[p > 5 ? 1 : 0]}, plek ${p > 5 ? p - 5 : p}` : `Plek ${p}`);
     const rij = (r) => {
       const x = rev && r > 10 - open ? tp.lijst[r - 1] : null, n = x ? tp.tel[r - 1] : 0, m = x && tp.bij ? tp.bij[r - 1] : 0;
-      return `<div class="tp-rij${x ? ' open' : ''}${x && r === 11 - open && !klaar ? ' nieuw' : ''}"><b>${r}</b>${x && x.h ? `<img class="tp-hoes${state.w && state.w.hoes === 2 ? ' breed' : ''}" src="${esc(x.h)}" alt="" onerror="this.remove()">` : x || !(state.w && state.w.hoes) ? '' : `<i class="tp-hoes leeg${state.w.hoes === 2 ? ' breed' : ''}">?</i>`}${x ? `<span><strong>${esc(x.t)}</strong><i>${esc(x.a)}</i><i class="tp-n">${n ? `${n}× precies goed` : 'niemand precies goed'}${m ? ` · ${m}× andere plek` : ''}</i></span>` : '<span class="tp-leeg"></span>'}</div>`;
+      return `<div class="tp-rij${x ? ' open' : ''}${x && r === 11 - open && !klaar ? ' nieuw' : ''}"><b>${hf && r > 5 ? r - 5 : r}</b>${x && x.h ? `<img class="tp-hoes${state.w && state.w.hoes === 2 ? ' breed' : ''}" src="${esc(x.h)}" alt="" onerror="this.remove()">` : x || !(state.w && state.w.hoes) ? '' : `<i class="tp-hoes leeg${state.w.hoes === 2 ? ' breed' : ''}">?</i>`}${x ? `<span><strong>${esc(x.t)}</strong><i>${esc(x.a)}</i><i class="tp-n">${n ? `${n}× precies goed` : 'niemand precies goed'}${m ? ` · ${m}× andere plek` : ''}</i></span>` : '<span class="tp-leeg"></span>'}</div>`;
     };
     const rijen = Array.from({ length: 10 }, (_, i) => rij(i + 1));
     const beste = klaar ? besteRijen(5, (r) => `<em>${r.n} precies</em>`) : '';
@@ -1163,13 +1165,13 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       <p class="kicker">${TP.length > 1 ? `Lijst ${state.q} van ${total()}` : 'De Top 10'}${klaar ? inzetHTML() : ''}</p>
       <h1 class="rij-vraag">${esc((state.w && state.w.vraag) || '')}</h1>
       <div class="wz-midden">
-        <div class="tp-lijst"><div class="tp-kolom">${rijen.slice(0, 5).join('')}</div><div class="tp-kolom">${rijen.slice(5).join('')}</div></div>
+        <div class="tp-lijst"><div class="tp-kolom${hf ? ' kop' : ''}">${hf ? `<p class="tp-kop">${esc(hf[0])}</p>` : ''}${rijen.slice(0, 5).join('')}</div><div class="tp-kolom${hf ? ' kop' : ''}">${hf ? `<p class="tp-kop">${esc(hf[1])}</p>` : ''}${rijen.slice(5).join('')}</div></div>
         <div class="wz-zij">${klaar ? `<p class="wz-label">De meeste punten</p>${beste ? `<div class="sc-lijst smal">${beste}</div>` : '<p class="wz-uitleg">Niemand had er één in de lijst</p>'}${tp.bron ? `<p class="tp-bron">Bron: ${esc(tp.bron)}</p>` : ''}`
-    : rev ? `<p class="wz-typ">🥁 Plek ${Math.max(1, 10 - open)}…</p><p class="wz-uitleg">Van plek 10 naar plek 1</p>`
+    : rev ? `<p class="wz-typ">🥁 ${plekNaam(Math.max(1, 10 - open))}…</p><p class="wz-uitleg">${hf ? `Eerst de ${esc(hf[1].toLowerCase())}, dan de ${esc(hf[0].toLowerCase())}` : 'Van plek 10 naar plek 1'}</p>`
       : `<p class="wz-typ">🔟 Zet ze op de goede plek</p>
           <p class="wz-uitleg">Precies goed: <b>${TPUNT[0]}</b> punten</p>
           <p class="wz-uitleg">Eén plek ernaast: <b>${TPUNT[1]}</b> punten</p>
-          <p class="wz-uitleg">Wel in de top 10, andere plek: <b>${TPUNT[2]}</b> punten</p>`}</div>
+          <p class="wz-uitleg">${hf ? 'Wel in de lijst' : 'Wel in de top 10'}, andere plek: <b>${TPUNT[2]}</b> punten</p>`}</div>
       </div>
       ${rev ? '' : '<div class="status"><div id="timer" class="timer"></div><div class="answered"><b id="acount"></b><div id="alist" class="alist"></div></div></div>'}
     </section>`;
