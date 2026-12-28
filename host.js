@@ -964,7 +964,7 @@
   // ---------- bonusprijzen aan het eind ----------
   // Tijdens de hele show houdt de tv per speler bij: de langste reeks goede antwoorden, de hoogste score
   // op één vraag en hoe vaak iemand de snelste was. Dat staat alleen in deze browser, niet op de telefoons.
-  const BONUS = Object.assign({ reeks: 500, top: 500, snel: 500 }, S.bonus || {});
+  const BONUS = Object.assign({ reeks: 500, top: 300, snel: 500 }, S.bonus || {});
   const BSTAP = ['reeks', 'top', 'snel'], STATK = 'show-stat';
   let stat = (() => { try { return JSON.parse(localStorage.getItem(STATK)) || null; } catch (e) { return null; } })();
   if (!stat || !stat.p) stat = { p: {}, k: {}, g: {} };
