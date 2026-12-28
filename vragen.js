@@ -136,6 +136,17 @@ window.TOP10 = [
     ],
   },
   {
+    titel: 'Spotify-artiesten',
+    opties: 'artiesten',   // keuzelijst op de telefoon, uit opties.js
+    soort: 'namen',
+    vraag: 'Wie zijn de 10 meest gestreamde artiesten van 2026 op Spotify in Nederland?',
+    bron: 'Spotify Wrapped 2026, persbericht van Spotify Nederland van 2 december 2026',
+    lijst: [
+      { t: 'Lil Kleine' }, { t: 'Frenna' }, { t: 'Ronnie Flex' }, { t: 'Bruno Mars' }, { t: 'Drake' },
+      { t: 'Olivia Dean' }, { t: 'Michael Jackson' }, { t: 'Taylor Swift' }, { t: 'KM' }, { t: 'Justin Bieber' },
+    ],
+  },
+  {
     titel: 'Babynamen',
     opties: 'babynamen',   // keuzelijst op de telefoon: jongens- en meisjesnamen samen, uit opties.js
     soort: 'namen',
