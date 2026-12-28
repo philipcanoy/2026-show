@@ -57,7 +57,23 @@ window.SCHAT = [
   { id: 'schat-piano', vraag: 'Hoeveel toetsen heeft een piano?', antwoord: 88, eenheid: 'toetsen', bron: 'standaard piano' }
 ];
 
-// Ronde 5: de Top 10. Een echte lijst van tien, op volgorde van plek 1 naar plek 10.
+// Ronde Emoji Decode: welke film, persoon, plaats of band wordt bedoeld? Je typt het antwoord; een tikfout is niet erg.
+// toon = het antwoord zoals het op tv komt. goed = wat goed gerekend wordt (staat er een lijstje van lijstjes, dan moet
+// uit elk lijstje iets in het antwoord staan). cat = de hint die in de laatste 10 seconden in beeld komt.
+window.EMOJI = [
+  { emoji: '🦁👑🌅', toon: 'The Lion King', cat: 'Welke film zoeken we?', goed: ['The Lion King', 'Lion King', 'De Leeuwenkoning', 'Leeuwenkoning', 'Leeuwkoning'] },
+  { emoji: '🧙‍♂️⚡👓', toon: 'Harry Potter', cat: 'Welke film zoeken we?', goed: ['Harry Potter'] },
+  { emoji: '🧽🍍🌊', toon: 'SpongeBob SquarePants', cat: 'Welke kinderserie zoeken we?', goed: ['SpongeBob', 'SpongeBob SquarePants'] },
+  { emoji: '🗽🍎🚕', toon: 'New York', cat: 'Welke stad zoeken we?', goed: ['New York', 'New York City', 'NYC', 'Big Apple'] },
+  { emoji: '🎨🌻👂', toon: 'Vincent van Gogh', cat: 'Welke kunstenaar zoeken we?', goed: ['Van Gogh', 'Vincent van Gogh'] },
+  { emoji: '🐎🏎️🇮🇹', toon: 'Ferrari', cat: 'Welk merk zoeken we?', goed: ['Ferrari'] },
+  { emoji: '🟡👻🍒', toon: 'Pac-Man', cat: 'Welke game zoeken we?', goed: ['Pac-Man', 'Pacman'] },
+  { emoji: '⚽🇦🇷🐐', toon: 'Lionel Messi', cat: 'Welke voetballer zoeken we?', goed: ['Messi', 'Lionel Messi', 'Leo Messi'] },
+  { emoji: '🎸🔫🌹', toon: "Guns N' Roses", cat: 'Welke rockband zoeken we?', goed: ["Guns N' Roses", 'Guns and Roses', 'Guns en Roses', 'Guns & Roses', 'GNR'] },
+  { emoji: '🐍🍎👫', toon: 'Adam en Eva', cat: 'Welk verhaal zoeken we?', goed: [[['Adam'], ['Eva', 'Eve']]] },
+];
+
+// Ronde 6: de Top 10. Een echte lijst van tien, op volgorde van plek 1 naar plek 10.
 // t = titel, a = artiest, hoes = adres van de albumhoes (wordt van Apple Music geladen, staat niet op deze site),
 // ook = andere schrijfwijzen die ook goed zijn. bron = waar de lijst vandaan komt.
 window.TOP10 = [

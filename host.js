@@ -152,7 +152,12 @@
   }
   bouwWR();
   const PT = S.wrapTijd || 40;
-  const isW = () => state.ronde === 'wazig';
+  // Emoji Decode: werkt als Wazig! (antwoord intypen, snelheid telt), met emoji's in plaats van een foto.
+  const EM = (window.EMOJI || []).filter((x) => x && x.emoji && x.toon && Array.isArray(x.goed)).map((x) => ({ ...x, vraag: 'Wat wordt hier bedoeld?' }));
+  const ET = S.emojiTijd || 30, ECAT = 10;      // de laatste ECAT seconden staat de categorie erbij
+  const isE = () => state.ronde === 'emoji';
+  const isW = () => state.ronde === 'wazig' || isE();
+  const WL = () => (isE() ? EM : WZ);          // de lijst van deze ronde
   const isS = () => state.ronde === 'schat';
   const isP = () => state.ronde === 'wrap';
   const isT = () => isW() || isP();                 // rondes waarin je een antwoord intypt
@@ -162,12 +167,12 @@
   const TP = (window.TOP10 || []).filter((l) => l && Array.isArray(l.lijst) && l.lijst.length === 10 && l.lijst.every((x) => x && x.t));
   const TT = S.topTijd || 120, TPP = S.topPunten || 10, TMAX = 10, TSTAP = (S.topStap || 2.5) * 1000;
   const isL = () => state.ronde === 'top';
-  const LETTER = { rij: 'q', wazig: 'w', schat: 's', wrap: 'p', top: 't' };
-  const rondeNu = () => (isW() ? 'wazig' : isS() ? 'schat' : isP() ? 'wrap' : isL() ? 'top' : 'rij');
+  const LETTER = { rij: 'q', wazig: 'w', schat: 's', emoji: 'e', wrap: 'p', top: 't' };
+  const rondeNu = () => (isE() ? 'emoji' : isW() ? 'wazig' : isS() ? 'schat' : isP() ? 'wrap' : isL() ? 'top' : 'rij');
   const akey = () => LETTER[rondeNu()] + state.q;
-  const total = () => (isL() ? TP.length : isS() ? SC.length : isP() ? state.wn || WR.length : isW() ? state.wn || WZ.length : state.sets ? state.sets.length : RIJEN);
-  const heeftRonde = { wazig: () => WZ.length, schat: () => SC.length, wrap: () => WR.length, top: () => TP.length };
-  const volgendeRonde = () => { const o = ['rij', 'wazig', 'schat', 'wrap', 'top']; return o.slice(o.indexOf(rondeNu()) + 1).find((r) => heeftRonde[r]()); };
+  const total = () => (isL() ? TP.length : isS() ? SC.length : isP() ? state.wn || WR.length : isE() ? EM.length : isW() ? state.wn || WZ.length : state.sets ? state.sets.length : RIJEN);
+  const heeftRonde = { wazig: () => WZ.length, schat: () => SC.length, emoji: () => EM.length, wrap: () => WR.length, top: () => TP.length };
+  const volgendeRonde = () => { const o = ['rij', 'wazig', 'schat', 'emoji', 'wrap', 'top']; return o.slice(o.indexOf(rondeNu()) + 1).find((r) => heeftRonde[r]()); };
   const getal = (n) => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 2 });
   const schud = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
   const opVolgorde = (ids) => [...ids].sort((a, b) => (eerder(EV[a], EV[b]) ? -1 : 1));
@@ -258,7 +263,7 @@
     if (isL()) { const l = TP[state.q - 1].lijst.slice(5).filter((x) => x.a), x = l[Math.floor(Math.random() * l.length)], o = TP[state.q - 1].lijst[5 + Math.floor(Math.random() * 5)]; return { t: x ? `In de onderste helft staat een nummer van ${x.a}` : `In de onderste helft staat iets met de letter ${o.t.charAt(0).toUpperCase()}` }; }
     if (isP()) return { t: `De naam begint met de letter ${WR[state.q - 1].naam.charAt(0).toUpperCase()}` };
     if (isW()) {
-      const t = String(WZ[state.q - 1].toon || '').trim().replace(/^(de|het|een)\s+/i, '');
+      const t = String(WL()[state.q - 1].toon || '').trim().replace(/^(de|het|een)\s+/i, '');
       return { t: `Begint met de letter ${t.charAt(0).toUpperCase()}` };
     }
     const juist = opVolgorde(state.kaarten), i = Math.floor(Math.random() * juist.length), e = EV[juist[i]];
@@ -433,6 +438,7 @@
     state = ronde === 'top' ? { phase: 'titel', ronde: 'top', spel, q: 0, wn: TP.length, scores }
       : ronde === 'wrap' ? { phase: 'titel', ronde: 'wrap', spel, q: 0, wn: WR.length, scores }
       : ronde === 'schat' ? { phase: 'titel', ronde: 'schat', spel, q: 0, scores }
+      : ronde === 'emoji' ? { phase: 'titel', ronde: 'emoji', spel, q: 0, scores }
       : ronde === 'wazig' ? { phase: 'titel', ronde: 'wazig', spel, q: 0, wn: WZ.length, scores }
         : { phase: 'titel', spel, sets: bewaardeSets, q: 0, scores };
     state.basis = zelfde && oudBasis ? oudBasis : { ...scores }; if (zelfde && oudRq) state.rq = oudRq; podiumStart = 0; startPunten();
@@ -446,6 +452,7 @@
   const plekken = () => [...Array.from({ length: RIJEN + 1 }, (_, q) => ['rij', q]),
     ...(WZ.length ? Array.from({ length: WZ.length + 1 }, (_, q) => ['wazig', q]) : []),
     ...(SC.length ? Array.from({ length: SC.length + 1 }, (_, q) => ['schat', q]) : []),
+    ...(EM.length ? Array.from({ length: EM.length + 1 }, (_, q) => ['emoji', q]) : []),
     ...(WR.length ? Array.from({ length: WR.length + 1 }, (_, q) => ['wrap', q]) : []),
     ...(TP.length ? Array.from({ length: TP.length + 1 }, (_, q) => ['top', q]) : []), ['eind', 0]];
   function plekNu() {
@@ -476,9 +483,11 @@
       <div class="spring-rij">${knop('wazig', 0, 'Titelkaart')}${WZ.map((w, i) => knop('wazig', i + 1, `Foto ${i + 1}${fotos[w.id] ? '' : ' (niet geladen)'}`)).join('')}</div>` : ''}
       ${SC.length ? `<h3>Ronde 3 · Dichtst erbij!</h3>
       <div class="spring-rij">${knop('schat', 0, 'Titelkaart')}${SC.map((s, i) => knop('schat', i + 1, `Vraag ${i + 1}${!s.id || fotos[s.id] ? '' : ' (geen foto)'}`)).join('')}</div>` : ''}
-      ${WR.length ? `<h3>Ronde 4 · Spotify Wrapped</h3>
+      ${EM.length ? `<h3>Ronde 4 · Emoji Decode</h3>
+      <div class="spring-rij">${knop('emoji', 0, 'Titelkaart')}${EM.map((w, i) => knop('emoji', i + 1, `${i + 1}. ${w.emoji}`)).join('')}</div>` : ''}
+      ${WR.length ? `<h3>Ronde 5 · Spotify Wrapped</h3>
       <div class="spring-rij">${knop('wrap', 0, 'Titelkaart')}${WR.map((w, i) => knop('wrap', i + 1, `${i + 1}. ${w.naam}${w.beeld ? ' 🖼' : ''}`)).join('')}</div>` : ''}
-      ${TP.length ? `<h3>Ronde 5 · De Top 10</h3>
+      ${TP.length ? `<h3>Ronde 6 · De Top 10</h3>
       <div class="spring-rij">${knop('top', 0, 'Titelkaart')}${TP.map((l, i) => knop('top', i + 1, `${i + 1}. ${l.titel || 'Lijst'}`)).join('')}</div>` : ''}
       <h3>Slot</h3>
       <div class="spring-rij">${knop('eind', 0, 'Eindstand met podium')}</div>
@@ -668,6 +677,11 @@
   let topKlok = 0;
   const topKlaar = () => !isL() || !state.top || state.top.open >= 10;
 
+  function startEmoji() {
+    state = { phase: 'titel', ronde: 'emoji', spel: state.spel, q: 0, scores: state.scores || {}, basis: { ...(state.scores || {}) }, hints: state.hints || null };
+    openWinkel();
+    save();
+  }
   function startWazig() {
     state = { phase: 'titel', ronde: 'wazig', spel: state.spel, q: 0, wn: WZ.length, scores: state.scores || {}, basis: { ...(state.scores || {}) }, hints: state.hints || null };
     openWinkel();
@@ -725,21 +739,22 @@
 
   function askW(q) {
     seen = {};
-    const w = WZ[q - 1];
+    const w = WL()[q - 1], tijd = isE() ? ET : WT;
     state.phase = 'question'; state.q = q;
-    state.w = { id: w.id, vraag: w.vraag };
+    state.w = { id: w.id || '', vraag: w.vraag };
+    if (isE()) { state.w.emoji = w.emoji; state.w.cat = w.cat || ''; state.w.catBij = ECAT; }
     // Bij een kinderfoto zijn de foute keuzes andere namen: van de andere kinderfoto's, de Wrappeds en de spelers.
     const namen = w.kind ? WZ.filter((x) => x.kind).map((x) => x.toon).concat(WR.map((x) => x.naam.split(/\s+/)[0]), Object.values(players).map((p) => String(p.naam || '').trim().split(/\s+/)[0])).filter(Boolean) : null;
     state.mc = w.kind ? (namen.length > 1 ? maakKeuzes(w.toon, namen) : null) : Array.isArray(w.fout) ? maakKeuzes(w.toon, w.fout) : null;
     state.namen = w.kind ? namenLijst() : null;
     if (w.bonus) { state.w.bonus = w.bonus.vraag; state.w.bonusPts = w.bonus.punten; }
-    state.dur = WT; state.start = Date.now(); state.deadline = state.start + WT * 1000;
+    state.dur = tijd; state.start = Date.now(); state.deadline = state.start + tijd * 1000;
     state.results = null; state.antwoord = null; state.showScores = false;
     save();
   }
   // Goed antwoord: 150 punten aan het begin, aflopend naar 50 als de foto scherp is.
   function revealW() {
-    const w = WZ[state.q - 1], given = answers[akey()] || {}, scores = state.scores || {}, results = {};
+    const w = WL()[state.q - 1], given = answers[akey()] || {}, scores = state.scores || {}, results = {};
     Object.keys(players).forEach((pid) => {
       const a = given[pid];
       if (!a || typeof a.tekst !== 'string') return;
@@ -837,7 +852,7 @@
       case 'rondeuit':
         if (!state.stand) { state.stand = true; return save(); }     // na het podium eerst de stand
         podiumStart = 0; state.stand = null;
-        { const v = volgendeRonde(); if (v === 'wazig') return startWazig(); if (v === 'schat') return startSchat(); if (v === 'wrap') return startWrap(); if (v === 'top') return startTop(); }
+        { const v = volgendeRonde(); if (v === 'wazig') return startWazig(); if (v === 'schat') return startSchat(); if (v === 'emoji') return startEmoji(); if (v === 'wrap') return startWrap(); if (v === 'top') return startTop(); }
         state.phase = 'end'; state.showScores = false; return save();
     }
   }
@@ -990,9 +1005,10 @@
   const RONDE1 = { kicker: 'Ronde 1 · De tijdlijn van 2026', titel: 'Op een rij!' };
   const RONDE2 = { kicker: 'Ronde 2 · Steeds scherper', titel: 'Wazig!' };
   const RONDE3 = { kicker: 'Ronde 3 · Wie schat het best?', titel: 'Dichtst erbij!' };
-  const RONDE4 = { kicker: 'Ronde 4 · Van wie is deze?', titel: 'Spotify Wrapped' };
-  const RONDE5 = { kicker: 'Ronde 5 · Zet ze op de goede plek', titel: 'De Top 10' };
-  const rondeInfo = () => (isL() ? RONDE5 : isP() ? RONDE4 : isS() ? RONDE3 : isW() ? RONDE2 : RONDE1);
+  const RONDE_E = { kicker: 'Ronde 4 · Wat wordt hier bedoeld?', titel: 'Emoji Decode' };
+  const RONDE4 = { kicker: 'Ronde 5 · Van wie is deze?', titel: 'Spotify Wrapped' };
+  const RONDE5 = { kicker: 'Ronde 6 · Zet ze op de goede plek', titel: 'De Top 10' };
+  const rondeInfo = () => (isL() ? RONDE5 : isP() ? RONDE4 : isS() ? RONDE3 : isE() ? RONDE_E : isW() ? RONDE2 : RONDE1);
   // Uitleg na de lobby: hoe de punten, de winkel en de drie items werken.
   const ITEMS = () => [['x2', '×2', 'Verdubbelaar', `De hele ronde: goed telt dubbel, een misser kost ${BOETE} punten.`],
     ['hint', '💡', 'Hint', `Hulp bij één vraag. Jij kiest welke. Hooguit ${MAXHINT} per ronde, bewaren mag.`]]
@@ -1091,10 +1107,10 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     const fout = Object.keys(res).filter((p) => !res[p].ok && players[p] && res[p].plek > 5);
     const beste = rev ? besteRijen(5, (r) => `<em class="${r.ok ? '' : 'mis'}">${esc(r.tekst || '')}</em>`) : '';
     return `<section class="wz${rev ? ' rev' : ''}">
-      <p class="kicker">Foto ${state.q} van ${total()}${inzetHTML()}</p>
+      <p class="kicker">${isE() ? 'Emoji' : 'Foto'} ${state.q} van ${total()}${inzetHTML()}</p>
       <h1 class="rij-vraag">${esc(w.vraag || '')}</h1>
       <div class="wz-midden">
-        <div class="wz-foto">${src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
+        <div class="wz-foto${isE() ? ' em' : ''}">${isE() ? `<p class="em-groot">${esc(w.emoji || '')}</p>${w.cat ? `<p class="em-cat" id="em-cat"${rev || (state.deadline - Date.now()) / 1000 <= ECAT ? '' : ' hidden'}>💡 ${esc(w.cat)}</p>` : ''}` : src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
     : `<p class="hint">Foto niet geladen.<br>Druk op D en kies ${esc(w.id || '')}.jpg</p>`}</div>
         <div class="wz-zij">${rev ? `<p class="wz-label">Het antwoord</p><p class="wz-antwoord">${esc(state.antwoord || '')}</p>
           ${beste ? `<div class="sc-lijst smal">${beste}</div>` : ''}
@@ -1279,8 +1295,8 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       $('#result').innerHTML = `<b>${good.length} van ${list.length} hadden ${isT() ? 'het' : 'alles'} goed</b>
         ${n < list.length ? `<span class="hint"> · ${list.length - n} zonder antwoord</span>` : ''}`;
     }
-    const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isL() ? 'Start de lijst ▶' : isS() ? 'Eerste vraag ▶' : isP() ? 'Eerste Wrapped ▶' : isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', rondeuit: !state.stand ? 'De stand ▶' : volgendeRonde() ? 'Volgende ronde ▶' : 'Eindstand ▶', question: isS() || isT() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
-      reveal: !topKlaar() ? 'Hele lijst tonen ▶' : state.q < total() ? (isL() ? 'Volgende lijst ▶' : isS() ? 'Volgende vraag ▶' : isP() ? 'Volgende Wrapped ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : 'Winnaars van de ronde ▶', end: 'Afgelopen' };
+    const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isL() ? 'Start de lijst ▶' : isS() ? 'Eerste vraag ▶' : isP() ? 'Eerste Wrapped ▶' : isE() ? 'Eerste emoji ▶' : isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', rondeuit: !state.stand ? 'De stand ▶' : volgendeRonde() ? 'Volgende ronde ▶' : 'Eindstand ▶', question: isS() || isT() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
+      reveal: !topKlaar() ? 'Hele lijst tonen ▶' : state.q < total() ? (isL() ? 'Volgende lijst ▶' : isS() ? 'Volgende vraag ▶' : isP() ? 'Volgende Wrapped ▶' : isE() ? 'Volgende emoji ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : 'Winnaars van de ronde ▶', end: 'Afgelopen' };
     $('#btn-next').textContent = state.titelscherm ? 'Verder ▶' : state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
     $('#btn-next').disabled = state.phase === 'end';
   }
@@ -1452,6 +1468,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     const rem = Math.ceil((state.deadline - Date.now()) / 1000);
     const el = $('#timer');
     if (el) { el.textContent = Math.max(0, rem); el.classList.toggle('low', rem <= 5); }
+    if (isE()) { const c = $('#em-cat'); if (c && c.hidden && rem <= ECAT) c.hidden = false; }
     if (isW()) {
       const img = $('#wz-img');
       if (img) img.style.filter = `blur(${wazigheid().toFixed(2)}vmin)`;
@@ -1543,7 +1560,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       return { tekst: kans(.5) ? w.naam : n[Math.floor(Math.random() * n.length)] || 'geen idee' };
     }
     if (isW()) {
-      const w = WZ[state.q - 1]; if (!w) return null;
+      const w = WL()[state.q - 1]; if (!w) return null;
       return { tekst: kans(.6) ? w.toon : ['geen idee', 'voetbal', 'Donald Duck', 'de Eiffeltoren', 'mijn buurman'][Math.floor(Math.random() * 5)] };
     }
     if (!state.kaarten) return null;

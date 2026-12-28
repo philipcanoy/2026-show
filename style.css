@@ -944,3 +944,11 @@ body.proef { padding-bottom: 4.2rem; }
 #proef-balk { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; grid-template-columns: 3rem 1fr 3rem; gap: .4rem; padding: .5rem .5rem calc(.5rem + env(safe-area-inset-bottom)); background: #0d0a1f; border-top: 2px solid #ffd166; }
 #proef-balk button, #proef-balk select { height: 2.7rem; border: 0; border-radius: .6rem; background: #2a2450; color: #fff; font: inherit; font-weight: 800; font-size: 1rem; }
 #proef-balk select { padding: 0 .6rem; min-width: 0; }
+
+/* Emoji Decode */
+.wz-foto.em { display: grid; place-content: center; gap: 3vh; background: rgba(255, 255, 255, .06); border-radius: 2vh; }
+.em-groot { margin: 0; font-size: min(23vh, 12.5vw); line-height: 1.1; letter-spacing: .08em; white-space: nowrap; text-align: center; }
+.wz-foto .em-cat { margin: 0; font-family: var(--font-display); font-size: min(5.6vh, 3.4vw); color: var(--gold); text-align: center; animation: em-in .5s ease-out; }
+.em-cat[hidden] { display: none; }
+@keyframes em-in { from { opacity: 0; transform: translateY(1.5vh) scale(.9); } to { opacity: 1; transform: none; } }
+.view .em-cat { margin: 0; padding: .7rem 1rem; border-radius: 1rem; background: rgba(255, 209, 102, .16); color: var(--gold); font-weight: 800; font-size: 1.1rem; text-align: center; animation: em-in .5s ease-out; }
