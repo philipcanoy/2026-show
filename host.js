@@ -184,6 +184,7 @@
   const TPUNT = [50, 30, 10];
   const tLabel = (x) => x.t + (x.a ? ' · ' + x.a : '');      // zo staat een antwoord in de keuzelijst (opties.js)
   const TP = (window.TOP10 || []).filter((l) => l && Array.isArray(l.lijst) && l.lijst.length === 10 && l.lijst.every((x) => x && x.t));
+  schudVast(SC, 'schat'); schudVast(TP, 'top');      // ook deze rondes per show in een andere volgorde
   const TT = S.topTijd || 120, TPP = S.topPunten || 10, TMAX = 10, TSTAP = (S.topStap || 2.5) * 1000;
   const isL = () => state.ronde === 'top';
   const LETTER = { rij: 'q', wazig: 'w', schat: 's', emoji: 'e', wrap: 'p', top: 't' };
