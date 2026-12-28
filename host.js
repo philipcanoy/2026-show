@@ -65,6 +65,14 @@
   // Een Wrapped kan ook een afbeelding zijn: het plaatje dat Spotify laat delen, opgeslagen als wrapped-NAAM.jpg.
   // De naam in de bestandsnaam is het antwoord. De volgorde is door elkaar, maar elke keer dezelfde.
   const wSlug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // Schudt een lijst. De volgorde hangt af van de kamercode: elke show anders, maar na verversen dezelfde.
+  const schudVast = (arr, zout) => {
+    let s = 2166136261;
+    for (const c of room + '|' + zout) s = Math.imul(s ^ c.charCodeAt(0), 16777619) >>> 0;
+    const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    return arr;
+  };
   const wHash = (s) => { let x = 7; for (const c of wSlug(s)) x = (x * 31 + c.charCodeAt(0)) % 9973; return x; };
   // Een topgenre van twee regels schuift de lijstjes op de afbeelding omhoog. Per afbeelding meten we waar
   // het kopje 'Topartiesten' begint; de vakjes schuiven evenveel mee (in procenten van de hoogte).
@@ -143,17 +151,28 @@
       const naam = k.slice(8).split('-').filter(Boolean).map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(' ');
       lijst.push({ naam, ook: [], artiesten: [], nummer: '', beeld: k });
     });
-    WR = lijst.sort((a, b) => wHash(a.naam) - wHash(b.naam) || (a.naam < b.naam ? -1 : 1));
+    WR = schudVast(lijst.sort((a, b) => (a.naam < b.naam ? -1 : 1)), 'wrapped');
     const kind = Object.keys(fotos).filter((k) => /^kinderfoto-./.test(k)).map((k) => {
       const naam = k.slice(11).split('-').filter(Boolean).map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(' ');
       return { id: k, kind: true, vraag: 'Wie is dit?', toon: naam, goed: [naam.toLowerCase(), naam.split(' ')[0].toLowerCase()] };
-    }).sort((a, b) => wHash(a.toon + 'k') - wHash(b.toon + 'k') || (a.toon < b.toon ? -1 : 1));
+    }).sort((a, b) => (a.toon < b.toon ? -1 : 1));
+    schudVast(kind, 'kinderfoto');
+    // Wazig en Wrapped beginnen niet met dezelfde persoon.
+    const voor = (s) => wSlug(String(s || '').split(/\s+/)[0]);
+    if (kind.length && WR.length > 1 && voor(kind[0].toon) === voor(WR[0].naam)) WR.push(WR.shift());
     WZ.length = 0; WZ.push(...WZ0, ...kind);
   }
   bouwWR();
   const PT = S.wrapTijd || 40;
   // Emoji Decode: werkt als Wazig! (antwoord intypen, snelheid telt), met emoji's in plaats van een foto.
   const EM = (window.EMOJI || []).filter((x) => x && x.emoji && x.toon && Array.isArray(x.goed)).map((x) => ({ ...x, vraag: 'Wat wordt hier bedoeld?' }));
+  // Per show een andere volgorde (vast per kamercode), zonder twee keer dezelfde categorie achter elkaar.
+  schudVast(EM, 'emoji');
+  for (let i = 1; i < EM.length; i++) {
+    if (EM[i].cat !== EM[i - 1].cat) continue;
+    const j = EM.findIndex((x, k) => k !== i && k !== i - 1 && x.cat !== EM[i].cat && (!EM[k - 1] || EM[k - 1].cat !== EM[i].cat) && (!EM[k + 1] || EM[k + 1].cat !== EM[i].cat) && (!EM[i + 1] || EM[i + 1].cat !== x.cat) && EM[i - 1].cat !== x.cat);
+    if (j >= 0) [EM[i], EM[j]] = [EM[j], EM[i]];
+  }
   const ET = S.emojiTijd || 30, ECAT = 10;      // de laatste ECAT seconden staat de categorie erbij
   const isE = () => state.ronde === 'emoji';
   const isW = () => state.ronde === 'wazig' || isE();
