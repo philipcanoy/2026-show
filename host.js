@@ -1451,6 +1451,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     const wasAftel = faseKey.split('|')[1] === 'aftel';
     const eerste = faseKey === '';           // pagina net geladen: geen geluid voor een stand die er al was
     faseKey = fk;
+    log('nieuw scherm');
     if (eerste || scores) return;
     // Ingesproken stem: een geluid met de naam stem-rij, stem-wazig, stem-schat, stem-winkel, stem-uitleg of stem-eind
     // klinkt vanzelf bij dat scherm, over de muziek heen.
@@ -2059,6 +2060,46 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     const mis = () => melding(`Kopiëren lukt niet. De link is ${joinURL.replace(/^https?:\/\//, '')}`, 9000);
     try { navigator.clipboard.writeText(joinURL).then(ok, mis); } catch (err) { mis(); }
   }
+  // Logboek: de show schrijft op wat hij doet (elke toets, elk nieuw scherm, elke fout of hapering), in deze browser.
+  // Loopt het scherm vast, dan staat na het verversen onder de B-toets wat er vlak daarvoor gebeurde.
+  const LOGK = 'show-logboek';
+  const logLees = () => { try { return JSON.parse(localStorage.getItem(LOGK) || '[]'); } catch (e) { return []; } };
+  function log(wat) {
+    try {
+      const l = logLees();
+      l.push([Date.now(), String(wat).slice(0, 140), [state.phase, state.ronde || 'rij', state.q || 0, state.showScores ? 'stand' : ''].join(' ').trim()]);
+      localStorage.setItem(LOGK, JSON.stringify(l.slice(-150)));
+    } catch (e) { /* opslag vol of geblokkeerd: dan geen logboek */ }
+  }
+  { const hart = Number(localStorage.getItem('show-hart') || 0);
+    log(`pagina geladen · versie ${window.V || '?'}${hart ? ` · vorige keer voor het laatst actief ${Math.round((Date.now() - hart) / 1000)} s geleden` : ''}`); }
+  let logTik = Date.now();
+  setInterval(() => {
+    const nu = Date.now(), gat = nu - logTik;
+    logTik = nu;
+    if (gat > 2500 && !document.hidden) log(`hapering: het scherm stond ${(gat / 1000).toFixed(1)} s stil`);
+    try { localStorage.setItem('show-hart', String(nu)); } catch (e) { /* geen opslag */ }
+  }, 500);
+  window.addEventListener('error', (e) => log(`fout: ${e.message} (regel ${e.lineno || '?'})`));
+  window.addEventListener('unhandledrejection', (e) => log(`fout: ${e.reason && e.reason.message ? e.reason.message : e.reason}`));
+  document.addEventListener('keydown', (e) => { if (!(e.target.matches && e.target.matches('input, textarea')) && !e.metaKey && !e.ctrlKey) log(`toets ${e.key === ' ' ? 'spatie' : e.key}${document.querySelector('.modal') ? ' (venster open)' : ''}`); }, true);
+  function logboek() {
+    if ($('.modal')) return;
+    const d = document.createElement('div');
+    d.className = 'modal';
+    const tekst = logLees().slice(-60).map(([t, w, s]) => `${new Date(t).toLocaleTimeString('nl-NL')}  ${w}  [${s}]`).join('\n');
+    d.innerHTML = `<div class="modal-box menu"><h2>Logboek</h2>
+      <p class="menu-status">Wat de show het laatst deed, het nieuwste onderaan. Liep het scherm vast? Maak hier een schermfoto van.</p>
+      <pre class="logboek">${esc(tekst)}</pre>
+      <div class="modal-btns"><button class="primary" id="lb-kop">Kopieer</button><button class="ghost" id="lb-dicht">Sluiten</button></div></div>`;
+    document.body.appendChild(d);
+    const pre = d.querySelector('.logboek'); pre.scrollTop = pre.scrollHeight;
+    const dicht = () => { d.remove(); document.removeEventListener('keydown', toets, true); };
+    const toets = (e) => { if (e.key === 'Escape') dicht(); };
+    document.addEventListener('keydown', toets, true);
+    d.querySelector('#lb-dicht').onclick = dicht;
+    d.querySelector('#lb-kop').onclick = () => { try { navigator.clipboard.writeText(tekst).then(() => melding('Logboek gekopieerd'), () => melding('Kopiëren lukt niet, maak een schermfoto')); } catch (e) { melding('Kopiëren lukt niet, maak een schermfoto'); } };
+  }
   // Sneltoetsen: de knoppenbalk is verborgen, alles gaat met het toetsenbord.
   document.addEventListener('keydown', (e) => {
     if ((e.target.matches && e.target.matches('input, textarea')) || document.querySelector('.modal')) return;
@@ -2076,6 +2117,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     else if (k === 'l') geluidspaneel();
     else if (k === 'm') dempen();
     else if (k === 'x') herstelGeluid();
+    else if (k === 'b') logboek();
     else if (k === 's' && isG() && (state.phase === 'question' || state.phase === 'reveal')) speelGeluid();
     else if (roepToets(k)) e.preventDefault();
     else if (k === 'j') document.body.classList.toggle('balk');

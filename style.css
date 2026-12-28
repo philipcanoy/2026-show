@@ -978,3 +978,6 @@ body.proef { padding-bottom: 4.2rem; }
 
 /* Geluidsronde: golfvorm in plaats van het luidsprekertje */
 .gl-golf { display: block; width: 88%; height: 30vh; margin: 0 auto; }
+
+/* Logboek (B-toets) */
+.logboek { text-align: left; max-height: 52vh; overflow: auto; margin: 1.5vh 0; padding: 1.5vh; border-radius: 1vh; background: rgba(0, 0, 0, .35); font: 1.7vh/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
