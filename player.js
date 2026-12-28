@@ -249,32 +249,63 @@
       : 'Je hebt één kans. Wie er het dichtst bij zit, krijgt de meeste punten.';
   }
 
-  // De Top 10: typ nummers één voor één. Tot de tijd om is mag je er nog een weghalen.
+  // De Top 10: tien genummerde plekken. Tik op een plek, zoek in de balk en kies; tot de tijd om is mag je wisselen.
   const tMax = () => (state.w && state.w.max) || 10;
+  const tOpties = () => (window.OPTIES && state.w && window.OPTIES[state.w.opt]) || null;
+  const tPunt = () => (state.w && state.w.punt) || [50, 30, 10];
+  let tActief = 0;          // de plek waar je volgende keuze terechtkomt
+  const tLeeg = () => Array.from({ length: tMax() }, () => '');
+  function tVolgende(vanaf) {
+    for (let k = 0; k < tMax(); k++) { const i = (vanaf + k) % tMax(); if (!tLijst[i]) return i; }
+    return vanaf % tMax();
+  }
   function topVraagHTML() {
-    const w = state.w || {};
+    const w = state.w || {}, pt = tPunt();
     return `<p class="s-vraag">${esc(w.vraag || '')}</p>
-      <p class="sub">Typ zoveel ${esc(w.soort || 'nummers')} als je weet, één per keer. Plek 10 levert het meeste op.</p>
-      <form class="wz-form tp-form" id="tp-form">
-        <input id="tp-in" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Jouw gok" enterkeyhint="done">
-        <button class="primary" type="submit">Erbij</button>
-      </form>
-      <div class="tp-gok" id="tp-gok"></div>
+      <p class="sub tp-sub">Precies goed <b>${pt[0]}</b> · één plek ernaast <b>${pt[1]}</b> · wel in de lijst <b>${pt[2]}</b></p>
+      <div class="tp-zoek">
+        <input id="tp-in" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <div class="wz-namen" id="tp-sug"></div>
+      </div>
+      <div class="tp-plekken" id="tp-plekken"></div>
       <div class="pbar"><i id="pbar"></i></div>
       <p class="hint" id="tp-hint"></p>`;
   }
+  function tpSug() {
+    const inp = app.querySelector('#tp-in'), doos = app.querySelector('#tp-sug');
+    if (!inp || !doos) return;
+    const z = plat(inp.value), opt = tOpties();
+    let lijst = [];
+    if (z && !dicht) {
+      if (opt) {
+        const begin = [], rest = [];
+        opt.forEach((o) => {
+          const k = plat(o);
+          if (k.startsWith(z) || o.split(/[^A-Za-zÀ-ÿ0-9']+/).some((d) => plat(d).startsWith(z))) begin.push(o);
+          else if (z.length >= 3 && k.includes(z)) rest.push(o);
+        });
+        lijst = begin.concat(rest).slice(0, 12);
+      } else lijst = [inp.value.trim().slice(0, 40)];
+    }
+    doos.innerHTML = lijst.map((o) => `<button type="button" class="wz-naam${tLijst.includes(o) ? ' al' : ''}" data-sug="${esc(o)}">${esc(o)}</button>`).join('')
+      || (z && !dicht ? '<p class="tp-niets">Staat niet in de keuzelijst</p>' : '');
+  }
   function tpMark() {
-    const f = app.querySelector('#tp-form');
-    if (!f) return;
-    const vol = tLijst.length >= tMax(), op = vol || dicht;
-    f.querySelector('input').disabled = f.querySelector('button').disabled = op;
-    app.querySelector('#tp-gok').innerHTML = tLijst.map((t, i) => `<span>${esc(t)}${dicht ? '' : `<button type="button" data-tpweg="${i}" aria-label="Weghalen">×</button>`}</span>`).join('');
-    app.querySelector('#tp-hint').textContent = dicht ? 'Tijd is om. Kijk naar de tv' : vol ? `Je hebt er ${tMax()}. Haal er een weg om te wisselen.`
-      : `${tLijst.length} van ${tMax()} ingevuld. Fout kost niets, een tikfout is niet erg.`;
+    const doos = app.querySelector('#tp-plekken');
+    if (!doos) return;
+    if (tLijst.length !== tMax()) tLijst = tLeeg().map((x, i) => tLijst[i] || '');
+    const n = tLijst.filter(Boolean).length, inp = app.querySelector('#tp-in');
+    doos.classList.toggle('vast', dicht);
+    doos.innerHTML = tLijst.map((t, i) => `<div class="tp-plek${i === tActief && !dicht ? ' actief' : ''}${t ? ' vol' : ''}" data-plek="${i}"><b>${i + 1}</b><span>${t ? esc(t) : i === tActief && !dicht ? 'zoek hierboven' : ''}</span>${t && !dicht ? `<button type="button" data-tpweg="${i}" aria-label="Weghalen">×</button>` : ''}</div>`).join('');
+    inp.disabled = dicht;
+    inp.placeholder = dicht ? 'Tijd is om' : `🔍 Plek ${tActief + 1}: typ om te zoeken`;
+    if (dicht) app.querySelector('#tp-sug').innerHTML = '';
+    app.querySelector('#tp-hint').textContent = dicht ? 'Tijd is om. Kijk naar de tv' : n >= tMax() ? 'Alle tien ingevuld. Tik op een plek om te wisselen.'
+      : `${n} van ${tMax()} ingevuld. Tik op een plek om die te kiezen.`;
   }
   function tpStuur() {
     localStorage.setItem(ansKey(), JSON.stringify({ lijst: tLijst }));
-    DB.set(`${base}/answers/t${state.q}/${pid}`, tLijst.length ? { lijst: tLijst } : null);
+    DB.set(`${base}/answers/t${state.q}/${pid}`, tLijst.some(Boolean) ? { lijst: tLijst } : null);
     tpMark(); winkel();
   }
 
@@ -355,7 +386,8 @@
     if (isL()) {
       let b = null;
       try { b = JSON.parse(localStorage.getItem(ansKey()) || 'null'); } catch (e) { /* niets bewaard */ }
-      tLijst = b && Array.isArray(b.lijst) ? b.lijst.filter((x) => typeof x === 'string').slice(0, tMax()) : [];
+      tLijst = tLeeg().map((x, i) => (b && Array.isArray(b.lijst) && typeof b.lijst[i] === 'string' ? b.lijst[i] : ''));
+      tActief = tVolgende(0);
       return;
     }
     if (isS()) {
@@ -582,18 +614,18 @@
     if (isL() && state.phase === 'question') return topVraagHTML();
     if (isL() && state.phase === 'reveal') {
       // De tv onthult van plek 10 naar plek 1; hier verschijnt jouw treffer pas als die plek op de tv staat.
-      const r = state.results && state.results[pid], tp = state.top || {}, open = tp.open || 0, klaar = open >= 10, pp = (state.w && state.w.pp) || 10;
+      const r = state.results && state.results[pid], tp = state.top || {}, open = tp.open || 0, klaar = open >= 10;
       if (!r) return `<div class="big">⏰</div><h2>Niets ingevuld</h2><p class="sub">Kijk naar de tv voor de lijst</p>${klaar ? standRegel() : ''}`;
       const te = (x) => x.r && x.r > 10 - open;
-      const nu = r.g.filter(te).reduce((s, x) => s + x.r * pp, 0);
-      const lijst = `<div class="tp-uit">${r.g.map((x) => `<span class="${te(x) ? 'raak' : klaar ? 'mis' : ''}"><i>${te(x) ? '#' + x.r : klaar ? '✗' : '·'}</i>${esc(x.t)}${te(x) ? `<b>+${x.r * pp}</b>` : ''}</span>`).join('')}</div>`;
+      const nu = r.g.filter(te).reduce((s, x) => s + x.pts, 0);
+      const lijst = `<div class="tp-uit">${r.g.map((x) => `<span class="${te(x) ? (x.p === x.r ? 'raak' : 'bijna') : klaar ? 'mis' : ''}"><i>${x.p}</i><em>${esc(x.t)}${te(x) && x.p !== x.r ? `<small>staat op ${x.r}</small>` : klaar && !x.r ? '<small>staat er niet in</small>' : ''}</em>${te(x) ? `<b>+${x.pts}</b>` : ''}</span>`).join('')}</div>`;
       if (!klaar) return `<div class="big">🥁</div><h2>Plek ${Math.max(1, 10 - open)}…</h2><p class="sub">Kijk naar de tv${nu ? ` · tot nu toe <b>+${nu}</b>` : ''}</p>${lijst}`;
-      return `${uitslagBeeld(r, r.n ? '🎉' : '😬')}<h2>${r.n ? `${r.n} van 10 geraden, +${r.pts}` : 'Helaas, geen één goed'}</h2>${plekTekst(r)}${lijst}${standRegel()}`;
+      return `${uitslagBeeld(r, r.pts ? '🎉' : '😬')}<h2>${r.pts ? `${r.n} precies goed, +${r.pts}` : 'Helaas, geen één goed'}</h2>${plekTekst(r)}${lijst}${standRegel()}`;
     }
     if (isL() && (state.phase === 'intro' || state.phase === 'titel')) {
       return `<div class="big">🔟</div><h2>De Top 10</h2>
-        <p class="sub">Op de tv komt een lijst van tien. Typ hier alles wat volgens jou in die lijst staat: je mag tien keer raden en fout kost niets.</p>
-        <p class="sub">Hoe lager op de lijst, hoe meer punten: plek 10 is het meeste waard, plek 1 het minste.</p>`;
+        <p class="sub">Op de tv komt een vraag naar een top 10. Zet hier op je telefoon de tien op de goede plek: zoek in de balk en kies.</p>
+        <p class="sub">Precies goed: 50 punten. Eén plek ernaast: 30. Wel in de lijst maar verder weg: 10. Fout kost niets.</p>`;
     }
     if (isS() && state.phase === 'question') return schatVraagHTML();
     if (isS() && state.phase === 'reveal') {
@@ -769,22 +801,24 @@
     if (navigator.vibrate) navigator.vibrate(30);
     document.activeElement && document.activeElement.blur();
   });
-  app.addEventListener('submit', (e) => {
-    if (e.target.id !== 'tp-form') return;
-    e.preventDefault();
-    const inp = e.target.querySelector('input'), tekst = inp.value.trim().slice(0, 40);
-    if (!tekst || dicht || state.phase !== 'question' || tLijst.length >= tMax()) return;
-    if (!tLijst.some((t) => t.toLowerCase() === tekst.toLowerCase())) tLijst.push(tekst);
-    inp.value = '';
-    tpStuur();
-    if (navigator.vibrate) navigator.vibrate(20);
-    if (tLijst.length < tMax()) inp.focus();
-  });
+  app.addEventListener('input', (e) => { if (e.target.id === 'tp-in') tpSug(); });
   app.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-tpweg]');
-    if (!b || dicht || state.phase !== 'question' || !isL()) return;
-    tLijst.splice(Number(b.dataset.tpweg), 1);
-    tpStuur();
+    if (dicht || state.phase !== 'question' || !isL()) return;
+    const inp = app.querySelector('#tp-in');
+    const weg = e.target.closest('[data-tpweg]'), sug = e.target.closest('[data-sug]'), plek = e.target.closest('[data-plek]');
+    if (weg) { tActief = Number(weg.dataset.tpweg); tLijst[tActief] = ''; tpStuur(); tpSug(); return; }
+    if (sug) {
+      const o = sug.dataset.sug;
+      tLijst = tLijst.map((t) => (t === o ? '' : t));      // stond hij al ergens: dan verhuist hij
+      tLijst[tActief] = o;
+      tActief = tVolgende(tActief + 1);
+      inp.value = '';
+      tpStuur(); tpSug();
+      if (navigator.vibrate) navigator.vibrate(20);
+      if (tLijst.some((t) => !t)) inp.focus(); else inp.blur();
+      return;
+    }
+    if (plek) { tActief = Number(plek.dataset.plek); tpMark(); inp.focus(); }
   });
   // Multiple choice: een tik op een antwoord stuurt het in, net als een ingetypt antwoord.
   app.addEventListener('click', (e) => {

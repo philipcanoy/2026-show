@@ -63,6 +63,7 @@ window.SCHAT = [
 window.TOP10 = [
   {
     titel: 'Top 2000 van 2026',
+    opties: 'top2000',   // keuzelijst op de telefoon, uit opties.js
     vraag: 'Welke nummers staan in de top 10 van de Top 2000?',
     bron: 'NPO Radio 2, bekendgemaakt op 7 december 2026',
     lijst: [
@@ -80,6 +81,7 @@ window.TOP10 = [
   },
   {
     titel: 'Netflix-series',
+    opties: 'netflix',   // keuzelijst op de telefoon, uit opties.js
     soort: 'series',
     breed: true,   // liggende plaatjes, geladen van Netflix zelf
     vraag: 'Wat zijn de 10 meest bekeken Engelstalige Netflix-series ooit?',
@@ -99,6 +101,7 @@ window.TOP10 = [
   },
   {
     titel: 'Grootste steden',
+    opties: 'steden',   // keuzelijst op de telefoon, uit opties.js
     soort: 'steden',
     breed: true,   // foto's van Wikimedia Commons
     vraag: 'Wat zijn de 10 grootste gemeenten van Nederland?',
@@ -118,6 +121,7 @@ window.TOP10 = [
   },
   {
     titel: 'Jongensnamen',
+    opties: 'jongens',   // keuzelijst op de telefoon, uit opties.js
     soort: 'namen',
     vraag: 'Wat zijn de 10 populairste jongensnamen voor baby\'s?',
     bron: 'Sociale Verzekeringsbank (SVB), kindernamen 2025, de nieuwste cijfers',
@@ -131,6 +135,7 @@ window.TOP10 = [
   },
   {
     titel: 'Meisjesnamen',
+    opties: 'meisjes',   // keuzelijst op de telefoon, uit opties.js
     soort: 'namen',
     vraag: 'Wat zijn de 10 populairste meisjesnamen voor baby\'s?',
     bron: 'Sociale Verzekeringsbank (SVB), kindernamen 2025, de nieuwste cijfers',

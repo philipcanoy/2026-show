@@ -916,5 +916,25 @@ form.tp-form input { font-size: 1.1rem; text-align: left; }
 .tp-uit .raak { background: rgba(255, 209, 102, .18); }
 .tp-uit .raak i, .tp-uit .raak b { color: var(--gold); }
 .tp-uit .mis { opacity: .5; }
+.tp-uit .bijna { background: rgba(76, 201, 240, .16); }
+.tp-uit .bijna b { color: #4cc9f0; }
+.tp-uit em { font-style: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tp-uit small { display: block; font-size: .75em; font-weight: 700; color: var(--muted, #b9b3d6); }
+.tp-sub { font-size: .9rem; }
+.tp-sub b { color: var(--gold); }
+.tp-zoek { display: grid; gap: .4rem; }
+.tp-zoek input { font-size: 1.15rem; text-align: left; padding: .8rem 1rem; width: 100%; box-sizing: border-box; }
+.tp-zoek .wz-naam { font-size: 1.05rem; padding: .7rem 1rem; }
+.tp-zoek .wz-naam.al { opacity: .55; }
+.tp-niets { margin: 0; padding: .6rem 1rem; font-weight: 700; color: var(--muted, #b9b3d6); }
+.tp-plekken { display: grid; gap: .3rem; }
+.tp-plek { display: grid; grid-template-columns: 1.9rem 1fr auto; align-items: center; gap: .5rem; min-height: 2.5rem; padding: .15rem .4rem .15rem .35rem; border-radius: .7rem; background: var(--panel2); text-align: left; font-weight: 800; }
+.tp-plek > b { width: 1.8rem; height: 1.8rem; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .12); font-family: var(--font-display); font-weight: 400; }
+.tp-plek > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-plek:not(.vol) > span { color: var(--muted, #b9b3d6); font-weight: 600; font-size: .9rem; }
+.tp-plek.actief { box-shadow: 0 0 0 .14rem var(--gold) inset; }
+.tp-plek.actief > b, .tp-plek.vol > b { background: var(--gold); color: #17122e; }
+.tp-plek button { border: 0; background: rgba(255, 255, 255, .14); color: inherit; width: 1.8rem; height: 1.8rem; border-radius: 50%; font: inherit; font-weight: 800; line-height: 1; }
+.tp-plekken.vast .tp-plek:not(.vol) { opacity: .4; }
 
 .tp-hoes.breed { width: min(14.4vh, 9.9vw); height: min(8.1vh, 5.6vw); }

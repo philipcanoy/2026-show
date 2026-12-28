@@ -156,9 +156,11 @@
   const isS = () => state.ronde === 'schat';
   const isP = () => state.ronde === 'wrap';
   const isT = () => isW() || isP();                 // rondes waarin je een antwoord intypt
-  // Ronde 5: de Top 10. Een echte lijst van tien; raad zoveel mogelijk. Hoe lager op de lijst, hoe meer punten.
+  // Ronde 5: de Top 10. Een echte lijst van tien; zet ze op de goede plek. Precies goed 50, één plek ernaast 30, wel in de lijst 10.
+  const TPUNT = [50, 30, 10];
+  const tLabel = (x) => x.t + (x.a ? ' · ' + x.a : '');      // zo staat een antwoord in de keuzelijst (opties.js)
   const TP = (window.TOP10 || []).filter((l) => l && Array.isArray(l.lijst) && l.lijst.length === 10 && l.lijst.every((x) => x && x.t));
-  const TT = S.topTijd || 90, TPP = S.topPunten || 10, TMAX = 10, TSTAP = (S.topStap || 2.5) * 1000;
+  const TT = S.topTijd || 120, TPP = S.topPunten || 10, TMAX = 10, TSTAP = (S.topStap || 2.5) * 1000;
   const isL = () => state.ronde === 'top';
   const LETTER = { rij: 'q', wazig: 'w', schat: 's', wrap: 'p', top: 't' };
   const rondeNu = () => (isW() ? 'wazig' : isS() ? 'schat' : isP() ? 'wrap' : isL() ? 'top' : 'rij');
@@ -616,7 +618,7 @@
     seen = {};
     const l = TP[q - 1];
     state.phase = 'question'; state.q = q;
-    state.w = { vraag: l.vraag || l.titel || 'Wat staat er in de top 10?', titel: l.titel || '', max: TMAX, pp: TPP, soort: l.soort || 'nummers', hoes: l.lijst.some((x) => x.hoes) ? (l.breed ? 2 : 1) : 0 };
+    state.w = { vraag: l.vraag || l.titel || 'Wat staat er in de top 10?', titel: l.titel || '', max: TMAX, punt: TPUNT, opt: (window.OPTIES && window.OPTIES[l.opties]) ? l.opties : '', soort: l.soort || 'nummers', hoes: l.lijst.some((x) => x.hoes) ? (l.breed ? 2 : 1) : 0 };
     state.mc = null; state.top = null;
     state.dur = TT; state.start = Date.now(); state.deadline = state.start + TT * 1000;
     state.results = null; state.antwoord = null; state.showScores = false;
@@ -632,23 +634,24 @@
       return g.some((s) => s && Math.abs(s.length - k.length) <= mag && afstand(s, k) <= mag);
     });
   }
-  // Plek 10 is het meeste waard (10 keer de punten per plek), plek 1 het minste.
+  // Tien plekken. Precies op de goede plek: 50. Eén plek ernaast: 30. Wel in de lijst, maar verder weg: 10.
   function revealL() {
-    const l = TP[state.q - 1], given = answers[akey()] || {}, scores = state.scores || {}, results = {}, tel = l.lijst.map(() => 0);
+    const l = TP[state.q - 1], given = answers[akey()] || {}, scores = state.scores || {}, results = {}, tel = l.lijst.map(() => 0), bij = l.lijst.map(() => 0);
+    const keuze = !!(window.OPTIES && window.OPTIES[l.opties]);      // met een keuzelijst telt alleen precies die keuze
     Object.keys(players).forEach((pid) => {
-      const a = given[pid], gok = a && Array.isArray(a.lijst) ? a.lijst.filter((x) => typeof x === 'string' && x.trim()).slice(0, TMAX) : [];
-      if (!gok.length) return;
-      // Eén gok kan voor meer plekken tellen: 'Stranger Things' is goed voor elk seizoen dat in de lijst staat.
+      const a = given[pid], sl = a && a.lijst ? Array.from({ length: TMAX }, (_, i) => (typeof a.lijst[i] === 'string' ? a.lijst[i].trim() : '')) : [];
+      if (!sl.some(Boolean)) return;
       const bezet = {}, g = [];
-      gok.forEach((t) => {
-        const raakt = l.lijst.map((x, n) => (!bezet[n] && isTitel(t, x) ? n : -1)).filter((n) => n >= 0);
-        raakt.forEach((n) => { bezet[n] = 1; g.push({ t: t.slice(0, 40), r: n + 1 }); });
-        if (!raakt.length) g.push({ t: t.slice(0, 40), r: 0 });
+      sl.forEach((t, i) => {
+        if (!t) return;
+        const n = l.lijst.findIndex((x, k) => !bezet[k] && (kaal(t) === kaal(tLabel(x)) || kaal(t) === kaal(x.t) || (!keuze && isTitel(t, x))));
+        if (n >= 0) bezet[n] = 1;
+        const d = n < 0 ? -1 : Math.abs(n - i), pts = d < 0 ? 0 : d === 0 ? TPUNT[0] : d === 1 ? TPUNT[1] : TPUNT[2];
+        if (d === 0) tel[n]++; else if (d > 0) bij[n]++;
+        g.push({ t: t.slice(0, 60), p: i + 1, r: n + 1, pts });
       });
-      const raak = g.filter((x) => x.r);
-      raak.forEach((x) => { tel[x.r - 1]++; });
-      const pts = raak.reduce((s, x) => s + x.r * TPP, 0);
-      results[pid] = { ok: raak.length > 0, pts, n: raak.length, g };
+      const pts = g.reduce((s, x) => s + x.pts, 0);
+      results[pid] = { ok: pts > 0, pts, n: g.filter((x) => x.pts === TPUNT[0]).length, m: g.filter((x) => x.pts).length, g };
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
     verdubbel(results, scores);
@@ -657,7 +660,7 @@
     telRonde(results);
     // 'open' is hoeveel plekken er te zien zijn. Standaard staat de hele lijst er in één keer;
     // met topStap in config.js (seconden) komt hij plek voor plek, van 10 naar 1.
-    state.top = { lijst: l.lijst.map((x) => ({ t: x.t, a: x.a || x.sub || '', h: x.hoes || '' })), tel, open: S.topStap ? 0 : 10, bron: l.bron || '' };
+    state.top = { lijst: l.lijst.map((x) => ({ t: x.t, a: x.a || x.sub || '', h: x.hoes || '' })), tel, bij, open: S.topStap ? 0 : 10, bron: l.bron || '' };
     state.antwoord = l.titel || ''; state.results = results; state.scores = scores; state.phase = 'reveal';
     topKlok = Date.now();
     save();
@@ -988,7 +991,7 @@
   const RONDE2 = { kicker: 'Ronde 2 · Steeds scherper', titel: 'Wazig!' };
   const RONDE3 = { kicker: 'Ronde 3 · Wie schat het best?', titel: 'Dichtst erbij!' };
   const RONDE4 = { kicker: 'Ronde 4 · Van wie is deze?', titel: 'Spotify Wrapped' };
-  const RONDE5 = { kicker: 'Ronde 5 · Hoe lager, hoe meer punten', titel: 'De Top 10' };
+  const RONDE5 = { kicker: 'Ronde 5 · Zet ze op de goede plek', titel: 'De Top 10' };
   const rondeInfo = () => (isL() ? RONDE5 : isP() ? RONDE4 : isS() ? RONDE3 : isW() ? RONDE2 : RONDE1);
   // Uitleg na de lobby: hoe de punten, de winkel en de drie items werken.
   const ITEMS = () => [['x2', '×2', 'Verdubbelaar', `De hele ronde: goed telt dubbel, een misser kost ${BOETE} punten.`],
@@ -1115,21 +1118,22 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
   function topHTML() {
     const rev = state.phase === 'reveal', tp = state.top || {}, open = rev ? tp.open || 0 : 0, klaar = rev && open >= 10;
     const rij = (r) => {
-      const x = rev && r > 10 - open ? tp.lijst[r - 1] : null, n = x ? tp.tel[r - 1] : 0;
-      return `<div class="tp-rij${x ? ' open' : ''}${x && r === 11 - open && !klaar ? ' nieuw' : ''}"><b>${r}</b>${x && x.h ? `<img class="tp-hoes${state.w && state.w.hoes === 2 ? ' breed' : ''}" src="${esc(x.h)}" alt="" onerror="this.remove()">` : x || !(state.w && state.w.hoes) ? '' : `<i class="tp-hoes leeg${state.w.hoes === 2 ? ' breed' : ''}">?</i>`}${x ? `<span><strong>${esc(x.t)}</strong><i>${esc(x.a)}</i><i class="tp-n">${n ? `${n}× geraden` : 'niemand geraden'}</i></span>` : '<span class="tp-leeg"></span>'}<u>+${r * TPP}</u></div>`;
+      const x = rev && r > 10 - open ? tp.lijst[r - 1] : null, n = x ? tp.tel[r - 1] : 0, m = x && tp.bij ? tp.bij[r - 1] : 0;
+      return `<div class="tp-rij${x ? ' open' : ''}${x && r === 11 - open && !klaar ? ' nieuw' : ''}"><b>${r}</b>${x && x.h ? `<img class="tp-hoes${state.w && state.w.hoes === 2 ? ' breed' : ''}" src="${esc(x.h)}" alt="" onerror="this.remove()">` : x || !(state.w && state.w.hoes) ? '' : `<i class="tp-hoes leeg${state.w.hoes === 2 ? ' breed' : ''}">?</i>`}${x ? `<span><strong>${esc(x.t)}</strong><i>${esc(x.a)}</i><i class="tp-n">${n ? `${n}× precies goed` : 'niemand precies goed'}${m ? ` · ${m}× andere plek` : ''}</i></span>` : '<span class="tp-leeg"></span>'}</div>`;
     };
     const rijen = Array.from({ length: 10 }, (_, i) => rij(i + 1));
-    const beste = klaar ? besteRijen(5, (r) => `<em>${r.n} van 10</em>`) : '';
+    const beste = klaar ? besteRijen(5, (r) => `<em>${r.n} precies</em>`) : '';
     return `<section class="wz tp${rev ? ' rev' : ''}">
       <p class="kicker">${TP.length > 1 ? `Lijst ${state.q} van ${total()}` : 'De Top 10'}${klaar ? inzetHTML() : ''}</p>
       <h1 class="rij-vraag">${esc((state.w && state.w.vraag) || '')}</h1>
       <div class="wz-midden">
         <div class="tp-lijst"><div class="tp-kolom">${rijen.slice(0, 5).join('')}</div><div class="tp-kolom">${rijen.slice(5).join('')}</div></div>
-        <div class="wz-zij">${klaar ? `<p class="wz-label">De meeste punten</p>${beste ? `<div class="sc-lijst smal">${beste}</div>` : '<p class="wz-uitleg">Niemand had er één goed</p>'}${tp.bron ? `<p class="tp-bron">Bron: ${esc(tp.bron)}</p>` : ''}`
+        <div class="wz-zij">${klaar ? `<p class="wz-label">De meeste punten</p>${beste ? `<div class="sc-lijst smal">${beste}</div>` : '<p class="wz-uitleg">Niemand had er één in de lijst</p>'}${tp.bron ? `<p class="tp-bron">Bron: ${esc(tp.bron)}</p>` : ''}`
     : rev ? `<p class="wz-typ">🥁 Plek ${Math.max(1, 10 - open)}…</p><p class="wz-uitleg">Van plek 10 naar plek 1</p>`
-      : `<p class="wz-typ">⌨️ Typ zoveel ${esc((state.w && state.w.soort) || 'nummers')} als je weet</p>
-          <p class="wz-uitleg">Je mag ${TMAX} keer raden. Fout kost niets.</p>
-          <p class="wz-uitleg">Plek 10 is het meeste waard: ${10 * TPP} punten. Plek 1 het minste: ${TPP}.</p>`}</div>
+      : `<p class="wz-typ">🔟 Zet ze op de goede plek</p>
+          <p class="wz-uitleg">Precies goed: <b>${TPUNT[0]}</b> punten</p>
+          <p class="wz-uitleg">Eén plek ernaast: <b>${TPUNT[1]}</b> punten</p>
+          <p class="wz-uitleg">Wel in de top 10, andere plek: <b>${TPUNT[2]}</b> punten</p>`}</div>
       </div>
       ${rev ? '' : '<div class="status"><div id="timer" class="timer"></div><div class="answered"><b id="acount"></b><div id="alist" class="alist"></div></div></div>'}
     </section>`;
@@ -1406,7 +1410,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     answers = v || {};
     const given = answers[akey()] || {};
     Object.keys(given).forEach((pid) => {
-      const k = isL() ? (given[pid].lijst || []).join('|') : isS() ? String(given[pid].getal) : isT() ? String(given[pid].tekst) : (given[pid].volgorde || []).join();
+      const k = isL() ? Object.values(given[pid].lijst || []).join('|') : isS() ? String(given[pid].getal) : isT() ? String(given[pid].tekst) : (given[pid].volgorde || []).join();
         if (!seen[pid] || seen[pid].k !== k) seen[pid] = { k, t: Date.now() };
     });
     verwerk();
@@ -1531,7 +1535,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     if (isL()) {
       const l = TP[state.q - 1]; if (!l) return null;
       const goed = schud(l.lijst.map((x) => x.t)).slice(0, Math.floor(Math.random() * 6));
-      return { lijst: schud(goed.concat(schud(['Africa', 'Imagine', 'Mag ik dan bij jou', 'Zombie', 'Child in Time']).slice(0, 2))) };
+      const uit = Array.from({ length: 10 }, () => ''); schud(goed).forEach((t) => { const vrij = uit.map((x, i) => (x ? -1 : i)).filter((i) => i >= 0); if (vrij.length) uit[vrij[Math.floor(Math.random() * vrij.length)]] = t; }); return { lijst: uit };
     }
     if (isP()) {
       const w = WR[state.q - 1]; if (!w) return null;
