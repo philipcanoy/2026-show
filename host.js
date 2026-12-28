@@ -192,7 +192,7 @@
     const w = isG() && GL[state.q - 1];
     if (!w) return;
     if (!Geluid.heeft(w.gid)) return melding(`Dit geluid is niet geladen. Druk op D en kies ${w.gid}.mp3`, 7000);
-    Geluid.cue(w.gid);
+    Geluid.cue(w.gid, 0, { lus: state.phase === 'question' });      // tijdens de vraag blijft het geluid zich herhalen
   }
   const isW = () => state.ronde === 'wazig' || isE() || isG();
   const WL = () => (isG() ? GL : isE() ? EM : WZ);          // de lijst van deze ronde
@@ -1162,7 +1162,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       <p class="kicker">${isG() ? 'Geluid' : isE() ? 'Emoji' : 'Foto'} ${state.q} van ${total()}${inzetHTML()}</p>
       <h1 class="rij-vraag">${esc(w.vraag || '')}</h1>
       <div class="wz-midden">
-        <div class="wz-foto${isEG() ? ' em' : ''}">${isEG() ? `${isG() ? `<p class="em-groot gl${rev ? ' stil' : ''}">🔊</p>${Geluid.heeft((WL()[state.q - 1] || {}).gid) ? '<p class="gl-tip">S = nog een keer afspelen</p>' : `<p class="gl-tip mis">Geluid niet geladen. Druk op D en kies ${esc((WL()[state.q - 1] || {}).gid || '')}.mp3</p>`}` : `<p class="em-groot">${esc(w.emoji || '')}</p>`}${w.cat ? `<p class="em-cat" id="em-cat"${rev || (state.deadline - Date.now()) / 1000 <= ECAT ? '' : ' hidden'}>💡 ${esc(w.cat)}</p>` : ''}` : src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
+        <div class="wz-foto${isEG() ? ' em' : ''}">${isEG() ? `${isG() ? `<p class="em-groot gl${rev ? ' stil' : ''}">🔊</p>${Geluid.heeft((WL()[state.q - 1] || {}).gid) ? '<p class="gl-tip">Het geluid herhaalt zich · S = opnieuw vanaf het begin</p>' : `<p class="gl-tip mis">Geluid niet geladen. Druk op D en kies ${esc((WL()[state.q - 1] || {}).gid || '')}.mp3</p>`}` : `<p class="em-groot">${esc(w.emoji || '')}</p>`}${w.cat ? `<p class="em-cat" id="em-cat"${rev || (state.deadline - Date.now()) / 1000 <= ECAT ? '' : ' hidden'}>💡 ${esc(w.cat)}</p>` : ''}` : src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
     : `<p class="hint">Foto niet geladen.<br>Druk op D en kies ${esc(w.id || '')}.jpg</p>`}</div>
         <div class="wz-zij">${rev ? `${isEG() && (fotos[(WL()[state.q - 1] || {}).foto] || (WL()[state.q - 1] || {}).beeld) ? `<img class="em-beeld" src="${esc(fotos[WL()[state.q - 1].foto] || WL()[state.q - 1].beeld)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<p class="wz-label">Het antwoord</p><p class="wz-antwoord">${esc(state.antwoord || '')}</p>
           ${beste ? `<div class="sc-lijst smal">${beste}</div>` : ''}
@@ -1533,7 +1533,8 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       rg.forEach((el) => { if (Number(el.dataset.stap) < open) el.classList.add('open'); });
     }
     const kd = Geluid.duur('klok'), rest = (state.deadline - Date.now()) / 1000, kk = [state.spel, rondeNu(), state.q, state.deadline].join('|');
-    if (kd && rest > 0.4 && rest <= kd && klokKey !== kk) { klokKey = kk; Geluid.cue('klok', 0, { vanaf: kd - rest }); }
+    if (kd && !isG() && rest > 0.4 && rest <= kd && klokKey !== kk) {      // geluidsronde: geen aftelgeluid over het raadgeluid heen
+      klokKey = kk; Geluid.cue('klok', 0, { vanaf: kd - rest }); }
     Geluid.muziek(gewenst());
     if (rem <= 0) reveal();
   }, 200);

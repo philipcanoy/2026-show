@@ -35,7 +35,11 @@ window.Geluid = (function () {
     const el = new Audio();
     el.preload = 'auto'; el.volume = fxVol(); el.src = url;
     el.addEventListener('loadedmetadata', () => luisteraars.forEach((f) => f()));
-    el.addEventListener('ended', () => { el.wil = false; });      // klaar met spelen: niet meer 'gewenst'
+    el.addEventListener('ended', () => {
+      // Een geluid dat in een lus speelt (het raadgeluid van de geluidsronde) begint na een korte pauze opnieuw.
+      if (el.lus) { clearTimeout(el.timer); el.timer = setTimeout(() => { if (!el.lus) return; try { el.currentTime = 0; } catch (e) { /* begin dan waar hij is */ } const p = el.play(); if (p && p.catch) p.catch(() => {}); }, 1500); return; }
+      el.wil = false;
+    });      // klaar met spelen: niet meer 'gewenst'
     el.addEventListener('error', () => {
       if (els[naam] !== el) return;
       delete els[naam];
@@ -557,7 +561,7 @@ window.Geluid = (function () {
     stop(naam) {
       const el = els[naam];
       if (!el) return;
-      clearTimeout(el.timer); el.wil = false;
+      clearTimeout(el.timer); el.wil = false; el.lus = false;
       try { el.pause(); } catch (e) { /* al klaar */ }
     },
     // Speel een los geluid. wacht = seconden uitstel, o = opties voor het geluid.
@@ -566,7 +570,7 @@ window.Geluid = (function () {
         const el = els[naam];
         clearTimeout(el.timer);
         const start = () => {
-          el.wil = true; el.muted = false; el.volume = elVol(naam);
+          el.wil = true; el.muted = false; el.volume = elVol(naam); el.lus = !!(o && o.lus);
           if (/^roep-/.test(naam)) duikTot = Date.now() + (isFinite(el.duration) ? el.duration : 2) * 1000 + 150;
           try { el.currentTime = Math.max(0, (o && o.vanaf) || 0); } catch (e) { /* begin dan bij het begin */ }
           const p = el.play();
