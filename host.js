@@ -266,7 +266,7 @@
   }
 
   function startRound() {
-    DB.set(base + '/answers', null);
+    DB.set(base + '/answers', null); statWeg();      // nieuwe show: de bonusprijzen tellen opnieuw
     state = { phase: 'titel', spel: Date.now(), sets: kiesRijen(), q: 0, scores: state.scores || {}, basis: { ...(state.scores || {}) } };
     startPunten();
     save();
@@ -499,7 +499,7 @@
     bewaardeSets = state.sets || bewaardeSets || kiesRijen();
     const spel = Date.now();            // nieuw spelnummer: telefoons vergeten hun oude antwoord
     Geluid.stop && ['aftel', 'scorebord', 'eindstand', 'klok'].forEach((n) => Geluid.stop(n));
-    if (ronde === 'eind') { state = { phase: 'end', eind: 0, eindT: Date.now(), spel, scores, ronde: TP.length ? 'top' : WR.length ? 'wrap' : SC.length ? 'schat' : WZ.length ? 'wazig' : null, wn: TP.length || WR.length || WZ.length, sets: TP.length || SC.length || WZ.length ? null : bewaardeSets }; return save(); }
+    if (ronde === 'eind') { state = { phase: 'end', bonus: {}, eind: bonusKan() ? -4 : 0, eindT: Date.now(), spel, scores, ronde: TP.length ? 'top' : WR.length ? 'wrap' : SC.length ? 'schat' : WZ.length ? 'wazig' : null, wn: TP.length || WR.length || WZ.length, sets: TP.length || SC.length || WZ.length ? null : bewaardeSets }; return save(); }
     state = ronde === 'top' ? { phase: 'titel', ronde: 'top', spel, q: 0, wn: TP.length, scores }
       : ronde === 'wrap' ? { phase: 'titel', ronde: 'wrap', spel, q: 0, wn: WR.length, scores }
       : ronde === 'schat' ? { phase: 'titel', ronde: 'schat', spel, q: 0, scores }
@@ -605,7 +605,7 @@
     verdubbel(results, scores); telRonde(results);
     rangschik(results, true);
     Object.values(results).forEach((r) => { delete r.snelste; });   // snelheid telt hier niet
-    state.antwoord = s.antwoord; state.results = results; state.scores = scores; state.phase = 'reveal';
+    state.antwoord = s.antwoord; telStat(results); state.results = results; state.scores = scores; state.phase = 'reveal';
     save();
   }
 
@@ -682,7 +682,7 @@
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
     telRonde(results);
-    state.antwoord = w.naam; state.results = results; state.scores = scores; state.phase = 'reveal';
+    state.antwoord = w.naam; telStat(results); state.results = results; state.scores = scores; state.phase = 'reveal';
     save();
   }
 
@@ -740,7 +740,7 @@
     // 'open' is hoeveel plekken er te zien zijn. Standaard staat de hele lijst er in één keer;
     // met topStap in config.js (seconden) komt hij plek voor plek, van 10 naar 1.
     state.top = { lijst: l.lijst.map((x) => ({ t: x.t, a: x.a || x.sub || '', h: x.hoes || '' })), tel, bij, open: S.topStap ? 0 : 10, bron: l.bron || '' };
-    state.antwoord = l.titel || ''; state.results = results; state.scores = scores; state.phase = 'reveal';
+    state.antwoord = l.titel || ''; telStat(results); state.results = results; state.scores = scores; state.phase = 'reveal';
     topKlok = Date.now();
     save();
   }
@@ -845,7 +845,7 @@
     });
     verdubbel(results, scores); telRonde(results);
     rangschik(results);
-    state.antwoord = w.toon; state.results = results; state.scores = scores; state.phase = 'reveal';
+    state.antwoord = w.toon; telStat(results); state.results = results; state.scores = scores; state.phase = 'reveal';
     save();
   }
 
@@ -894,7 +894,7 @@
     verdubbel(results, scores); telRonde(results);
     rangschik(results);
     state.juist = juist;
-    state.results = results;
+    telStat(results); state.results = results;
     state.scores = scores;
     state.phase = 'reveal';
     save();
@@ -931,7 +931,7 @@
         if (!state.stand) { state.stand = true; return save(); }     // na het podium eerst de stand
         podiumStart = 0; state.stand = null;
         { const v = volgendeRonde(); if (v === 'wazig') return startWazig(); if (v === 'geluid') return startGeluid(); if (v === 'schat') return startSchat(); if (v === 'emoji') return startEmoji(); if (v === 'wrap') return startWrap(); if (v === 'top') return startTop(); }
-        state.phase = 'end'; state.showScores = false; state.eind = 0; state.eindT = Date.now(); return save();
+        state.phase = 'end'; state.showScores = false; state.bonus = {}; state.eind = bonusKan() ? -4 : 0; state.eindT = Date.now(); return save();
     }
   }
 
@@ -959,10 +959,70 @@
   // 0 = plek 4 en lager, 1 = nummer 3, 2 = nummer 2, 3 = de winnaar, 4 = het hele podium.
   const ESLOK = Array.isArray(S.eindSlokken) ? S.eindSlokken : [10, 5, 3];      // slokken die nummer 1, 2 en 3 van de hele show uitdelen
   const eindWacht = (stap) => (stap === 3 ? 4.2 : 3);                          // seconden tromgeroffel voordat de naam verschijnt
+  // ---------- bonusprijzen aan het eind ----------
+  // Tijdens de hele show houdt de tv per speler bij: de langste reeks goede antwoorden, de hoogste score
+  // op één vraag en hoe vaak iemand de snelste was. Dat staat alleen in deze browser, niet op de telefoons.
+  const BONUS = Object.assign({ reeks: 150, top: 100, snel: 100 }, S.bonus || {});
+  const BSTAP = ['reeks', 'top', 'snel'], STATK = 'show-stat';
+  let stat = (() => { try { return JSON.parse(localStorage.getItem(STATK)) || null; } catch (e) { return null; } })();
+  if (!stat || !stat.p) stat = { p: {}, k: {}, g: {} };
+  const statBewaar = () => { try { localStorage.setItem(STATK, JSON.stringify(stat)); } catch (e) {} };
+  const statWeg = () => { stat = { p: {}, k: {}, g: {} }; try { localStorage.removeItem(STATK); } catch (e) {} };
+  function telStat(results) {
+    const k = (state.ronde || 'rij') + state.q;
+    if (stat.k[k]) return;                       // dezelfde vraag nog een keer tonen telt niet dubbel
+    stat.k[k] = 1;
+    const lijst = isL();
+    Object.keys(players).forEach((pid) => {
+      const r = results[pid], s = stat.p[pid] || (stat.p[pid] = { r: 0, m: 0, s: 0, t: 0 });
+      if (r && r.pts > s.t) s.t = r.pts;
+      if (lijst || (r && r.eigen)) return;       // een Top 10-lijst en je eigen Wrapped tellen niet mee voor de reeks
+      if (r && r.ok) { s.r++; if (s.r > s.m) s.m = s.r; } else s.r = 0;
+      if (r && r.snelste) s.s++;
+    });
+    statBewaar();
+  }
+  function bonusWin(k) {
+    const f = { reeks: 'm', top: 't', snel: 's' }[k], ids = Object.keys(players).filter((p) => stat.p[p]);
+    const w = Math.max(0, ...ids.map((p) => stat.p[p][f] || 0));
+    return w >= (k === 'reeks' ? 2 : 1) ? { ids: ids.filter((p) => stat.p[p][f] === w), w, pts: BONUS[k] } : { ids: [], w: 0, pts: BONUS[k] };
+  }
+  const bonusKan = () => BSTAP.some((k) => BONUS[k] > 0 && (stat.g[k] ? stat.g[k].ids.length : bonusWin(k).ids.length));
+  function geefBonus(k) {
+    if (!stat.g[k]) {                            // punten maar één keer uitdelen, ook als je terugspringt
+      const b = bonusWin(k), scores = state.scores || {};
+      b.ids.forEach((p) => { scores[p] = (scores[p] || 0) + b.pts; });
+      state.scores = scores; stat.g[k] = b; statBewaar();
+    }
+    state.bonus = state.bonus || {}; state.bonus[k] = stat.g[k];
+  }
+  function bonusHTML(e) {
+    const open = e + 4, info = { reeks: ['🔥', 'Langste reeks', 'De meeste goede antwoorden achter elkaar', (w) => `${w} goed op rij`],
+      top: ['🚀', 'Topscore', 'De meeste punten op één vraag', (w) => `${w} punten in één keer`], snel: ['⚡', 'Snelste vingers', 'Het vaakst als eerste goed', (w) => `${w}× de snelste`] };
+    const kaart = (k, i) => {
+      const [ic, naam, uitleg, wat] = info[k], b = i < open ? (state.bonus || {})[k] : null;
+      const wie = b ? b.ids.map((p) => players[p]).filter(Boolean) : [];
+      return `<div class="bn-kaart${b ? ' open' : ''}${b && i === open - 1 ? ' nieuw' : ''}"><span class="bn-ic">${ic}</span><b>${naam}</b><i>${uitleg}</i>
+        ${b ? (wie.length ? `<div class="bn-wie">${wie.length <= 3 ? wie.map((p) => avatarHTML(p)).join('') : ''}<strong>${wie.map((p) => esc(p.naam)).join(wie.length > 2 ? ', ' : ' & ')}</strong></div><p class="bn-wat">${wat(b.w)}</p>` : '<div class="bn-wie"><strong>Niemand</strong></div>')
+          : '<div class="bn-dicht">?</div>'}<em>+${BONUS[k]} punten${b && wie.length > 1 ? ' elk' : ''}</em></div>`;
+    };
+    return `<section class="scores eo bn">
+      <p class="eo-kicker">Nog één ding…</p>
+      <h1 class="eo-plek">Bonuspunten!</h1>
+      <div class="bn-kaarten">${BSTAP.map(kaart).join('')}</div>
+      <p class="tp-straks">${open < 3 ? 'Dit kan de eindstand nog omgooien' : 'En dan nu… de eindstand'}</p>
+    </section>`;
+  }
   function eindStap() {
     const list = ranglijst(players, state.scores);
     let e = (state.eind || 0) + 1;
-    while (e < 4 && !list[3 - e]) e++;            // minder dan drie spelers: lege plekken overslaan
+    if (e < 0) {                                  // een bonusprijs erbij: -3, -2 en -1
+      geefBonus(BSTAP[e + 3]);
+      state.eind = e; state.eindT = Date.now();
+      Geluid.cue('goed'); Vuurwerk.knal(3);
+      return save();
+    }
+    while (e >= 1 && e < 4 && !list[3 - e]) e++;            // minder dan drie spelers: lege plekken overslaan
     state.eind = e; state.eindT = Date.now(); podiumStart = 0;
     if (e < 4) {
       const d = eindWacht(e);
@@ -973,6 +1033,7 @@
   }
   function eindOnthulHTML(list) {
     const e = state.eind || 0, t = ((Date.now() - (state.eindT || Date.now())) / 1000).toFixed(2);
+    if (e < 0) return bonusHTML(e);
     const chip = (p, i) => `<div class="score-row" data-pid="${esc(p.id)}"><span class="rank">${i + 1}</span>${avatarHTML(p)}<span class="nm">${esc(p.naam)}</span><span class="pts">${p.score}</span></div>`;
     if (e === 0) {
       const rest = list.slice(3);
@@ -1428,7 +1489,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
         ${n < list.length ? `<span class="hint"> · ${list.length - n} zonder antwoord</span>` : ''}`;
     }
     const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isL() ? 'Start de lijst ▶' : isS() ? 'Eerste vraag ▶' : isP() ? 'Eerste Wrapped ▶' : isG() ? 'Eerste geluid ▶' : isE() ? 'Eerste emoji ▶' : isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', rondeuit: !state.stand ? 'De stand ▶' : volgendeRonde() ? 'Volgende ronde ▶' : 'Eindstand ▶', question: isS() || isT() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
-      reveal: !topKlaar() ? 'Hele lijst tonen ▶' : state.q < total() ? (isL() ? 'Volgende lijst ▶' : isS() ? 'Volgende vraag ▶' : isP() ? 'Volgende Wrapped ▶' : isG() ? 'Volgende geluid ▶' : isE() ? 'Volgende emoji ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : 'Winnaars van de ronde ▶', end: (state.eind == null ? 4 : state.eind) < 4 ? ['Nummer 3 ▶', 'Nummer 2 ▶', 'De winnaar ▶', 'Het podium ▶'][state.eind || 0] : 'Afgelopen' };
+      reveal: !topKlaar() ? 'Hele lijst tonen ▶' : state.q < total() ? (isL() ? 'Volgende lijst ▶' : isS() ? 'Volgende vraag ▶' : isP() ? 'Volgende Wrapped ▶' : isG() ? 'Volgende geluid ▶' : isE() ? 'Volgende emoji ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : 'Winnaars van de ronde ▶', end: (state.eind == null ? 4 : state.eind) < 4 ? (state.eind < 0 ? (state.eind === -1 ? 'Naar de eindstand ▶' : 'Volgende bonus ▶') : ['Nummer 3 ▶', 'Nummer 2 ▶', 'De winnaar ▶', 'Het podium ▶'][state.eind || 0]) : 'Afgelopen' };
     $('#btn-next').textContent = state.titelscherm ? 'Verder ▶' : state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
     $('#btn-next').disabled = state.phase === 'end' && (state.eind == null ? 4 : state.eind) >= 4;
   }

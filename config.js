@@ -50,6 +50,7 @@ window.SHOW = {
   startPunten: 0,       // niemand begint met punten: ronde 1 is zonder winkel
   boete: 50,            // met een verdubbelaar kost een misser dit aantal punten
   prijzen: { x2: 40, hint: 40, schild: 50, mc: 40 },   // gewone prijs (middenmoot); onderste derde de helft, bovenste derde het dubbele. x2 is per vraag in de ronde: bij 5 vragen dus 200
+  bonus: { reeks: 150, top: 100, snel: 100 },   // bonuspunten aan het eind: langste reeks, hoogste score op één vraag, vaakst de snelste (0 = die prijs niet)
   eindSlokken: [10, 5, 3],   // drankspel: zoveel slokken delen nummer 1, 2 en 3 van de hele show uit (eindstand)
   slokken: [5, 3, 1],   // drankspel: zoveel slokken delen nummer 1, 2 en 3 van een ronde uit
   aftellenKort: 3,      // aftellen voor elke volgende vraag (0 = niet)       // tellen voor een ronde begint (0 = niet aftellen); bij 5 klinkt het aftelgeluid uit aftel.wav
