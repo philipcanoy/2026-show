@@ -499,7 +499,7 @@
     bewaardeSets = state.sets || bewaardeSets || kiesRijen();
     const spel = Date.now();            // nieuw spelnummer: telefoons vergeten hun oude antwoord
     Geluid.stop && ['aftel', 'scorebord', 'eindstand', 'klok'].forEach((n) => Geluid.stop(n));
-    if (ronde === 'eind') { state = { phase: 'end', spel, scores, ronde: TP.length ? 'top' : WR.length ? 'wrap' : SC.length ? 'schat' : WZ.length ? 'wazig' : null, wn: TP.length || WR.length || WZ.length, sets: TP.length || SC.length || WZ.length ? null : bewaardeSets }; return save(); }
+    if (ronde === 'eind') { state = { phase: 'end', eind: 0, eindT: Date.now(), spel, scores, ronde: TP.length ? 'top' : WR.length ? 'wrap' : SC.length ? 'schat' : WZ.length ? 'wazig' : null, wn: TP.length || WR.length || WZ.length, sets: TP.length || SC.length || WZ.length ? null : bewaardeSets }; return save(); }
     state = ronde === 'top' ? { phase: 'titel', ronde: 'top', spel, q: 0, wn: TP.length, scores }
       : ronde === 'wrap' ? { phase: 'titel', ronde: 'wrap', spel, q: 0, wn: WR.length, scores }
       : ronde === 'schat' ? { phase: 'titel', ronde: 'schat', spel, q: 0, scores }
@@ -903,6 +903,7 @@
   function next() {
     if (state.titelscherm) { state.titelscherm = false; save(); return; }
     if (state.showScores && state.phase !== 'end') { state.showScores = false; save(); return; }
+    if (state.phase === 'end') { if ((state.eind == null ? 4 : state.eind) < 4) eindStap(); return; }
     switch (state.phase) {
       case 'welkom': state.phase = 'lobby'; return save();
       case 'lobby': if (!WINKEL && !DRANK) return startRound();    // niets uit te leggen: meteen ronde 1
@@ -930,7 +931,7 @@
         if (!state.stand) { state.stand = true; return save(); }     // na het podium eerst de stand
         podiumStart = 0; state.stand = null;
         { const v = volgendeRonde(); if (v === 'wazig') return startWazig(); if (v === 'geluid') return startGeluid(); if (v === 'schat') return startSchat(); if (v === 'emoji') return startEmoji(); if (v === 'wrap') return startWrap(); if (v === 'top') return startTop(); }
-        state.phase = 'end'; state.showScores = false; return save();
+        state.phase = 'end'; state.showScores = false; state.eind = 0; state.eindT = Date.now(); return save();
     }
   }
 
@@ -954,6 +955,48 @@
     Object.keys(players).forEach((p) => { r[p] = Object.keys(rq).reduce((s, q) => s + ((rq[q] || {})[p] || 0), 0); });
     return ranglijst(players, r);
   }
+  // De eindstand wordt in stappen onthuld, elke stap met H of spatie:
+  // 0 = plek 4 en lager, 1 = nummer 3, 2 = nummer 2, 3 = de winnaar, 4 = het hele podium.
+  const ESLOK = Array.isArray(S.eindSlokken) ? S.eindSlokken : [10, 5, 3];      // slokken die nummer 1, 2 en 3 van de hele show uitdelen
+  const eindWacht = (stap) => (stap === 3 ? 4.2 : 3);                          // seconden tromgeroffel voordat de naam verschijnt
+  function eindStap() {
+    const list = ranglijst(players, state.scores);
+    let e = (state.eind || 0) + 1;
+    while (e < 4 && !list[3 - e]) e++;            // minder dan drie spelers: lege plekken overslaan
+    state.eind = e; state.eindT = Date.now(); podiumStart = 0;
+    if (e < 4) {
+      const d = eindWacht(e);
+      Geluid.cue(e === 3 ? 'winnaar' : 'goed', d);
+      setTimeout(() => { if (state.phase === 'end' && state.eind === e) Vuurwerk.knal(e === 3 ? 9 : 3); }, d * 1000);
+    }
+    save();
+  }
+  function eindOnthulHTML(list) {
+    const e = state.eind || 0, t = ((Date.now() - (state.eindT || Date.now())) / 1000).toFixed(2);
+    const chip = (p, i) => `<div class="score-row" data-pid="${esc(p.id)}"><span class="rank">${i + 1}</span>${avatarHTML(p)}<span class="nm">${esc(p.naam)}</span><span class="pts">${p.score}</span></div>`;
+    if (e === 0) {
+      const rest = list.slice(3);
+      return `<section class="scores eo e0">
+        <p class="eo-kicker">De eindstand</p>
+        <h1 class="eo-plek">Wie staan er op het podium?</h1>
+        ${rest.length ? `<p class="pod-sub">Eerst plek 4 tot en met ${list.length}</p><div class="pod-rest eo-rest">${rest.map((p, i) => chip(p, i + 3)).join('')}</div>` : ''}
+        <div class="eo-trom stil">🥁</div>
+      </section>`;
+    }
+    const plek = 4 - e, p = list[plek - 1], n = DRANK ? ESLOK[plek - 1] : 0;
+    const al = list.slice(plek, 3);              // wie al onthuld is, blijft klein in beeld
+    return `<section class="scores eo p${plek}" style="--t:-${t}s;--d:${eindWacht(e)}s">
+      <p class="eo-kicker">De eindstand</p>
+      <h1 class="eo-plek">${plek === 1 ? 'En de winnaar is…' : `Op plek ${plek}…`}</h1>
+      <div class="eo-toneel">
+        <div class="eo-trom">🥁</div>
+        <div class="eo-wie">${plek === 1 ? '<span class="eo-kroon">👑</span>' : ''}${avatarHTML(p)}
+          <span class="eo-naam">${esc(p.naam)}</span><span class="eo-pts">${p.score} punten</span>
+          ${n ? `<span class="eo-slok">🥂 mag <i>${n} ${n === 1 ? 'slok' : 'slokken'}</i> uitdelen</span>` : ''}</div>
+      </div>
+      ${al.length ? `<div class="pod-rest eo-al">${al.map((x, i) => chip(x, plek + i)).join('')}</div>` : ''}
+    </section>`;
+  }
   function podiumHTML(list, titel, sub, ronde) {
     if (!podiumStart) podiumStart = Date.now();
     const t = ((Date.now() - podiumStart) / 1000).toFixed(2);
@@ -967,6 +1010,7 @@
     };
     const slok = {}, nm = (id) => esc((players[id] || {}).naam || '?');
     if (ronde) (state.pod || []).forEach((x) => { slok[x.id] = x.n; });
+    else if (DRANK) list.slice(0, 3).forEach((p, i) => { if (ESLOK[i]) slok[p.id] = ESLOK[i]; });
     const uit = ronde ? state.uit || [] : [];
     const proost = !ronde || !(state.pod || []).length ? '' : `<div class="pod-proost"><b>Proost</b>${uit.length
       ? (state.pod || []).filter((x) => uit.some((u) => u.van === x.id)).map((x) => `<span><u>${nm(x.id)} →</u> ${uit.filter((u) => u.van === x.id)
@@ -1062,7 +1106,7 @@
   function scoreHTML(title) {
     const list = ranglijst(players, state.scores);
     const res = state.results || {};
-    if (state.phase === 'end' && list.length) return podiumHTML(list);
+    if (state.phase === 'end' && list.length) return (state.eind == null ? 4 : state.eind) < 4 ? eindOnthulHTML(list) : podiumHTML(list);
     podiumStart = 0;
     return `<section class="scores">
       <h1>${title}</h1>
@@ -1221,7 +1265,16 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     return `<section class="wz tp${rev ? ' rev' : ''}${state.w && /^(namen|steden)$/.test(state.w.soort) ? ' namen' : ''}">
       <p class="kicker">${TP.length > 1 ? `Lijst ${state.q} van ${total()}` : 'De Top 10'}${klaar ? inzetHTML() : ''}</p>
       <h1 class="rij-vraag">${esc((state.w && state.w.vraag) || '')}</h1>
-      <div class="wz-midden">
+      ${rev ? '' : `<div class="tp-uitleg">
+        <p class="tp-doe">📱 ${hf ? `Vul op je telefoon de top 5 ${esc(hf[0].toLowerCase())} en de top 5 ${esc(hf[1].toLowerCase())} in` : 'Vul op je telefoon jouw top 10 in, van 1 tot en met 10'}</p>
+        <div class="tp-kaarten">
+          <div class="tp-kaart k1"><span>🎯</span><b>${TPUNT[0]}</b><i>punten</i><p>Precies op de goede plek</p></div>
+          <div class="tp-kaart k2"><span>↔️</span><b>${TPUNT[1]}</b><i>punten</i><p>Eén plek ernaast</p></div>
+          <div class="tp-kaart k3"><span>📋</span><b>${TPUNT[2]}</b><i>punten</i><p>${hf ? 'Wel in de lijst' : 'Wel in de top 10'}, andere plek</p></div>
+        </div>
+        <p class="tp-straks">Straks onthullen we de lijst, van onder naar boven</p>
+      </div>`}
+      <div class="wz-midden"${rev ? '' : ' hidden'}>
         <div class="tp-lijst"><div class="tp-kolom${hf ? ' kop' : ''}">${hf ? `<p class="tp-kop">${esc(hf[0])}</p>` : ''}${rijen.slice(0, 5).join('')}</div><div class="tp-kolom${hf ? ' kop' : ''}">${hf ? `<p class="tp-kop">${esc(hf[1])}</p>` : ''}${rijen.slice(5).join('')}</div></div>
         <div class="wz-zij">${klaar ? `<p class="wz-label">De meeste punten</p>${beste ? `<div class="sc-lijst smal">${beste}</div>` : '<p class="wz-uitleg">Niemand had er één in de lijst</p>'}${tp.bron ? `<p class="tp-bron">Bron: ${esc(tp.bron)}</p>` : ''}`
     : rev ? `<p class="wz-typ">🥁 ${plekNaam(Math.max(1, 10 - open))}…</p><p class="wz-uitleg">${hf ? `Eerst de ${esc(hf[1].toLowerCase())}, dan de ${esc(hf[0].toLowerCase())}` : 'Van plek 10 naar plek 1'}</p>`
@@ -1375,9 +1428,9 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
         ${n < list.length ? `<span class="hint"> · ${list.length - n} zonder antwoord</span>` : ''}`;
     }
     const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isL() ? 'Start de lijst ▶' : isS() ? 'Eerste vraag ▶' : isP() ? 'Eerste Wrapped ▶' : isG() ? 'Eerste geluid ▶' : isE() ? 'Eerste emoji ▶' : isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', rondeuit: !state.stand ? 'De stand ▶' : volgendeRonde() ? 'Volgende ronde ▶' : 'Eindstand ▶', question: isS() || isT() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
-      reveal: !topKlaar() ? 'Hele lijst tonen ▶' : state.q < total() ? (isL() ? 'Volgende lijst ▶' : isS() ? 'Volgende vraag ▶' : isP() ? 'Volgende Wrapped ▶' : isG() ? 'Volgende geluid ▶' : isE() ? 'Volgende emoji ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : 'Winnaars van de ronde ▶', end: 'Afgelopen' };
+      reveal: !topKlaar() ? 'Hele lijst tonen ▶' : state.q < total() ? (isL() ? 'Volgende lijst ▶' : isS() ? 'Volgende vraag ▶' : isP() ? 'Volgende Wrapped ▶' : isG() ? 'Volgende geluid ▶' : isE() ? 'Volgende emoji ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : 'Winnaars van de ronde ▶', end: (state.eind == null ? 4 : state.eind) < 4 ? ['Nummer 3 ▶', 'Nummer 2 ▶', 'De winnaar ▶', 'Het podium ▶'][state.eind || 0] : 'Afgelopen' };
     $('#btn-next').textContent = state.titelscherm ? 'Verder ▶' : state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
-    $('#btn-next').disabled = state.phase === 'end';
+    $('#btn-next').disabled = state.phase === 'end' && (state.eind == null ? 4 : state.eind) >= 4;
   }
 
   // Safari liet na een schermwissel soms een strookje van het vorige scherm staan.

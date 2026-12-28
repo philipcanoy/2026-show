@@ -609,6 +609,9 @@
         ${ik >= 0 ? `<p class="sub">In deze ronde werd je <b>nummer ${ik + 1}</b> van ${rl.length}</p><p class="score-big">${rl[ik].pt} punten</p>` : ''}
         <p class="sub">Kijk naar de tv voor de winnaars</p>${standRegel()}`;
     }
+    if (state.phase === 'end' && state.eind != null && state.eind < 4) {      // de tv onthult de top 3 één voor één: nog niets verklappen
+      return `<div class="big">🥁</div><h2>De eindstand</h2><p class="sub">Kijk naar de tv. Daar worden de winnaars één voor één bekendgemaakt.</p>`;
+    }
     if (state.phase === 'end' || state.showScores || (state.phase === 'rondeuit' && state.stand)) {
       return `<div class="big">${state.phase === 'end' ? '🎉' : '🏆'}</div>
         <h2>Je staat op nummer ${pos} van ${rank.length}</h2>

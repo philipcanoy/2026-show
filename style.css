@@ -981,3 +981,39 @@ body.proef { padding-bottom: 4.2rem; }
 
 /* Logboek (B-toets) */
 .logboek { text-align: left; max-height: 52vh; overflow: auto; margin: 1.5vh 0; padding: 1.5vh; border-radius: 1vh; background: rgba(0, 0, 0, .35); font: 1.7vh/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+
+/* Top 10: het vraagscherm zonder lege lijstjes */
+.wz-midden[hidden] { display: none; }
+.tp-uitleg { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3.5vh; }
+.tp-doe { margin: 0; font-family: var(--font-display); font-size: 3.6vh; color: var(--gold); text-align: center; }
+.tp-kaarten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; width: min(86vw, 70em); }
+.tp-kaart { background: var(--panel); border-radius: 2.4vh; padding: 3vh 1.5vw 3.2vh; text-align: center; box-shadow: 0 1.2vh 4vh rgba(0, 0, 0, .35); animation: pod-wie .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.tp-kaart.k2 { animation-delay: .15s; } .tp-kaart.k3 { animation-delay: .3s; }
+.tp-kaart span { display: block; font-size: 6vh; line-height: 1; }
+.tp-kaart b { display: block; font-family: var(--font-display); font-size: 11vh; line-height: 1.05; color: var(--gold); }
+.tp-kaart.k2 b { color: #c9d1e8; } .tp-kaart.k3 b { color: #d99a6c; }
+.tp-kaart i { display: block; font-style: normal; font-weight: 800; text-transform: uppercase; letter-spacing: .16em; font-size: 1.9vh; opacity: .6; margin-top: -.6vh; }
+.tp-kaart p { margin: 1.6vh 0 0; font-weight: 800; font-size: 2.7vh; }
+.tp-straks { margin: 0; opacity: .55; font-size: 2.2vh; }
+
+/* Eindstand: de top 3 één voor één */
+.scores.eo { justify-content: center; gap: 1.5vh; min-height: 78vh; }
+.eo-kicker { margin: 0; font-weight: 800; text-transform: uppercase; letter-spacing: .3em; color: var(--gold); font-size: 2.2vh; }
+.scores.eo h1.eo-plek { margin: 0; font-size: 6vh; }
+.eo-toneel { position: relative; display: grid; place-items: center; min-height: 52vh; width: 100%; margin-top: 1vh; }
+.eo-trom { grid-area: 1 / 1; font-size: 16vh; animation: eo-trom .16s linear infinite alternate, eo-weg .25s both; animation-delay: 0s, calc(var(--d, 3s) + var(--t, 0s)); }
+.eo-trom.stil { animation: eo-trom .16s linear infinite alternate; font-size: 10vh; margin-top: 2vh; }
+.eo-wie { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: .15em; font-size: 3.9vh; position: relative; opacity: 0; animation: eo-pop .9s cubic-bezier(.2, 1.6, .35, 1) both; animation-delay: calc(var(--d, 3s) + var(--t, 0s)); }
+.eo-wie .av { font-size: 2.6em; }
+.eo-naam { font-family: var(--font-display); font-size: 2.2em; line-height: 1.1; margin-top: .15em; }
+.eo.p1 .eo-naam { color: var(--gold); font-size: 2.7em; text-shadow: 0 0 .5em rgba(255, 209, 102, .55); }
+.eo.p2 .eo-naam { color: #dfe5f5; } .eo.p3 .eo-naam { color: #e3a877; }
+.eo-pts { font-weight: 800; opacity: .8; font-size: .8em; }
+.eo-kroon { font-size: 1.9em; line-height: 1; margin-bottom: -.28em; position: relative; z-index: 1; animation: pod-kroon 1.6s ease-in-out infinite alternate; }
+.eo-slok { margin-top: .5em; background: rgba(255, 255, 255, .1); border: .12em solid var(--gold); border-radius: 999px; padding: .25em 1.1em; font-weight: 800; font-size: .85em; }
+.eo-slok i { font-style: normal; color: var(--gold); }
+.scores.eo .eo-rest, .scores.eo .eo-al { animation: pod-wie .6s both; animation-delay: 0s; }
+.scores.eo .eo-al { margin-top: 0; opacity: .85; }
+@keyframes eo-trom { from { transform: rotate(-7deg) scale(1); } to { transform: rotate(7deg) scale(1.08); } }
+@keyframes eo-weg { to { opacity: 0; visibility: hidden; } }
+@keyframes eo-pop { 0% { opacity: 0; transform: scale(.2) rotate(-8deg); } 60% { opacity: 1; transform: scale(1.12) rotate(2deg); } 100% { opacity: 1; transform: none; } }
