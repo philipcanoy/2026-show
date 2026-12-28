@@ -131,6 +131,9 @@
   const isT = () => isW() || isP();                  // rondes waarin je een antwoord intypt
   const isL = () => state.ronde === 'top';           // ronde 5: de Top 10
   const ansKey = () => `show-ans-${room}-${state.spel || 0}-${isL() ? 't' : isS() ? 's' : isP() ? 'p' : isW() ? 'w' : ''}${state.q}`;
+  const heeftNamen = () => isT() && Array.isArray(state.namen) && state.namen.length > 1;
+  const plat = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+  let wKeus = '';           // de naam die is aangetikt maar nog niet ingestuurd
   const heeftMc = () => !!(state.koop && state.koop[pid] && state.koop[pid].mc && Array.isArray(state.mc) && state.mc.length);
   const getal = (n) => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 2 });
   // "1.250", "1250", "12,5" en "12.5" worden allemaal begrepen.
@@ -279,12 +282,18 @@
     const w = state.w || {};
     const invoer = heeftMc()
       ? `<div class="wz-knoppen" id="mc-knoppen">${state.mc.map((o, i) => `<button type="button" class="wz-knop" data-mc="${i}" style="--kl:${['#ffd166', '#4cc9f0', '#ff8fab', '#c77dff'][i % 4]}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>`
+      : heeftNamen()
+      ? `<form class="wz-form" id="wz-form" data-namen="1">
+        <input id="wz-in" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Typ een letter of kies" enterkeyhint="send">
+        <div class="wz-namen" id="wz-namen">${state.namen.map((n) => `<button type="button" class="wz-naam" data-naam="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+        <button class="primary" type="submit" id="wz-stuur" disabled>Kies een naam</button>
+      </form>`
       : `<form class="wz-form" id="wz-form">
         <input id="wz-in" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${isP() ? 'Naam' : 'Jouw antwoord'}" enterkeyhint="send">
         <button class="primary" type="submit">Stuur in</button>
       </form>`;
     return `<p class="s-vraag">${esc(w.vraag || '')}</p>
-      <p class="sub">👀 Kijk naar de tv en ${heeftMc() ? 'kies een antwoord' : isP() ? 'typ de naam' : 'typ wat je ziet'}</p>
+      <p class="sub">👀 Kijk naar de tv en ${heeftMc() ? 'kies een antwoord' : heeftNamen() ? 'kies de naam' : isP() ? 'typ de naam' : 'typ wat je ziet'}</p>
       ${invoer}
       ${w.bonus ? `<p class="wz-bonus">⭐ ${esc(w.bonus)}: +${w.bonusPts}</p>` : ''}
       <div class="pbar"><i id="pbar"></i></div>
@@ -302,12 +311,45 @@
     const f = app.querySelector('#wz-form');
     if (!f) return;
     const op = wTekst != null || dicht;
+    if (f.dataset.namen) return namenMark();
     f.querySelector('input').disabled = f.querySelector('button').disabled = op;
     if (wTekst != null) f.querySelector('input').value = wTekst;
     f.classList.toggle('vast', wTekst != null);
     app.querySelector('#wz-hint').textContent = wTekst != null ? 'Ingestuurd ✓ Kijk naar de tv' : dicht ? 'Tijd is om'
       : 'Je hebt één kans. Hoe eerder goed, hoe meer punten. Een tikfout is niet erg.';
   }
+
+  // Keuzelijst met namen: typen maakt de lijst korter, een tik kiest, 'Stuur in' maakt het definitief.
+  function namenMark() {
+    const f = app.querySelector('#wz-form'), inp = f.querySelector('input'), st = f.querySelector('#wz-stuur');
+    const op = wTekst != null || dicht, z = plat(inp.value);
+    if (wKeus && plat(wKeus) !== z) wKeus = '';
+    const over = [];
+    f.querySelectorAll('.wz-naam').forEach((b) => {
+      const n = b.dataset.naam, past = !z || plat(n).startsWith(z) || n.split(/\s+/).some((d) => plat(d).startsWith(z));
+      b.hidden = op ? n !== wTekst : !past;
+      b.disabled = op;
+      b.classList.toggle('gekozen', n === (op ? wTekst : wKeus));
+      if (past) over.push(n);
+    });
+    const exact = over.filter((n) => plat(n) === z);
+    if (!op && !wKeus && z && (over.length === 1 || exact.length === 1)) wKeus = exact[0] || over[0];      // nog maar één naam past: die is het
+    if (!op && wKeus) f.querySelectorAll('.wz-naam').forEach((b) => b.classList.toggle('gekozen', b.dataset.naam === wKeus));
+    inp.disabled = op; inp.hidden = op;
+    st.disabled = op || !wKeus;
+    st.textContent = op ? (wTekst != null ? 'Ingestuurd ✓' : 'Tijd is om') : wKeus ? `Stuur in: ${wKeus}` : over.length ? 'Kies een naam' : 'Die naam staat er niet bij';
+    f.classList.toggle('vast', wTekst != null);
+    app.querySelector('#wz-hint').textContent = wTekst != null ? 'Ingestuurd ✓ Kijk naar de tv' : dicht ? 'Tijd is om' : 'Je hebt één kans. Hoe eerder goed, hoe meer punten.';
+  }
+  app.addEventListener('input', (e) => { if (e.target.id === 'wz-in' && e.target.form && e.target.form.dataset.namen) namenMark(); });
+  app.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-naam]');
+    if (!b || wTekst != null || dicht || state.phase !== 'question') return;
+    wKeus = b.dataset.naam;
+    const inp = app.querySelector('#wz-in');
+    inp.value = wKeus; inp.blur();
+    namenMark();
+  });
 
   function laadOrde() {
     if (isL()) {
@@ -326,6 +368,7 @@
       let b = null;
       try { b = JSON.parse(localStorage.getItem(ansKey()) || 'null'); } catch (e) { /* niets bewaard */ }
       wTekst = b && typeof b.tekst === 'string' ? b.tekst : null;
+      wKeus = '';
       return;
     }
     let bewaard = null;
@@ -717,9 +760,9 @@
   app.addEventListener('submit', (e) => {
     if (e.target.id !== 'wz-form') return;
     e.preventDefault();
-    const tekst = e.target.querySelector('input').value.trim().slice(0, 40);
+    const tekst = e.target.dataset.namen ? wKeus : e.target.querySelector('input').value.trim().slice(0, 40);
     if (!tekst || wTekst != null || dicht || state.phase !== 'question') return;
-    wTekst = tekst;
+    wTekst = tekst; wKeus = '';
     localStorage.setItem(ansKey(), JSON.stringify({ tekst }));
     DB.set(`${base}/answers/${isP() ? 'p' : 'w'}${state.q}/${pid}`, { tekst });
     wzMark(); scMark(); winkel();

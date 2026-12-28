@@ -32,7 +32,7 @@
   const joinURL = new URL('index.html?room=' + room + '&v=' + window.V, location.href).href;
   const kortURL = new URL('./?room=' + room, location.href).href.replace(/^https?:\/\//, '');
   let DRANK = localStorage.getItem('show-drank') !== '0';
-  let WINKEL = localStorage.getItem('show-winkel') !== '0';      // uit: geen winkel, verdubbelaars, hints of schild
+  let WINKEL = localStorage.getItem('show-winkel-aan') === '1';      // uit: geen winkel, verdubbelaars, hints of schild
   const save = () => { state.v = window.V; state.drank = DRANK; state.winkel = WINKEL; return DB.set(base + '/state', state); };
   if (state.v !== window.V) await save();
 
@@ -58,6 +58,10 @@
     .map((w) => ({ naam: w.naam.trim(), ook: [].concat(w.ook || []).map(String), minuten: w.minuten, nummer: String(w.nummer || ''), artiesten: [].concat(w.artiesten || []).map(String).slice(0, 5) }));
   let WR = [], WJ = [];
   try { WJ = leesWrapped(JSON.parse(localStorage.getItem('show-wrapped') || '[]')); } catch (e) { WJ = []; }
+  // Namen van wie meedoet zonder Wrapped of kinderfoto: uit namen.txt (laden met D), bewaard in deze browser.
+  let EXTRA = [];
+  try { EXTRA = JSON.parse(localStorage.getItem('show-namen') || '[]').filter((x) => typeof x === 'string'); } catch (e) { EXTRA = []; }
+  const leesNamen = (t) => String(t).split(/[\n,;]+/).map((x) => x.trim().slice(0, 30)).filter(Boolean).slice(0, 40);
   // Een Wrapped kan ook een afbeelding zijn: het plaatje dat Spotify laat delen, opgeslagen als wrapped-NAAM.jpg.
   // De naam in de bestandsnaam is het antwoord. De volgorde is door elkaar, maar elke keer dezelfde.
   const wSlug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -362,7 +366,7 @@
   }
   function toggleWinkel() {
     WINKEL = !WINKEL;
-    localStorage.setItem('show-winkel', WINKEL ? '1' : '0');
+    localStorage.setItem('show-winkel-aan', WINKEL ? '1' : '0');
     if (!WINKEL && state.phase === 'winkel') state.phase = 'titel';      // stond de winkel net open: dicht, de ronde begint
     if (!WINKEL && state.phase === 'uitleg' && !DRANK) return startRound();
     save();
@@ -546,7 +550,14 @@
     const p = (Date.now() - state.start) / (state.dur * 1000);
     return Math.min(n, 1 + Math.floor(p / 0.6 * (n - 1) + 1e-9));
   }
-  const wrapNamen = (w) => [w.naam, w.naam.split(/\s+/)[0]].concat(w.ook || []);
+  // Alle namen waaruit je op je telefoon kiest: van de Wrappeds, de kinderfoto's en namen.txt. Op alfabet.
+  function namenLijst() {
+    const uit = [], al = {};
+    WR.map((x) => x.naam).concat(WZ.filter((x) => x.kind).map((x) => x.toon), EXTRA).forEach((n) => { const k = kaal(n); if (k && !al[k]) { al[k] = 1; uit.push(n); } });
+    return uit.sort((a, b) => a.localeCompare(b, 'nl'));
+  }
+  // De voornaam telt alleen als hij van niemand anders is: 'Lisa' is niet 'Lisa Mae' als er ook een Lisa meedoet.
+  const wrapNamen = (w) => { const v = w.naam.split(/\s+/)[0]; return [w.naam].concat(v !== w.naam && namenLijst().some((n) => n !== w.naam && kaal(n) === kaal(v)) ? [] : [v], w.ook || []); };
   const isVan = (tekst, w) => wrapNamen(w).some((v) => bevat(tekst, v));
   // Vier keuzes voor wie Multiple choice kocht: het goede antwoord en drie andere.
   function maakKeuzes(goed, andere) {
@@ -560,6 +571,7 @@
     state.phase = 'question'; state.q = q;
     state.w = { vraag: 'Van wie is deze Wrapped?' };
     state.mc = maakKeuzes(w.naam, WR.filter((x) => x !== w).map((x) => x.naam).concat(Object.values(players).filter((p) => !isVan(p.naam, w)).map((p) => p.naam)));
+    state.namen = namenLijst();
     state.dur = PT; state.start = Date.now(); state.deadline = state.start + PT * 1000;
     state.results = null; state.antwoord = null; state.showScores = false;
     save();
@@ -574,7 +586,7 @@
     rest.forEach((pid) => {
       const a = given[pid];
       if (!a || typeof a.tekst !== 'string') return;
-      const ok = isVan(a.tekst, w);
+      const ok = Array.isArray(state.namen) ? kaal(a.tekst) === kaal(w.naam) : isVan(a.tekst, w);
       const t = seen[pid] ? seen[pid].t : state.deadline;
       const frac = Math.max(0, Math.min(1, (state.deadline - t) / (state.dur * 1000)));
       const pts = ok ? 50 + Math.round(100 * frac) : 0;
@@ -716,6 +728,7 @@
     // Bij een kinderfoto zijn de foute keuzes andere namen: van de andere kinderfoto's, de Wrappeds en de spelers.
     const namen = w.kind ? WZ.filter((x) => x.kind).map((x) => x.toon).concat(WR.map((x) => x.naam.split(/\s+/)[0]), Object.values(players).map((p) => String(p.naam || '').trim().split(/\s+/)[0])).filter(Boolean) : null;
     state.mc = w.kind ? (namen.length > 1 ? maakKeuzes(w.toon, namen) : null) : Array.isArray(w.fout) ? maakKeuzes(w.toon, w.fout) : null;
+    state.namen = w.kind ? namenLijst() : null;
     if (w.bonus) { state.w.bonus = w.bonus.vraag; state.w.bonusPts = w.bonus.punten; }
     state.dur = WT; state.start = Date.now(); state.deadline = state.start + WT * 1000;
     state.results = null; state.antwoord = null; state.showScores = false;
@@ -727,7 +740,7 @@
     Object.keys(players).forEach((pid) => {
       const a = given[pid];
       if (!a || typeof a.tekst !== 'string') return;
-      const ok = isGoed(a.tekst, w);
+      const ok = w.kind && Array.isArray(state.namen) ? kaal(a.tekst) === kaal(w.toon) : isGoed(a.tekst, w);
       const t = seen[pid] ? seen[pid].t : state.deadline;
       const frac = Math.max(0, Math.min(1, (state.deadline - t) / (state.dur * 1000)));
       const bonus = !!(ok && w.bonus && w.bonus.goed.some((g) => bevat(a.tekst, g)));
@@ -1815,7 +1828,12 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       try { const v = leesWrapped(JSON.parse(await f.text())); localStorage.setItem('show-wrapped', JSON.stringify(v)); WJ = v; bouwWR(); nw = v.length; screenKey = ''; render(); }
       catch (e) { melding(`⚠️ "${f.name}" kan ik niet lezen. Klopt de opmaak?`, 7000); }
     }
-    alle = alle.filter((x) => !/\.json$/i.test(x.name));
+    let nn = -1;
+    for (const f of alle.filter((x) => /^namen.*\.txt$/i.test(x.name))) {
+      EXTRA = leesNamen(await f.text()); localStorage.setItem('show-namen', JSON.stringify(EXTRA)); nn = EXTRA.length;
+    }
+    if (nn >= 0 && alle.length === 1) return melding(`Geladen: ${nn} extra namen voor de keuzelijst`, 5000);
+    alle = alle.filter((x) => !/\.(json|txt)$/i.test(x.name));
     alle.forEach((f) => {
       let id = f.name.replace(/\.[^.]+$/, '').toLowerCase();
       if (/^audio\//.test(f.type) && /second-countdown|^klok/.test(id)) id = 'klok';

@@ -523,6 +523,11 @@ p.wz-bonus { margin: .4em 0 0; font-weight: 800; color: var(--gold); font-size: 
 .wz-fout span { display: inline-flex; align-items: center; gap: .35em; background: var(--panel); border-radius: 999px; padding: .15em .7em .15em .2em; font-size: .8em; }
 .wz-fout i { font-style: normal; font-weight: 800; text-decoration: line-through; text-decoration-color: var(--pink); }
 form.wz-form { display: grid; gap: .7rem; }
+.wz-namen { display: grid; grid-template-columns: repeat(3, 1fr); gap: .45rem; }
+.wz-naam { padding: .75rem .2rem; border: 0; border-radius: .8rem; background: rgba(255, 255, 255, .12); color: #fff; font: inherit; font-weight: 700; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wz-naam.gekozen { background: var(--gold, #ffd166); color: #17122e; }
+.wz-naam[hidden], #wz-in[hidden] { display: none; }
+.wz-naam:disabled { opacity: 1; }
 form.wz-form input { font-size: 1.3rem; text-align: center; padding: .9rem; }
 form.wz-form.vast input { border-color: var(--teal); opacity: 1; }
 form.wz-form input:disabled { color: #fff; -webkit-text-fill-color: #fff; opacity: 1; }
