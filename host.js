@@ -1164,7 +1164,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       <div class="wz-midden">
         <div class="wz-foto${isEG() ? ' em' : ''}">${isEG() ? `${isG() ? `<p class="em-groot gl${rev ? ' stil' : ''}">🔊</p>${Geluid.heeft((WL()[state.q - 1] || {}).gid) ? '<p class="gl-tip">S = nog een keer afspelen</p>' : `<p class="gl-tip mis">Geluid niet geladen. Druk op D en kies ${esc((WL()[state.q - 1] || {}).gid || '')}.mp3</p>`}` : `<p class="em-groot">${esc(w.emoji || '')}</p>`}${w.cat ? `<p class="em-cat" id="em-cat"${rev || (state.deadline - Date.now()) / 1000 <= ECAT ? '' : ' hidden'}>💡 ${esc(w.cat)}</p>` : ''}` : src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
     : `<p class="hint">Foto niet geladen.<br>Druk op D en kies ${esc(w.id || '')}.jpg</p>`}</div>
-        <div class="wz-zij">${rev ? `${isEG() && (WL()[state.q - 1] || {}).beeld ? `<img class="em-beeld" src="${esc(WL()[state.q - 1].beeld)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<p class="wz-label">Het antwoord</p><p class="wz-antwoord">${esc(state.antwoord || '')}</p>
+        <div class="wz-zij">${rev ? `${isEG() && (fotos[(WL()[state.q - 1] || {}).foto] || (WL()[state.q - 1] || {}).beeld) ? `<img class="em-beeld" src="${esc(fotos[WL()[state.q - 1].foto] || WL()[state.q - 1].beeld)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<p class="wz-label">Het antwoord</p><p class="wz-antwoord">${esc(state.antwoord || '')}</p>
           ${beste ? `<div class="sc-lijst smal">${beste}</div>` : ''}
           ${fout.length ? `<p class="wz-label">Ook geprobeerd</p><div class="wz-fout">${fout.map((p) => `<span>${avatarHTML(players[p], 'sm')}<i>${esc(res[p].tekst)}</i></span>`).join('')}</div>` : ''}`
     : `<p class="wz-typ">⌨️ Typ je antwoord op je telefoon</p>
@@ -1848,7 +1848,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
   // ---------- materiaal: foto's en geluiden in één keer laden, of alles in één bestand opslaan om te delen ----------
   const SOORT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', aac: 'audio/aac' };
   const uitgang = (naam) => ((naam || '').match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
-  const fotoId = (id) => /^(wrapped|kinderfoto)-./.test(id) || EV[id] || (window.WAZIG || []).some((w) => w.id === id) || (window.SCHAT || []).some((s) => s.id === id);
+  const fotoId = (id) => /^(wrapped|kinderfoto|emoji)-./.test(id) || EV[id] || (window.WAZIG || []).some((w) => w.id === id) || (window.SCHAT || []).some((s) => s.id === id);
   const crc32 = (() => {
     const t = new Uint32Array(256);
     for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
