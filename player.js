@@ -515,7 +515,7 @@
     const rank = ranglijst(players, state.scores);
     const pos = rank.findIndex((p) => p.id === pid) + 1;
     if (state.titelscherm) return '<div class="big">🥂</div><h2>Even pauze</h2><p class="sub">We gaan zo weer verder. Kijk naar de tv.</p>';
-    if (state.phase === 'uitleg') return '<div class="big">📺</div><h2>Zo werkt het</h2><p class="sub">Kijk naar de tv voor de uitleg. Na ronde 1 gaat hier de winkel open.</p>';
+    if (state.phase === 'uitleg') return '<div class="big">📺</div><h2>Zo werkt het</h2><p class="sub">Kijk naar de tv voor de uitleg.' + (state.winkel !== false ? ' Na ronde 1 gaat hier de winkel open.' : '') + '</p>';
     if (state.phase === 'winkel' && !state.showScores) return `<div class="big">🛒</div><h2>De winkel is open</h2><p class="sub">Kies hieronder wat je wilt kopen voor de ronde ${isL() ? 'De Top 10' : isS() ? 'Dichtst erbij' : isP() ? 'Spotify Wrapped' : isW() ? 'Wazig' : 'die komt'}. Niets kopen mag ook.</p>`;
     if (state.phase === 'rondeuit' && !state.showScores && !state.stand) {
       const rq = state.rq || {};      // de punten van alle vragen in deze ronde bij elkaar, net als op de tv
@@ -616,7 +616,7 @@
     }
     if (state.phase === 'intro' || state.phase === 'titel') return '<div class="big">📅</div><h2>Op een rij!</h2><p class="sub">Kijk naar de tv voor de uitleg. Zo meteen zet je hier vier nieuwsfeiten op volgorde.</p>';
     return `<div class="big wave">👋</div><h2>Je bent binnen, ${esc(me.naam)}!</h2><p class="sub">Kijk naar de tv. De show begint zo.</p>
-      <p class="hint">Iedereen begint op 0 punten. Na ronde 1 gaat de winkel open: daar koop je met je punten een verdubbelaar, hints of een schild.</p>`;
+      <p class="hint">Iedereen begint op 0 punten.${state.winkel !== false ? ' Na ronde 1 gaat de winkel open: daar koop je met je punten een verdubbelaar, hints of een schild.' : ''}</p>`;
   }
 
   // Draait deze telefoon een andere versie dan de tv, of kent hij een nieuwsfeit niet?

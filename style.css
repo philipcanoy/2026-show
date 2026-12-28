@@ -787,6 +787,7 @@ body.alarm .timer.low { animation: none; color: #fff; border-color: #ff6b6b; }
 .uitleg, .wk-tv { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; text-align: center; }
 .uitleg h1, .wk-tv h1 { font-family: var(--font-display); font-weight: 400; font-size: 7vh; line-height: 1; margin: 0; }
 .ul-stappen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4vw; width: min(92vw, 150vh); }
+.ul-stappen.kort { grid-template-columns: repeat(2, 1fr); width: min(62vw, 100vh); font-size: 1.25em; }
 .ul-stap { position: relative; background: var(--panel); border-radius: 1.2em; padding: 2.6vh 1.4vw 2.2vh; text-align: left; animation: pod-wie .5s ease both; }
 .ul-stap:nth-child(2) { animation-delay: .15s; } .ul-stap:nth-child(3) { animation-delay: .3s; }
 .ul-stap > b { position: absolute; top: -1.6vh; left: 1.2vw; width: 4.4vh; height: 4.4vh; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #2b1d00; font-family: var(--font-display); font-weight: 400; font-size: 2.6vh; }

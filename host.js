@@ -32,7 +32,8 @@
   const joinURL = new URL('index.html?room=' + room + '&v=' + window.V, location.href).href;
   const kortURL = new URL('./?room=' + room, location.href).href.replace(/^https?:\/\//, '');
   let DRANK = localStorage.getItem('show-drank') !== '0';
-  const save = () => { state.v = window.V; state.drank = DRANK; return DB.set(base + '/state', state); };
+  let WINKEL = localStorage.getItem('show-winkel') !== '0';      // uit: geen winkel, verdubbelaars, hints of schild
+  const save = () => { state.v = window.V; state.drank = DRANK; state.winkel = WINKEL; return DB.set(base + '/state', state); };
   if (state.v !== window.V) await save();
 
   let players = {}, answers = {}, seen = {}, screenKey = '', lastFx = '';
@@ -224,7 +225,7 @@
     return Object.keys(l).length ? l : null;
   }
   const isLaatste = (p) => !!(state.last && state.last[p]);
-  function openWinkel() { state.tier = maakGroepen(); state.last = maakLaatste(state.tier); state.koop = null; state.phase = 'winkel'; }
+  function openWinkel() { if (!WINKEL) { state.koop = null; state.tier = null; state.last = null; return; } state.tier = maakGroepen(); state.last = maakLaatste(state.tier); state.koop = null; state.phase = 'winkel'; }
   const SLOK = S.slokken || [5, 3, 1];
   function startPunten() {
     if (['welkom', 'lobby', 'uitleg'].includes(state.phase)) return false;
@@ -358,6 +359,14 @@
     });
     Object.keys(s).forEach((p) => { if (deelUit(p, s[p])) ch = true; });
     if (ch) save();
+  }
+  function toggleWinkel() {
+    WINKEL = !WINKEL;
+    localStorage.setItem('show-winkel', WINKEL ? '1' : '0');
+    if (!WINKEL && state.phase === 'winkel') state.phase = 'titel';      // stond de winkel net open: dicht, de ronde begint
+    if (!WINKEL && state.phase === 'uitleg' && !DRANK) return startRound();
+    save();
+    melding(WINKEL ? '🛒 Winkel aan: vóór de volgende ronde gaat hij open' : '🛒 Winkel uit: geen verdubbelaars, hints of schild meer te koop');
   }
   function toggleDrank() {
     DRANK = !DRANK;
@@ -788,7 +797,8 @@
     if (state.showScores && state.phase !== 'end') { state.showScores = false; save(); return; }
     switch (state.phase) {
       case 'welkom': state.phase = 'lobby'; return save();
-      case 'lobby': state.phase = 'uitleg'; return save();       // eerst de uitleg van de winkel
+      case 'lobby': if (!WINKEL && !DRANK) return startRound();    // niets uit te leggen: meteen ronde 1
+        state.phase = 'uitleg'; return save();       // eerst de uitleg van de winkel
       case 'uitleg': return startRound();
       case 'winkel': state.phase = 'titel'; return save();        // winkel dicht, de ronde begint
       case 'titel': {
@@ -976,14 +986,14 @@
     return `<section class="uitleg">
       <p class="kicker">Voor we beginnen</p>
       <h1>Zo werkt het</h1>
-      <div class="ul-stappen">
+      <div class="ul-stappen${WINKEL ? '' : ' kort'}">
         <div class="ul-stap"><b>1</b><h2>${['Eén', 'Twee', 'Drie', 'Vier', 'Vijf'][2 + (WR.length ? 1 : 0) + (TP.length ? 1 : 0)]} rondes</h2><p>Antwoord op je telefoon. Goed en snel levert punten op. Iedereen begint op 0.</p></div>
-        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf ronde 2 gaat vóór elke ronde de winkel open. Je betaalt met je punten.</p></div>
-        <div class="ul-stap"><b>3</b><h2>Je plek bepaalt de prijs</h2><p><i class="g2">Winnaars</i> dubbele prijs<br><i class="g1">Middenmoot</i> gewone prijs<br><i class="g0">Losers</i> halve prijs, eerste hint gratis${DRANK ? ', geen schild' : ''}<br>⭐ De allerlaatste: verdubbelaar gratis</p></div>
+${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf ronde 2 gaat vóór elke ronde de winkel open. Je betaalt met je punten.</p></div>
+        <div class="ul-stap"><b>3</b><h2>Je plek bepaalt de prijs</h2><p><i class="g2">Winnaars</i> dubbele prijs<br><i class="g1">Middenmoot</i> gewone prijs<br><i class="g0">Losers</i> halve prijs, eerste hint gratis${DRANK ? ', geen schild' : ''}<br>⭐ De allerlaatste: verdubbelaar gratis</p></div>` : DRANK ? `        <div class="ul-stap"><b>2</b><h2>🥂 Slokken</h2><p>Na elke ronde deelt de top 3 slokken uit: ${SLOK.join(', ').replace(/, ([^,]*)$/, ' en $1')}.</p></div>` : ''}
       </div>
-      <div class="ul-items">${ITEMS().map(([k, ic, naam, tekst]) => `<div class="ul-item"><span class="ul-ic${k === 'hint' ? ' h' : ''}">${ic}</span>
-        <div><h3>${naam}<small>${PRIJS[k]} punten${k === 'x2' ? ' per vraag' : ''}</small></h3><p>${tekst}</p></div></div>`).join('')}</div>
-      ${DRANK ? `<p class="ul-drank">🥂 Na elke ronde deelt de top 3 slokken uit: ${SLOK.join(', ').replace(/, ([^,]*)$/, ' en $1')}.</p>` : ''}
+      ${WINKEL ? `<div class="ul-items">${ITEMS().map(([k, ic, naam, tekst]) => `<div class="ul-item"><span class="ul-ic${k === 'hint' ? ' h' : ''}">${ic}</span>
+        <div><h3>${naam}<small>${PRIJS[k]} punten${k === 'x2' ? ' per vraag' : ''}</small></h3><p>${tekst}</p></div></div>`).join('')}</div>` : ''}
+      ${DRANK && WINKEL ? `<p class="ul-drank">🥂 Na elke ronde deelt de top 3 slokken uit: ${SLOK.join(', ').replace(/, ([^,]*)$/, ' en $1')}.</p>` : ''}
     </section>`;
   }
   // De winkel op de tv: wie zit in welke groep, wat kost het, en wat is er al gekocht.
@@ -1579,7 +1589,7 @@
       ['k', '', kopieerLink, 'link'],
       ['l', '🎚 Volume en geluiden', geluidspaneel, 'inst'], ['', heeftMuziek ? '🎵 Ander muzieknummer' : '🎵 Muzieknummer kiezen', () => kiezer.click(), 'inst'],
       ['d', '📂 Materiaal laden', () => fkiezer.click(), 'inst'], ['', '💾 Materiaal opslaan', bewaarMateriaal, 'inst'],
-      ['', '🥂 Drankspel', toggleDrank, 'inst', DRANK],
+      ['', '🛒 Winkel en verdubbelaars', toggleWinkel, 'inst', WINKEL], ['', '🥂 Drankspel', toggleDrank, 'inst', DRANK],
       ['', '🤖 Simulatie', botIds().length ? () => { botsWeg(); melding('🤖 Simulatie uit: de nepspelers zijn weg'); } : botsErbij, 'inst', botIds().length > 0],
       ['', '↩ Terug naar de lobby', naarLobby, 'inst'], ['', '✨ Nieuwe show', nieuweShow, 'inst']
     ];
