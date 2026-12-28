@@ -965,3 +965,6 @@ body.proef { padding-bottom: 4.2rem; }
 .tp.namen .tp-rij span i { font-size: .95em; }
 .tp.namen .tp-rij span i.tp-n { font-size: .72em; }
 .tp-rij span i:empty { display: none; }
+
+/* Emoji Decode: plaatje bij het antwoord */
+.em-beeld { display: block; max-width: 100%; max-height: 36vh; margin: 0 auto 2vh; padding: .8vh; border-radius: 1.6vh; background: #fff; object-fit: contain; box-shadow: 0 1vh 4vh rgba(0, 0, 0, .5); animation: em-in .5s ease-out; }

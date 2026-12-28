@@ -60,17 +60,18 @@ window.SCHAT = [
 // Ronde Emoji Decode: welke film, persoon, plaats of band wordt bedoeld? Je typt het antwoord; een tikfout is niet erg.
 // toon = het antwoord zoals het op tv komt. goed = wat goed gerekend wordt (staat er een lijstje van lijstjes, dan moet
 // uit elk lijstje iets in het antwoord staan). cat = de hint die in de laatste 10 seconden in beeld komt.
+// beeld = plaatje dat bij het antwoord op tv komt; het wordt van Wikipedia geladen en staat niet op deze site.
 window.EMOJI = [
-  { emoji: '🦁👑🌅', toon: 'The Lion King', cat: 'Welke film zoeken we?', goed: ['The Lion King', 'Lion King', 'De Leeuwenkoning', 'Leeuwenkoning', 'Leeuwkoning'] },
-  { emoji: '🧙‍♂️⚡👓', toon: 'Harry Potter', cat: 'Welke film zoeken we?', goed: ['Harry Potter'] },
-  { emoji: '🧽🍍🌊', toon: 'SpongeBob SquarePants', cat: 'Welke kinderserie zoeken we?', goed: ['SpongeBob', 'SpongeBob SquarePants'] },
-  { emoji: '🗽🍎🚕', toon: 'New York', cat: 'Welke stad zoeken we?', goed: ['New York', 'New York City', 'NYC', 'Big Apple'] },
-  { emoji: '🎨🌻👂', toon: 'Vincent van Gogh', cat: 'Welke kunstenaar zoeken we?', goed: ['Van Gogh', 'Vincent van Gogh'] },
-  { emoji: '🐎🏎️🇮🇹', toon: 'Ferrari', cat: 'Welk merk zoeken we?', goed: ['Ferrari'] },
-  { emoji: '🟡👻🍒', toon: 'Pac-Man', cat: 'Welke game zoeken we?', goed: ['Pac-Man', 'Pacman'] },
-  { emoji: '⚽🇦🇷🐐', toon: 'Lionel Messi', cat: 'Welke voetballer zoeken we?', goed: ['Messi', 'Lionel Messi', 'Leo Messi'] },
-  { emoji: '🎸🔫🌹', toon: "Guns N' Roses", cat: 'Welke rockband zoeken we?', goed: ["Guns N' Roses", 'Guns and Roses', 'Guns en Roses', 'Guns & Roses', 'GNR'] },
-  { emoji: '🐍🍎👫', toon: 'Adam en Eva', cat: 'Welk verhaal zoeken we?', goed: [[['Adam'], ['Eva', 'Eve']]] },
+  { emoji: '🦁👑🌅', toon: 'The Lion King', beeld: 'https://upload.wikimedia.org/wikipedia/en/3/3d/The_Lion_King_poster.jpg', cat: 'Welke film zoeken we?', goed: ['The Lion King', 'Lion King', 'De Leeuwenkoning', 'Leeuwenkoning', 'Leeuwkoning'] },
+  { emoji: '🧙‍♂️⚡👓', toon: 'Harry Potter', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Harry_Potter_logo.svg/960px-Harry_Potter_logo.svg.png', cat: 'Welke film zoeken we?', goed: ['Harry Potter'] },
+  { emoji: '🧽🍍🌊', toon: 'SpongeBob SquarePants', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/SpongeBob_character.svg/960px-SpongeBob_character.svg.png', cat: 'Welke kinderserie zoeken we?', goed: ['SpongeBob', 'SpongeBob SquarePants'] },
+  { emoji: '🗽🍎🚕', toon: 'New York', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/View_of_Empire_State_Building_from_Rockefeller_Center_New_York_City_dllu_%28cropped%29.jpg/960px-View_of_Empire_State_Building_from_Rockefeller_Center_New_York_City_dllu_%28cropped%29.jpg', cat: 'Welke stad zoeken we?', goed: ['New York', 'New York City', 'NYC', 'Big Apple'] },
+  { emoji: '🎨🌻👂', toon: 'Vincent van Gogh', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Vincent_van_Gogh_-_Self-Portrait_-_Google_Art_Project_%28454045%29.jpg/960px-Vincent_van_Gogh_-_Self-Portrait_-_Google_Art_Project_%28454045%29.jpg', cat: 'Welke kunstenaar zoeken we?', goed: ['Van Gogh', 'Vincent van Gogh'] },
+  { emoji: '🐎🏎️🇮🇹', toon: 'Ferrari', beeld: 'https://thumb.wikimedia.org/wikipedia/en/thumb/3/36/Prancing_horse.svg/960px-Prancing_horse.svg.png', cat: 'Welk merk zoeken we?', goed: ['Ferrari'] },
+  { emoji: '🟡👻🍒', toon: 'Pac-Man', beeld: 'https://upload.wikimedia.org/wikipedia/commons/f/fb/Pac-Man_ingame_and_2D_alternative_design.png', cat: 'Welke game zoeken we?', goed: ['Pac-Man', 'Pacman'] },
+  { emoji: '⚽🇦🇷🐐', toon: 'Lionel Messi', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Leo_Messi_Argentina_v_Egypt_7_July_2026-1.jpg/960px-Leo_Messi_Argentina_v_Egypt_7_July_2026-1.jpg', cat: 'Welke voetballer zoeken we?', goed: ['Messi', 'Lionel Messi', 'Leo Messi'] },
+  { emoji: '🎸🔫🌹', toon: "Guns N' Roses", beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/GUNS_N%27_ROSES_logo.png/960px-GUNS_N%27_ROSES_logo.png', cat: 'Welke rockband zoeken we?', goed: ["Guns N' Roses", 'Guns and Roses', 'Guns en Roses', 'Guns & Roses', 'GNR'] },
+  { emoji: '🐍🍎👫', toon: 'Adam en Eva', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Peter_Paul_Rubens_-_Adam_and_Eve%2C_after_Titian%2C_between_1628_and_1629.jpg/960px-Peter_Paul_Rubens_-_Adam_and_Eve%2C_after_Titian%2C_between_1628_and_1629.jpg', cat: 'Welk verhaal zoeken we?', goed: [[['Adam'], ['Eva', 'Eve']]] },
 ];
 
 // Ronde 6: de Top 10. Een echte lijst van tien, op volgorde van plek 1 naar plek 10.
