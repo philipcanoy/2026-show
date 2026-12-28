@@ -958,3 +958,10 @@ body.proef { padding-bottom: 4.2rem; }
 .tp-kolom .tp-kop { margin: 0; font-family: var(--font-display); font-size: min(3.6vh, 2.2vw); color: var(--gold); text-align: center; }
 .tp-plekken .tp-kop { margin: .7rem 0 .1rem; font-weight: 800; color: var(--gold); text-align: left; font-size: 1.05rem; }
 .tp-plekken .tp-kop:first-child { margin-top: 0; }
+
+/* Top 10: namen groter op tv; bij lijsten met alleen een naam (artiesten, babynamen) nog groter */
+.tp-rij strong { font-size: 1.3em; }
+.tp.namen .tp-rij strong { font-size: 1.9em; }
+.tp.namen .tp-rij span i { font-size: .95em; }
+.tp.namen .tp-rij span i.tp-n { font-size: .72em; }
+.tp-rij span i:empty { display: none; }

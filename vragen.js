@@ -142,8 +142,17 @@ window.TOP10 = [
     vraag: 'Wie zijn de 10 meest gestreamde artiesten van 2026 op Spotify in Nederland?',
     bron: 'Spotify Wrapped 2026, persbericht van Spotify Nederland van 2 december 2026',
     lijst: [
-      { t: 'Lil Kleine' }, { t: 'Frenna' }, { t: 'Ronnie Flex' }, { t: 'Bruno Mars' }, { t: 'Drake' },
-      { t: 'Olivia Dean' }, { t: 'Michael Jackson' }, { t: 'Taylor Swift' }, { t: 'KM' }, { t: 'Justin Bieber' },
+      // hoes = foto van de artiest; wordt van Deezer geladen en staat niet op deze site
+      { t: 'Lil Kleine', hoes: 'https://cdn-images.dzcdn.net/images/artist/09f183f6aa4a98bbeb050800db2183fa/500x500-000000-80-0-0.jpg' },
+      { t: 'Frenna', hoes: 'https://cdn-images.dzcdn.net/images/artist/f17eb3d89af6339454850862e7eb6b73/500x500-000000-80-0-0.jpg' },
+      { t: 'Ronnie Flex', hoes: 'https://cdn-images.dzcdn.net/images/artist/30014f5d2749ff1bf4345288e7860d5f/500x500-000000-80-0-0.jpg' },
+      { t: 'Bruno Mars', hoes: 'https://cdn-images.dzcdn.net/images/artist/90f0b5b11df4f87ee878f38569b5995b/500x500-000000-80-0-0.jpg' },
+      { t: 'Drake', hoes: 'https://cdn-images.dzcdn.net/images/artist/eb0ed5b21d1ea5af021fc074ded0e91f/500x500-000000-80-0-0.jpg' },
+      { t: 'Olivia Dean', hoes: 'https://cdn-images.dzcdn.net/images/artist/fed7c3b756cf6049da62988cb8e744be/500x500-000000-80-0-0.jpg' },
+      { t: 'Michael Jackson', hoes: 'https://cdn-images.dzcdn.net/images/artist/97fae13b2b30e4aec2e8c9e0c7839d92/500x500-000000-80-0-0.jpg' },
+      { t: 'Taylor Swift', hoes: 'https://cdn-images.dzcdn.net/images/artist/cc2495870fe1a792ad0cdb05501ad5ec/500x500-000000-80-0-0.jpg' },
+      { t: 'KM', hoes: 'https://cdn-images.dzcdn.net/images/artist/e6ca4048cba06cdc16c421b2e9c368dc/500x500-000000-80-0-0.jpg' },
+      { t: 'Justin Bieber', hoes: 'https://cdn-images.dzcdn.net/images/artist/fe097f693cebf1f882e3da79e99e3bf9/500x500-000000-80-0-0.jpg' },
     ],
   },
   {

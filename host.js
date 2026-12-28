@@ -1161,7 +1161,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     };
     const rijen = Array.from({ length: 10 }, (_, i) => rij(i + 1));
     const beste = klaar ? besteRijen(5, (r) => `<em>${r.n} precies</em>`) : '';
-    return `<section class="wz tp${rev ? ' rev' : ''}">
+    return `<section class="wz tp${rev ? ' rev' : ''}${state.w && /^(namen|steden)$/.test(state.w.soort) ? ' namen' : ''}">
       <p class="kicker">${TP.length > 1 ? `Lijst ${state.q} van ${total()}` : 'De Top 10'}${klaar ? inzetHTML() : ''}</p>
       <h1 class="rij-vraag">${esc((state.w && state.w.vraag) || '')}</h1>
       <div class="wz-midden">
