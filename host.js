@@ -56,7 +56,7 @@
   // de presentator laadt het bestand wrapped.json op de tv (toets D), net als de foto's.
   const leesWrapped = (v) => (Array.isArray(v) ? v : []).filter((w) => w && typeof w.naam === 'string' && w.naam.trim())
     .map((w) => ({ naam: w.naam.trim(), ook: [].concat(w.ook || []).map(String), minuten: w.minuten, nummer: String(w.nummer || ''), artiesten: [].concat(w.artiesten || []).map(String).slice(0, 5) }));
-  let WR = [], WJ = [];
+  let WR = [], WRA = [], WJ = [];      // WR = de Wrappeds die deze show langskomen, WRA = allemaal (voor de namenlijst)
   try { WJ = leesWrapped(JSON.parse(localStorage.getItem('show-wrapped') || '[]')); } catch (e) { WJ = []; }
   // Namen van wie meedoet zonder Wrapped of kinderfoto: uit namen.txt (laden met D), bewaard in deze browser.
   let EXTRA = [];
@@ -160,6 +160,8 @@
     // Wazig en Wrapped beginnen niet met dezelfde persoon.
     const voor = (s) => wSlug(String(s || '').split(/\s+/)[0]);
     if (kind.length && WR.length > 1 && voor(kind[0].toon) === voor(WR[0].naam)) WR.push(WR.shift());
+    WRA = WR.slice();
+    if (S.wrappedAantal > 0 && WR.length > S.wrappedAantal) WR = WR.slice(0, S.wrappedAantal);     // niet allemaal: de eerste zoveel na het schudden
     WZ.length = 0; WZ.push(...WZ0, ...kind);
   }
   bouwWR();
@@ -633,7 +635,7 @@
   // Alle namen waaruit je op je telefoon kiest: van de Wrappeds, de kinderfoto's en namen.txt. Op alfabet.
   function namenLijst() {
     const uit = [], al = {};
-    WR.map((x) => x.naam).concat(WZ.filter((x) => x.kind).map((x) => x.toon), EXTRA).forEach((n) => { const k = kaal(n); if (k && !al[k]) { al[k] = 1; uit.push(n); } });
+    WRA.map((x) => x.naam).concat(WZ.filter((x) => x.kind).map((x) => x.toon), EXTRA).forEach((n) => { const k = kaal(n); if (k && !al[k]) { al[k] = 1; uit.push(n); } });
     return uit.sort((a, b) => a.localeCompare(b, 'nl'));
   }
   // De voornaam telt alleen als hij van niemand anders is: 'Lisa' is niet 'Lisa Mae' als er ook een Lisa meedoet.
@@ -821,7 +823,7 @@
     if (isEG()) { state.w.cat = w.cat || ''; state.w.catBij = ECAT; }
     if (isG()) { state.w.geluid = true; stopGeluiden(); speelGeluid(); }
     // Bij een kinderfoto zijn de foute keuzes andere namen: van de andere kinderfoto's, de Wrappeds en de spelers.
-    const namen = w.kind ? WZ.filter((x) => x.kind).map((x) => x.toon).concat(WR.map((x) => x.naam.split(/\s+/)[0]), Object.values(players).map((p) => String(p.naam || '').trim().split(/\s+/)[0])).filter(Boolean) : null;
+    const namen = w.kind ? WZ.filter((x) => x.kind).map((x) => x.toon).concat(WRA.map((x) => x.naam.split(/\s+/)[0]), Object.values(players).map((p) => String(p.naam || '').trim().split(/\s+/)[0])).filter(Boolean) : null;
     state.mc = w.kind ? (namen.length > 1 ? maakKeuzes(w.toon, namen) : null) : Array.isArray(w.fout) ? maakKeuzes(w.toon, w.fout) : null;
     state.namen = w.kind ? namenLijst() : null;
     if (w.bonus) { state.w.bonus = w.bonus.vraag; state.w.bonusPts = w.bonus.punten; }
@@ -962,7 +964,7 @@
   // ---------- bonusprijzen aan het eind ----------
   // Tijdens de hele show houdt de tv per speler bij: de langste reeks goede antwoorden, de hoogste score
   // op één vraag en hoe vaak iemand de snelste was. Dat staat alleen in deze browser, niet op de telefoons.
-  const BONUS = Object.assign({ reeks: 150, top: 100, snel: 100 }, S.bonus || {});
+  const BONUS = Object.assign({ reeks: 500, top: 500, snel: 500 }, S.bonus || {});
   const BSTAP = ['reeks', 'top', 'snel'], STATK = 'show-stat';
   let stat = (() => { try { return JSON.parse(localStorage.getItem(STATK)) || null; } catch (e) { return null; } })();
   if (!stat || !stat.p) stat = { p: {}, k: {}, g: {} };
