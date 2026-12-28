@@ -284,7 +284,7 @@
       ? `<div class="wz-knoppen" id="mc-knoppen">${state.mc.map((o, i) => `<button type="button" class="wz-knop" data-mc="${i}" style="--kl:${['#ffd166', '#4cc9f0', '#ff8fab', '#c77dff'][i % 4]}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>`
       : heeftNamen()
       ? `<form class="wz-form" id="wz-form" data-namen="1">
-        <input id="wz-in" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Typ een letter of kies" enterkeyhint="send">
+        <input id="wz-in" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="🔍 Typ een naam" enterkeyhint="send">
         <div class="wz-namen" id="wz-namen">${state.namen.map((n) => `<button type="button" class="wz-naam" data-naam="${esc(n)}">${esc(n)}</button>`).join('')}</div>
         <button class="primary" type="submit" id="wz-stuur" disabled>Kies een naam</button>
       </form>`
@@ -293,7 +293,7 @@
         <button class="primary" type="submit">Stuur in</button>
       </form>`;
     return `<p class="s-vraag">${esc(w.vraag || '')}</p>
-      <p class="sub">👀 Kijk naar de tv en ${heeftMc() ? 'kies een antwoord' : heeftNamen() ? 'kies de naam' : isP() ? 'typ de naam' : 'typ wat je ziet'}</p>
+      <p class="sub">👀 Kijk naar de tv en ${heeftMc() ? 'kies een antwoord' : heeftNamen() ? 'zoek de naam' : isP() ? 'typ de naam' : 'typ wat je ziet'}</p>
       ${invoer}
       ${w.bonus ? `<p class="wz-bonus">⭐ ${esc(w.bonus)}: +${w.bonusPts}</p>` : ''}
       <div class="pbar"><i id="pbar"></i></div>
@@ -327,7 +327,7 @@
     const over = [];
     f.querySelectorAll('.wz-naam').forEach((b) => {
       const n = b.dataset.naam, past = !z || plat(n).startsWith(z) || n.split(/\s+/).some((d) => plat(d).startsWith(z));
-      b.hidden = op ? n !== wTekst : !past;
+      b.hidden = op ? n !== wTekst : !z || !past;      // net als een zoekbalk: pas suggesties als je iets typt
       b.disabled = op;
       b.classList.toggle('gekozen', n === (op ? wTekst : wKeus));
       if (past) over.push(n);
@@ -337,7 +337,7 @@
     if (!op && wKeus) f.querySelectorAll('.wz-naam').forEach((b) => b.classList.toggle('gekozen', b.dataset.naam === wKeus));
     inp.disabled = op; inp.hidden = op;
     st.disabled = op || !wKeus;
-    st.textContent = op ? (wTekst != null ? 'Ingestuurd ✓' : 'Tijd is om') : wKeus ? `Stuur in: ${wKeus}` : over.length ? 'Kies een naam' : 'Die naam staat er niet bij';
+    st.textContent = op ? (wTekst != null ? 'Ingestuurd ✓' : 'Tijd is om') : wKeus ? `Stuur in: ${wKeus}` : !z ? 'Typ de eerste letter' : over.length ? 'Tik op een naam' : 'Die naam staat er niet bij';
     f.classList.toggle('vast', wTekst != null);
     app.querySelector('#wz-hint').textContent = wTekst != null ? 'Ingestuurd ✓ Kijk naar de tv' : dicht ? 'Tijd is om' : 'Je hebt één kans. Hoe eerder goed, hoe meer punten.';
   }
