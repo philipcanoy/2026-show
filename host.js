@@ -1672,6 +1672,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     d.push(t.ctx === 'running' ? 'effecten aan' : `EFFECTEN NOG NIET GESTART (${t.ctx}; druk op een toets)`);
     d.push(`effectvolume ${Math.round(g.volFx * 100)}%`);
     if (t.els) d.push(`geluidsbestanden: ${t.els}`);
+    d.push(`quizmuziek: ${t.quiz === 'geen' ? 'via de effecten' : t.quiz}`);
     if (!heeftMuziek) d.push('GEEN EIGEN MUZIEK GEKOZEN (kies een nummer in dit menu)');
     else {
       let s = `eigen muziek "${muziekNaam}": `;
