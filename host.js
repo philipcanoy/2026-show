@@ -194,6 +194,32 @@
     if (!Geluid.heeft(w.gid)) return melding(`Dit geluid is niet geladen. Druk op D en kies ${w.gid}.mp3`, 7000);
     Geluid.cue(w.gid, 0, { lus: state.phase === 'question' });      // tijdens de vraag blijft het geluid zich herhalen
   }
+  // De golfvorm van het geluid op tv: staafjes die laten zien hoe hard het geluid op elk moment is.
+  // Wat al gespeeld is kleurt goud en de staafjes bij het afspeelpunt bewegen mee.
+  const GOLF_N = 72, golfData = {};
+  function tekenGolf() {
+    requestAnimationFrame(tekenGolf);
+    const c = isG() && document.getElementById('gl-golf'), w = c && GL[state.q - 1];
+    if (!w) return;
+    if (!(w.gid in golfData) && Geluid.heeft(w.gid)) { golfData[w.gid] = null; Geluid.golf(w.gid, GOLF_N).then((p) => { golfData[w.gid] = p || null; }); }
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
+    if (!W || !H) return;
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const x = c.getContext('2d'), p = golfData[w.gid], t = Geluid.tijd(w.gid), nu = performance.now() / 1000;
+    const speelt = !!(t && t.speelt && t.d), kop = speelt ? (t.t / t.d) * GOLF_N : -9;
+    const stap = W / GOLF_N, br = stap * 0.6;
+    x.clearRect(0, 0, W, H);
+    for (let i = 0; i < GOLF_N; i++) {
+      let a = p ? 0.06 + 0.94 * p[i] : 0.3 + 0.25 * Math.sin(i * 0.45);      // geen golfvorm bekend: een rustige golf
+      if (speelt) { const d = Math.abs(i - kop); a *= 0.86 + 0.14 * Math.sin(nu * 10 + i * 1.9); if (d < 5) a *= 1 + 0.3 * (1 - d / 5); }
+      const hh = Math.max(br, Math.min(1, a) * H * 0.94);
+      x.fillStyle = speelt && i <= kop ? '#ffd166' : speelt ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.2)';
+      x.beginPath();
+      if (x.roundRect) x.roundRect(i * stap + (stap - br) / 2, (H - hh) / 2, br, hh, br / 2); else x.rect(i * stap + (stap - br) / 2, (H - hh) / 2, br, hh);
+      x.fill();
+    }
+  }
+  requestAnimationFrame(tekenGolf);
   const isW = () => state.ronde === 'wazig' || isE() || isG();
   const WL = () => (isG() ? GL : isE() ? EM : WZ);          // de lijst van deze ronde
   const isS = () => state.ronde === 'schat';
@@ -1162,7 +1188,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       <p class="kicker">${isG() ? 'Geluid' : isE() ? 'Emoji' : 'Foto'} ${state.q} van ${total()}${inzetHTML()}</p>
       <h1 class="rij-vraag">${esc(w.vraag || '')}</h1>
       <div class="wz-midden">
-        <div class="wz-foto${isEG() ? ' em' : ''}">${isEG() ? `${isG() ? `<p class="em-groot gl${rev ? ' stil' : ''}">🔊</p>${Geluid.heeft((WL()[state.q - 1] || {}).gid) ? '<p class="gl-tip">Het geluid herhaalt zich · S = opnieuw vanaf het begin</p>' : `<p class="gl-tip mis">Geluid niet geladen. Druk op D en kies ${esc((WL()[state.q - 1] || {}).gid || '')}.mp3</p>`}` : `<p class="em-groot">${esc(w.emoji || '')}</p>`}${w.cat ? `<p class="em-cat" id="em-cat"${rev || (state.deadline - Date.now()) / 1000 <= ECAT ? '' : ' hidden'}>💡 ${esc(w.cat)}</p>` : ''}` : src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
+        <div class="wz-foto${isEG() ? ' em' : ''}">${isEG() ? `${isG() ? `<canvas class="gl-golf" id="gl-golf"></canvas>${Geluid.heeft((WL()[state.q - 1] || {}).gid) ? `<p class="gl-tip">${rev ? 'S = nog een keer afspelen' : 'Het geluid herhaalt zich · S = opnieuw vanaf het begin'}</p>` : `<p class="gl-tip mis">Geluid niet geladen. Druk op D en kies ${esc((WL()[state.q - 1] || {}).gid || '')}.mp3</p>`}` : `<p class="em-groot">${esc(w.emoji || '')}</p>`}${w.cat ? `<p class="em-cat" id="em-cat"${rev || (state.deadline - Date.now()) / 1000 <= ECAT ? '' : ' hidden'}>💡 ${esc(w.cat)}</p>` : ''}` : src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
     : `<p class="hint">Foto niet geladen.<br>Druk op D en kies ${esc(w.id || '')}.jpg</p>`}</div>
         <div class="wz-zij">${rev ? `${isEG() && (fotos[(WL()[state.q - 1] || {}).foto] || (WL()[state.q - 1] || {}).beeld) ? `<img class="em-beeld" src="${esc(fotos[WL()[state.q - 1].foto] || WL()[state.q - 1].beeld)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<p class="wz-label">Het antwoord</p><p class="wz-antwoord">${esc(state.antwoord || '')}</p>
           ${beste ? `<div class="sc-lijst smal">${beste}</div>` : ''}
@@ -1849,7 +1875,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
   // ---------- materiaal: foto's en geluiden in één keer laden, of alles in één bestand opslaan om te delen ----------
   const SOORT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', aac: 'audio/aac' };
   const uitgang = (naam) => ((naam || '').match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
-  const fotoId = (id) => /^(wrapped|kinderfoto|emoji)-./.test(id) || EV[id] || (window.WAZIG || []).some((w) => w.id === id) || (window.SCHAT || []).some((s) => s.id === id);
+  const fotoId = (id) => /^(wrapped|kinderfoto|emoji|plaatje)-./.test(id) || EV[id] || (window.WAZIG || []).some((w) => w.id === id) || (window.SCHAT || []).some((s) => s.id === id);
   const crc32 = (() => {
     const t = new Uint32Array(256);
     for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }

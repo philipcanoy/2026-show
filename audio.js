@@ -25,7 +25,7 @@ window.Geluid = (function () {
   const BESTANDEN = { aftel: 'aftel.wav' };      // aftel.wav: vijf tikken en een lange toon, precies een seconde uit elkaar
   // Een opgenomen geluid speelt via een gewoon audio-element, net als de eigen muziek. Dat is de weg die in
   // Safari bewezen werkt; de gemaakte geluiden (CUES en TRACKS) lopen via de AudioContext.
-  const lokaal = {}, els = {};
+  const lokaal = {}, els = {}, golven = {};
   const fxVol = () => (inst.fx && !inst.dempen ? Math.max(0, Math.min(1, inst.volFx * 0.75)) : 0);
   // Roepjes moeten boven de muziek uitkomen: die spelen op vol effectvolume, en de muziek zakt even weg (duik).
   const elVol = (naam) => (/^(roep|geluid)-/.test(naam) ? (inst.fx && !inst.dempen ? Math.max(0, Math.min(1, inst.volFx * 1.25)) : 0) : fxVol());
@@ -556,7 +556,25 @@ window.Geluid = (function () {
     heeft: elKlaar,
     duur: (naam) => (elKlaar(naam) ? els[naam].duration : 0),
     // Een opgenomen geluid van de eigen computer (blijft in deze browser, wordt nergens geüpload).
-    laad(naam, blob) { lokaal[naam] = blob; maakEl(naam, URL.createObjectURL(blob)); },
+    laad(naam, blob) { lokaal[naam] = blob; delete golven[naam]; maakEl(naam, URL.createObjectURL(blob)); },
+    // De golfvorm van een eigen geluid: n waarden van 0 tot 1 (hoe hard het op dat moment is), voor de tekening op tv.
+    golf(naam, n) {
+      if (golven[naam]) return golven[naam];
+      const b = lokaal[naam];
+      if (!b || !b.arrayBuffer) return Promise.resolve(null);
+      return (golven[naam] = b.arrayBuffer().then((buf) => new Promise((ok) => {
+        const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!OC) return ok(null);
+        const klaar = (ab) => {
+          const d = ab.getChannelData(0), st = Math.max(1, Math.floor(d.length / n)), p = [];
+          let max = 0;
+          for (let i = 0; i < n; i++) { let m = 0; for (let j = i * st, e = Math.min(d.length, j + st); j < e; j += 8) { const v = Math.abs(d[j]); if (v > m) m = v; } p.push(m); if (m > max) max = m; }
+          ok(p.map((x) => (max ? x / max : 0)));
+        };
+        try { const r = new OC(1, 44100, 44100).decodeAudioData(buf, klaar, () => ok(null)); if (r && r.catch) r.catch(() => ok(null)); } catch (e) { ok(null); }
+      })).catch(() => null));
+    },
+    tijd(naam) { const el = els[naam]; return el ? { t: el.currentTime || 0, d: isFinite(el.duration) ? el.duration : 0, speelt: !el.paused && !el.muted } : null; },
     gekozen: (naam) => !!lokaal[naam],
     stop(naam) {
       const el = els[naam];

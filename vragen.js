@@ -179,13 +179,14 @@ window.TOP10 = [
 // de presentator laadt ze met D uit de eigen map, als geluid-<id>.mp3. Hier staan alleen de antwoorden.
 // goed = wat er goed gerekend wordt (het antwoord moet een van deze stukjes bevatten; een tikfout mag).
 // cat = de hint die in de laatste 10 seconden in beeld komt. beeld = plaatje bij het antwoord (van Wikipedia geladen).
+// foto = naam van een eigen plaatje (bijvoorbeeld plaatje-netflix.png) dat de presentator met D laadt; dat gaat dan voor.
 window.GELUID = [
-  { id: 'angry-birds', toon: 'Angry Birds', cat: 'Welke game zoeken we?', goed: ['Angry Birds', 'Angry Bird', 'Angrybirds'] },
-  { id: 'jeugdjournaal', toon: 'NOS Jeugdjournaal', cat: 'Welk tv-programma zoeken we?', goed: ['Jeugdjournaal', 'Jeugd journaal'] },
-  { id: 'tokyo-drift', toon: 'The Fast and the Furious: Tokyo Drift', beeld: 'https://upload.wikimedia.org/wikipedia/en/4/4f/Poster_-_Fast_and_Furious_Tokyo_Drift.jpg', cat: 'Welke film zoeken we?', goed: ['Tokyo Drift', 'Tokio Drift', 'Fast and the Furious', 'Fast and Furious', 'Fast & Furious', 'Fast en Furious', 'Fast Furious'] },
-  { id: 'netflix', toon: 'Netflix', cat: 'Welk bedrijf zoeken we?', goed: ['Netflix'] },
-  { id: 'ns', toon: 'In- en uitchecken bij de NS', cat: 'Wat gebeurt hier?', goed: ['inchecken', 'incheck', 'uitchecken', 'uitcheck', 'checken', 'ov-chipkaart', 'ov chipkaart', 'ovchipkaart', 'chipkaart', 'ov-chip', 'ov chip'] },
-  { id: 'kruidvat', toon: 'Kruidvat', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Kruidvat.jpg/960px-Kruidvat.jpg', cat: 'Welke winkel zoeken we?', goed: ['Kruidvat'] },
-  { id: '20th-century-fox', toon: '20th Century Fox', cat: 'Welk filmbedrijf zoeken we?', goed: ['20th Century', '20 Century', 'Twentieth Century', 'Century Fox', '20th Fox', 'Fox'] },
-  { id: 'wilhelmus', toon: 'Het Wilhelmus', cat: 'Welk lied zoeken we?', goed: ['Wilhelmus', 'volkslied'] }
+  { id: 'angry-birds', foto: 'plaatje-angry-birds', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Angry_Birds_logo_2015.svg/960px-Angry_Birds_logo_2015.svg.png', toon: 'Angry Birds', cat: 'Welke game zoeken we?', goed: ['Angry Birds', 'Angry Bird', 'Angrybirds'] },
+  { id: 'jeugdjournaal', foto: 'plaatje-jeugdjournaal', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/NOS_Jeugdjournaal_logo_2026.svg/960px-NOS_Jeugdjournaal_logo_2026.svg.png', toon: 'NOS Jeugdjournaal', cat: 'Welk tv-programma zoeken we?', goed: ['Jeugdjournaal', 'Jeugd journaal'] },
+  { id: 'tokyo-drift', foto: 'plaatje-tokyo-drift', toon: 'The Fast and the Furious: Tokyo Drift', beeld: 'https://upload.wikimedia.org/wikipedia/en/4/4f/Poster_-_Fast_and_Furious_Tokyo_Drift.jpg', cat: 'Welke film zoeken we?', goed: ['Tokyo Drift', 'Tokio Drift', 'Fast and the Furious', 'Fast and Furious', 'Fast & Furious', 'Fast en Furious', 'Fast Furious'] },
+  { id: 'netflix', foto: 'plaatje-netflix', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Netflix_2015_logo.svg/960px-Netflix_2015_logo.svg.png', toon: 'Netflix', cat: 'Welk bedrijf zoeken we?', goed: ['Netflix'] },
+  { id: 'ns', foto: 'plaatje-ns', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Logo_NS.svg/960px-Logo_NS.svg.png', toon: 'In- en uitchecken bij de NS', cat: 'Wat gebeurt hier?', goed: ['inchecken', 'incheck', 'uitchecken', 'uitcheck', 'checken', 'ov-chipkaart', 'ov chipkaart', 'ovchipkaart', 'chipkaart', 'ov-chip', 'ov chip'] },
+  { id: 'kruidvat', foto: 'plaatje-kruidvat', toon: 'Kruidvat', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Kruidvat.jpg/960px-Kruidvat.jpg', cat: 'Welke winkel zoeken we?', goed: ['Kruidvat'] },
+  { id: '20th-century-fox', foto: 'plaatje-20th-century-fox', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/20th_Century_Fox_logo.svg/960px-20th_Century_Fox_logo.svg.png', toon: '20th Century Fox', cat: 'Welk filmbedrijf zoeken we?', goed: ['20th Century', '20 Century', 'Twentieth Century', 'Century Fox', '20th Fox', 'Fox'] },
+  { id: 'wilhelmus', foto: 'plaatje-wilhelmus', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Flag_of_the_Netherlands.svg/960px-Flag_of_the_Netherlands.svg.png', toon: 'Het Wilhelmus', cat: 'Welk lied zoeken we?', goed: ['Wilhelmus', 'volkslied'] }
 ];
