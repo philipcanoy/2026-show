@@ -7,12 +7,15 @@
   const KLEUR = ['#ef476f', '#ff9f1c', '#ffd166', '#06d6a0', '#118ab2', '#7b5cff', '#f15bb5', '#8d99ae'];
 
   if (await versieCheck('index.html')) return;
+  // Proefmodus (index.html?proef=1): elk telefoonscherm los bekijken, zonder kamer, tv of server.
+  const PROEF = new URLSearchParams(location.search).has('proef');
+  if (PROEF) { DB.init = async () => {}; DB.get = async () => null; DB.set = async () => {}; DB.on = () => {}; }
   try { await DB.init(); } catch (e) {
     app.innerHTML = `<p class="loading">Kan geen verbinding maken. Probeer het opnieuw.</p>`;
     return;
   }
 
-  const room = (new URLSearchParams(location.search).get('room') || '')
+  const room = PROEF ? 'PROEF' : (new URLSearchParams(location.search).get('room') || '')
     .toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 
   function codeForm(msg) {
@@ -32,14 +35,14 @@
 
   if (!room) return codeForm();
   const base = 'rooms/' + room;
-  let state = await DB.get(base + '/state');
+  let state = PROEF ? { phase: 'lobby', v: window.V } : await DB.get(base + '/state');
   if (!state) return codeForm(`De code ${room} ken ik niet. Kijk nog even op de tv.`);
 
   if (/^[A-Z]{4}$/.test(state.naar || '')) return location.replace('index.html?room=' + state.naar + '&v=' + (window.V || ''));
 
   const pidKey = 'show-pid-' + room;
-  let pid = localStorage.getItem(pidKey);
-  let me = pid ? await DB.get(`${base}/players/${pid}`) : null;
+  let pid = PROEF ? 'proef' : localStorage.getItem(pidKey);
+  let me = PROEF ? { naam: 'Jij', emoji: '🦊', kleur: '#7b5cff', t: 1 } : pid ? await DB.get(`${base}/players/${pid}`) : null;
   let players = {}, joined = false, listening = false, viewKey = '', tick = null, dicht = false, sleep = null;
 
   // ---------- meedoen ----------
@@ -697,6 +700,7 @@
   // Draait deze telefoon een andere versie dan de tv, of kent hij een nieuwsfeit niet?
   // Dan één keer vers laden; lukt dat niet, dan zeggen wat er aan de hand is.
   function verouderd() {
+    if (PROEF) return false;
     if (state.v && window.V && state.v !== window.V) return true;
     if (isT() || isS() || isL()) return false;
     const ids = state.phase === 'question' ? state.kaarten : state.phase === 'reveal' ? state.juist : [];
@@ -727,7 +731,7 @@
     if (/^[A-Z]{4}$/.test(state.naar || '')) return location.replace('index.html?room=' + state.naar + '&v=' + (window.V || ''));
     if (!joined) return;
     if (verouderd()) return herlaad();
-    try { teken(); winkel(); } catch (e) { console.error(e); herlaad(); }
+    try { teken(); winkel(); } catch (e) { console.error(e); if (PROEF) { app.innerHTML = `<p class="error">Fout in dit scherm: ${esc(e.message)}</p>`; return; } herlaad(); }
   }
 
   function teken() {
@@ -895,6 +899,72 @@
       me = players[pid]; render();
     });
   }
+
+  // ---------- proefmodus ----------
+  function proefStart() {
+    const T = window.TIJDLIJN || [], SCH = (window.SCHAT || [])[0] || { vraag: 'Hoe hoog is de toren?', antwoord: 100, eenheid: 'meter' }, TOP = window.TOP10 || [];
+    const kaarten = T.slice(0, 4).map((e) => e.id), juist = [...kaarten].sort((a, b) => (EV[a].maand - EV[b].maand) || ((EV[a].dag || 0) - (EV[b].dag || 0)));
+    const namen = ['Bram', 'Daan', 'Fleur', 'Iris', 'Lena', 'Leo', 'Lieke', 'Loes', 'Luuk', 'Noa', 'Ruben', 'Sanne', 'Thijs', 'Tim'];
+    players = { proef: me, a: { naam: 'Sanne', emoji: '🐼', kleur: '#ef476f', t: 2 }, b: { naam: 'Daan', emoji: '🚀', kleur: '#06d6a0', t: 3 }, c: { naam: 'Lieke', emoji: '🍕', kleur: '#ff9f1c', t: 4 } };
+    const basis = () => ({ v: window.V, spel: 1, winkel: false, drank: false, scores: { proef: 320, a: 410, b: 250, c: 100 } });
+    const vraag = (extra) => ({ ...basis(), phase: 'question', q: 1, dur: 3600, start: Date.now(), deadline: Date.now() + 3600000, ...extra });
+    const res = (r) => ({ results: { proef: { plek: 2, van: 4, niveau: 'matig', ...r } } });
+    const label = (x) => x.t + (x.a ? ' · ' + x.a : '');
+    const S_ = [
+      ['Lobby: je bent binnen', () => ({ ...basis(), phase: 'lobby', scores: {} })],
+      ['Uitleg op de tv', () => ({ ...basis(), phase: 'uitleg' })],
+      ['Aftellen', () => ({ ...basis(), phase: 'aftel', ronde: 'rij', q: 0, aftel: 5, aftelNaar: 1 })],
+      ['1 Op een rij · uitleg', () => ({ ...basis(), phase: 'titel', ronde: 'rij', q: 0 })],
+      ['1 Op een rij · vraag', () => vraag({ ronde: 'rij', kaarten })],
+      ['1 Op een rij · uitslag alles goed', () => ({ ...basis(), phase: 'reveal', ronde: 'rij', q: 1, juist, ...res({ ok: true, goed: 4, pts: 130, volgorde: juist, plek: 1, niveau: 'top', snelste: true }) })],
+      ['1 Op een rij · uitslag half goed', () => ({ ...basis(), phase: 'reveal', ronde: 'rij', q: 1, juist, ...res({ ok: false, goed: 2, pts: 50, volgorde: [juist[0], juist[2], juist[1], juist[3]] }) })],
+      ['1 Op een rij · niets ingeleverd', () => ({ ...basis(), phase: 'reveal', ronde: 'rij', q: 1, juist, results: {} })],
+      ['2 Wazig · uitleg', () => ({ ...basis(), phase: 'titel', ronde: 'wazig', q: 0 })],
+      ['2 Wazig · vraag (namen zoeken)', () => vraag({ ronde: 'wazig', w: { vraag: 'Wie is dit?' }, namen })],
+      ['2 Wazig · uitslag goed', () => ({ ...basis(), phase: 'reveal', ronde: 'wazig', q: 1, w: { vraag: 'Wie is dit?' }, antwoord: 'Sanne', ...res({ ok: true, pts: 120, tekst: 'Sanne', plek: 1, niveau: 'top', snelste: true }) })],
+      ['2 Wazig · uitslag fout', () => ({ ...basis(), phase: 'reveal', ronde: 'wazig', q: 1, w: { vraag: 'Wie is dit?' }, antwoord: 'Sanne', ...res({ ok: false, pts: 0, tekst: 'Lieke', plek: 4, niveau: 'ergst' }) })],
+      ['3 Dichtst erbij · uitleg', () => ({ ...basis(), phase: 'titel', ronde: 'schat', q: 0 })],
+      ['3 Dichtst erbij · vraag', () => vraag({ ronde: 'schat', s: { vraag: SCH.vraag, eenheid: SCH.eenheid || '' } })],
+      ['3 Dichtst erbij · uitslag', () => ({ ...basis(), phase: 'reveal', ronde: 'schat', q: 1, s: { vraag: SCH.vraag, eenheid: SCH.eenheid || '' }, antwoord: SCH.antwoord, ...res({ ok: true, getal: Math.round(SCH.antwoord * 0.9), naast: Math.round(SCH.antwoord * 0.1), pts: 110 }) })],
+      ['4 Wrapped · uitleg', () => ({ ...basis(), phase: 'titel', ronde: 'wrap', q: 0 })],
+      ['4 Wrapped · vraag (namen zoeken)', () => vraag({ ronde: 'wrap', w: { vraag: 'Van wie is deze Wrapped?' }, namen })],
+      ['4 Wrapped · uitslag goed', () => ({ ...basis(), phase: 'reveal', ronde: 'wrap', q: 1, antwoord: 'Daan', ...res({ ok: true, pts: 140, tekst: 'Daan', plek: 1, niveau: 'top' }) })],
+      ['4 Wrapped · uitslag fout', () => ({ ...basis(), phase: 'reveal', ronde: 'wrap', q: 1, antwoord: 'Daan', ...res({ ok: false, pts: 0, tekst: 'Luuk', plek: 3, niveau: 'slecht' }) })],
+      ['4 Wrapped · het was die van jou', () => ({ ...basis(), phase: 'reveal', ronde: 'wrap', q: 1, antwoord: 'Jij', ...res({ eigen: true, mis: 2, van: 3, pts: 100 }) })],
+      ['5 Top 10 · uitleg', () => ({ ...basis(), phase: 'titel', ronde: 'top', q: 0 })],
+    ];
+    TOP.forEach((l, n) => {
+      const w = { vraag: l.vraag || l.titel, titel: l.titel || '', max: 10, punt: [50, 30, 10], opt: (window.OPTIES && window.OPTIES[l.opties]) ? l.opties : '', soort: l.soort || 'nummers' };
+      S_.push([`5 Top 10 · invullen: ${l.titel}`, () => vraag({ ronde: 'top', q: n + 1, w })]);
+      if (n === 0) {
+        const x = l.lijst, g = [[1, 1, 50], [2, 3, 30], [3, 9, 10], [4, 4, 50]].map(([pl, r, pts]) => ({ p: pl, r, pts, t: label(x[r - 1]) })).concat([{ p: 5, r: 0, pts: 0, t: 'Iets dat er niet in staat' }]);
+        S_.push([`5 Top 10 · uitslag: ${l.titel}`, () => ({ ...basis(), phase: 'reveal', ronde: 'top', q: 1, w, top: { open: 10 }, ...res({ ok: true, pts: 140, n: 2, m: 4, g }) })]);
+        S_.push(['5 Top 10 · niets ingevuld', () => ({ ...basis(), phase: 'reveal', ronde: 'top', q: 1, w, top: { open: 10 }, results: {} })]);
+      }
+    });
+    S_.push(['Einde van een ronde', () => ({ ...basis(), phase: 'rondeuit', ronde: 'top', q: 5, rq: { 1: { proef: 140, a: 200, b: 90, c: 30 }, 2: { proef: 60, a: 40, b: 80, c: 0 } } })]);
+    S_.push(['Scorebord', () => ({ ...basis(), phase: 'reveal', ronde: 'rij', q: 1, juist, showScores: true, results: {} })]);
+    S_.push(['Pauze (titelscherm)', () => ({ ...basis(), phase: 'lobby', titelscherm: true })]);
+    S_.push(['Eindstand', () => ({ ...basis(), phase: 'end' })]);
+    const balk = document.createElement('div');
+    balk.id = 'proef-balk';
+    balk.innerHTML = `<button type="button" id="proef-terug" aria-label="Vorige">◀</button><select id="proef-kies">${S_.map((s, i) => `<option value="${i}">${i + 1}. ${esc(s[0])}</option>`).join('')}</select><button type="button" id="proef-verder" aria-label="Volgende">▶</button>`;
+    document.body.appendChild(balk);
+    document.body.classList.add('proef');
+    const kies = balk.querySelector('select');
+    let nr = Math.max(0, Math.min(S_.length - 1, (Number(new URLSearchParams(location.search).get('proef')) || 1) - 1));
+    const toon = () => {
+      Object.keys(localStorage).filter((k) => k.startsWith('show-ans-PROEF')).forEach((k) => localStorage.removeItem(k));
+      kies.value = nr; viewKey = ''; clearInterval(tick);
+      state = S_[nr][1]();
+      joined = true; render(); window.scrollTo(0, 0);
+    };
+    kies.onchange = () => { nr = Number(kies.value); toon(); };
+    balk.querySelector('#proef-terug').onclick = () => { nr = (nr + S_.length - 1) % S_.length; toon(); };
+    balk.querySelector('#proef-verder').onclick = () => { nr = (nr + 1) % S_.length; toon(); };
+    toon();
+  }
+  if (PROEF) return proefStart();
 
   if (verouderd()) return herlaad();
   if (me) start(); else joinForm();
