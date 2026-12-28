@@ -1079,7 +1079,7 @@
       ? (state.pod || []).filter((x) => uit.some((u) => u.van === x.id)).map((x) => `<span><u>${nm(x.id)} →</u> ${uit.filter((u) => u.van === x.id)
         .map((u) => `${nm(u.aan)} <i>${u.n}</i>${u.schild ? ' <em>🛡 schild, terug</em>' : ''}`).join(' · ')}</span>`).join('')
       : '<span class="wacht">De top 3 deelt uit op de telefoon…</span>'}</div>`;
-    const rest = list.slice(3);
+    const rest = ronde ? list.slice(3) : [];      // de eindstand toont alleen het podium; plek 4 en lager stond al op het scherm ervoor
     return `<section class="scores eind${proost ? ' proost' : ''}" style="--t:-${t}s">
       <h1>${titel || '🎆 Eindstand'}</h1>${sub ? `<p class="pod-sub">${sub}</p>` : ''}
       <div class="podium">${plek(1)}${plek(0)}${plek(2)}</div>
