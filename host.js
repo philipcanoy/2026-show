@@ -2394,7 +2394,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
   }, 500);
   window.addEventListener('error', (e) => log(`fout: ${e.message} (regel ${e.lineno || '?'})`));
   window.addEventListener('unhandledrejection', (e) => log(`fout: ${e.reason && e.reason.message ? e.reason.message : e.reason}`));
-  document.addEventListener('keydown', (e) => { if (!(e.target.matches && e.target.matches('input, textarea')) && !e.metaKey && !e.ctrlKey) log(`toets ${e.key === ' ' ? 'spatie' : e.key}${document.querySelector('.modal') ? ' (venster open)' : ''}`); }, true);
+  document.addEventListener('keydown', (e) => { if (!e.repeat && !(e.target.matches && e.target.matches('input, textarea')) && !e.metaKey && !e.ctrlKey) log(`toets ${e.key === ' ' ? 'spatie' : e.key}${document.querySelector('.modal') ? ' (venster open)' : ''}`); }, true);
   function logboek() {
     if ($('.modal')) return;
     const d = document.createElement('div');
@@ -2413,11 +2413,19 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     d.querySelector('#lb-kop').onclick = () => { try { navigator.clipboard.writeText(tekst).then(() => melding('Logboek gekopieerd'), () => melding('Kopiëren lukt niet, maak een schermfoto')); } catch (e) { melding('Kopiëren lukt niet, maak een schermfoto'); } };
   }
   // Sneltoetsen: de knoppenbalk is verborgen, alles gaat met het toetsenbord.
+  let laatsteStap = 0;
   document.addEventListener('keydown', (e) => {
     if ((e.target.matches && e.target.matches('input, textarea')) || document.querySelector('.modal')) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    if (k === ' ' || k === 'arrowright' || k === 'enter' || k === 'h') { e.preventDefault(); next(); }
+    if (k === ' ' || k === 'arrowright' || k === 'enter' || k === 'h') {
+      // Ingedrukt houden of razendsnel achter elkaar drukken telt niet mee: hooguit één stap per 0,3 s.
+      // Anders stapelen schermen, geluiden en opslaan zich op en loopt de browser vast.
+      e.preventDefault();
+      const nu = Date.now();
+      if (e.repeat || nu - laatsteStap < 300) return;
+      laatsteStap = nu; next();
+    }
     else if (k === 'z') titelscherm();
     else if (k === 'a') menu();
     else if (k === 'n') springMenu();
