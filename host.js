@@ -1613,6 +1613,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     const cur = state.current && EV[state.current];
     if (state.phase === 'welkom' || state.titelscherm) {
       return `<section class="welkom-scherm">
+        ${zweefAan() ? '<div class="zweef" id="zweef"></div>' : ''}
         <p class="welkom">Welkom bij</p>
         <div class="logo-adem"><h1 class="logo">${esc(S.titel)}</h1></div>
       </section>`;
@@ -2039,6 +2040,44 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     if (ch) save();
   }, 700);
 
+  // Zwevende gifjes op het grote titelscherm: kaartjes drijven langzaam achter de titel langs.
+  // Hooguit zes tegelijk en van elk gifje de kleine versie van Giphy, zodat de browser het bijhoudt.
+  // De gifjes staan niet op de site: de tv haalt ze rechtstreeks bij Giphy op.
+  const ZWEEF = (Array.isArray(S.titelGifs) ? S.titelGifs : []).map((id) => `https://media.giphy.com/media/${id}/200w.gif`);
+  const ZWEEF_MAX = 6;
+  const zweefAan = () => ZWEEF.length > 0 && localStorage.getItem('show-zweef') !== '0';
+  let zweefRij = [], zweefKlok = 0;
+  function zweefKaart(veld, onderweg) {
+    if (!zweefRij.length) zweefRij = schud(ZWEEF.slice());
+    const src = zweefRij.pop(), k = document.createElement('div'), duur = 34 + Math.random() * 16, naarRechts = Math.random() < .5;
+    // De hoogte in banen verdelen, zodat de kaartjes niet allemaal op dezelfde lijn zweven.
+    const banen = [4, 20, 38, 56, 72], bezet = [...veld.children].map((c) => Number(c.dataset.baan));
+    const vrij = banen.map((_, i) => i).filter((i) => !bezet.includes(i)), baan = vrij.length ? vrij[Math.floor(Math.random() * vrij.length)] : Math.floor(Math.random() * banen.length);
+    k.className = 'zweef-k'; k.dataset.baan = baan;
+    k.style.cssText = `top:${banen[baan] + Math.random() * 6}vh;width:${20 + Math.random() * 9}vh;--van:${naarRechts ? '-35vh' : '100vw'};--naar:${naarRechts ? '100vw' : '-35vh'};--draai:${(Math.random() * 10 - 5).toFixed(1)}deg;animation-duration:${duur.toFixed(1)}s;animation-delay:${onderweg ? (-duur * (0.15 + Math.random() * 0.6)).toFixed(1) : 0}s`;
+    const img = new Image();
+    img.alt = ''; img.decoding = 'async';
+    img.onload = () => k.classList.add('klaar');
+    img.onerror = () => k.remove();      // geen internet of gifje weg: dan gewoon geen kaartje
+    img.src = src;
+    k.appendChild(img);
+    k.addEventListener('animationend', () => k.remove());
+    veld.appendChild(k);
+  }
+  setInterval(() => {
+    const veld = document.getElementById('zweef');
+    if (!veld || document.hidden) return;
+    const nu = Date.now();
+    if (!veld.dataset.begonnen) { veld.dataset.begonnen = '1'; for (let i = 0; i < 4; i++) zweefKaart(veld, true); zweefKlok = nu; return; }
+    if (veld.children.length < ZWEEF_MAX && nu - zweefKlok > 5000) { zweefKaart(veld, false); zweefKlok = nu; }
+  }, 1000);
+  function toggleZweef() {
+    const aan = !zweefAan();
+    localStorage.setItem('show-zweef', aan ? '1' : '0');
+    melding(aan ? '🎞 Zwevende gifjes aan' : '🎞 Zwevende gifjes uit');
+    screenKey = ''; render();
+  }
+
   // Menu (A): alle knoppen bij elkaar. De letters werken ook zonder het menu.
   function menu() {
     if ($('.modal')) return;
@@ -2053,6 +2092,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       ['d', '📂 Materiaal laden', () => fkiezer.click(), 'inst'], ['', '💾 Materiaal opslaan', bewaarMateriaal, 'inst'],
       ['', '🛒 Winkel en verdubbelaars', toggleWinkel, 'inst', WINKEL], ['', '🥂 Drankspel', toggleDrank, 'inst', DRANK],
       ['', '🤖 Simulatie', botIds().length ? () => { botsWeg(); melding('🤖 Simulatie uit: de nepspelers zijn weg'); } : botsErbij, 'inst', botIds().length > 0],
+      ['', '🎞 Zwevende gifjes op het titelscherm', toggleZweef, 'inst', zweefAan()],
       ['', '🧪 Proef-eindstand', proefEind, 'inst'],
       ['', '↩ Terug naar de lobby', naarLobby, 'inst'], ['', '✨ Nieuwe show', nieuweShow, 'inst']
     ];

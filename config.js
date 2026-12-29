@@ -52,6 +52,10 @@ window.SHOW = {
   prijzen: { x2: 40, hint: 40, schild: 50, mc: 40 },   // gewone prijs (middenmoot); onderste derde de helft, bovenste derde het dubbele. x2 is per vraag in de ronde: bij 5 vragen dus 200
   wrappedAantal: 6,     // zoveel Wrappeds komen er per show langs, willekeurig gekozen uit alle geladen (0 = allemaal)
   bonus: { snel: 500, bloei: 500, slak: 500 },   // bonuspunten aan het eind: snelste vingers, laatbloeier, op z'n slakkengangetje (0 = die prijs niet). Eén prijs per persoon.
+  // Gifjes die op het grote titelscherm langzaam achter de titel langs zweven (door Philip gekozen).
+  // Alleen de code uit de Giphy-link; de tv haalt ze bij Giphy op. Leeg = geen zwevende gifjes.
+  titelGifs: ['2gMF2DDk74at7B7DMK', 'Qf1glkIPvRMlXOO1Pv', 'blSTtZehjAZ8I', 'BPJmthQ3YRwD6QqcVD', 'DffShiJ47fPqM', '3o7qE2VAxuXWeyvJIY', 'ZqlvCTNHpqrio',
+    'qrfzvc01Hoj2thorCs', 'K1oN6kACJnRlRwS54c', 'HIINnCqY3HpMYudYQn', 'BSSfrKSIhnLnQirVeY', 'MJs7EYwHyG8XC', '13Iu9mjLpXF0ek', 'lTGLOH7ml3poQ6JoFg'],
   bonusZoeklicht: true,          // true = elke bonusprijs met een zoeklicht onthullen; false = de drie tegels naast elkaar
   bonusZoekTijd: 8,              // hoeveel seconden het zoeklicht zoekt
   eindSlokken: [10, 5, 3],   // drankspel: zoveel slokken delen nummer 1, 2 en 3 van de hele show uit (eindstand)
