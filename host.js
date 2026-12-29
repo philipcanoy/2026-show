@@ -1035,24 +1035,35 @@
   }
   const zoekDuur = () => { const d = Geluid.duur('bonus-roffel') || 0; return Math.max(S.bonusZoekTijd || 8, d ? d - .25 : 0); };
   let zoekPad = null, zoekLoopt = false, zoekAan = '';
-  // De route van het licht: een rij spelers, steeds langzamer, met op het eind wat getwijfel en dan de winnaar.
-  function zoekPlek(t, e) {
+  // De route van een licht: een rij spelers, steeds langzamer, met op het eind wat getwijfel en dan de winnaar.
+  // Bij een gedeelde prijs krijgt elke winnaar een eigen licht (hooguit drie), elk met een eigen route.
+  const zoekWin = (e) => (((state.bonus || {})[BSTAP[e + 3]] || {}).ids || []).filter((p) => players[p]).slice(0, 3);
+  function zoekPlek(t, e, j) {
     const D = state.eindD || 8, sleutel = [state.spel, e, state.eindT, Object.keys(players).length].join('|');
     if (!zoekPad || zoekPad.sleutel !== sleutel) {
-      const { ids, plek } = zoekVeld(), b = (state.bonus || {})[BSTAP[e + 3]] || {}, win = (b.ids || [])[0], rnd = zoekRnd(Math.floor((state.eindT || 1) % 2147483647) + e + 9);
-      const rest = ids.filter((p) => p !== win), kies = () => rest[Math.floor(rnd() * rest.length)] || win, stops = [];
-      for (let i = 0; i < 6; i++) { let p = kies(); if (stops.length && p === stops[stops.length - 1]) p = kies(); stops.push(p); }
-      const a = kies(), c = kies();
-      stops.push(a, win, c, win);
-      const pt = [[rnd() < .5 ? -.05 : 1.05, -.1]].concat(stops.map((p) => plek[p] || [.5, .5])), duur = stops.map((_, i) => 1 + i * .28), som = duur.reduce((x, y) => x + y, 0), tijd = [0];
-      duur.forEach((d) => tijd.push(tijd[tijd.length - 1] + d / som * (D - .7)));     // de laatste 0,7 s staat het licht stil op de winnaar
-      zoekPad = { sleutel, pt, tijd };
+      const { ids, plek } = zoekVeld(), wins = zoekWin(e);
+      zoekPad = { sleutel, paden: (wins.length ? wins : [ids[0]]).map((win, n) => {
+        const rnd = zoekRnd(Math.floor((state.eindT || 1) % 2147483647) + e + 9 + n * 7919);
+        const rest = ids.filter((p) => !wins.includes(p)), kies = () => rest[Math.floor(rnd() * rest.length)] || win, stops = [];
+        for (let i = 0; i < 6; i++) { let p = kies(); if (stops.length && p === stops[stops.length - 1]) p = kies(); stops.push(p); }
+        const a = kies(), c = kies();
+        stops.push(a, win, c, win);
+        const pt = [[n % 2 ? 1.05 : -.05, n > 1 ? 1.1 : -.1]].concat(stops.map((p) => plek[p] || [.5, .5])), duur = stops.map((_, i) => 1 + i * .28 + rnd() * .5), som = duur.reduce((x, y) => x + y, 0), tijd = [0];
+        duur.forEach((d) => tijd.push(tijd[tijd.length - 1] + d / som * (D - .7)));     // de laatste 0,7 s staat het licht stil op de winnaar
+        return { pt, tijd, fase: rnd() * 6 };
+      }) };
     }
-    const { pt, tijd } = zoekPad;
+    const { pt, tijd, fase } = zoekPad.paden[j] || zoekPad.paden[0];
     let i = 0; while (i < tijd.length - 2 && t > tijd[i + 1]) i++;
     let f = Math.max(0, Math.min(1, (t - tijd[i]) / (tijd[i + 1] - tijd[i]) * 1.25)); f = f * f * (3 - 2 * f);   // even blijven hangen bij elke speler
     const tril = t < D - .7 ? .012 : 0;
-    return [pt[i][0] + (pt[i + 1][0] - pt[i][0]) * f + Math.sin(t * 5.1) * tril, pt[i][1] + (pt[i + 1][1] - pt[i][1]) * f + Math.cos(t * 4.3) * tril * 1.4];
+    return [pt[i][0] + (pt[i + 1][0] - pt[i][0]) * f + Math.sin(t * 5.1 + fase) * tril, pt[i][1] + (pt[i + 1][1] - pt[i][1]) * f + Math.cos(t * 4.3 + fase) * tril * 1.4];
+  }
+  // Hoe goed je een speler ziet: helder in een lichtbundel, bijna onzichtbaar erbuiten.
+  function zoekZicht(plek, lichten) {
+    const W = window.innerWidth, H = window.innerHeight, R = W * .085;
+    const d = Math.min(...lichten.map(([x, y]) => Math.hypot((plek[0] - x) * W, (plek[1] - y) * H)));
+    return Math.max(.03, Math.min(1, 1 - (d - R * .75) / (R * .6)));
   }
   function zoekKlaar(e) {
     const sleutel = state.spel + '|' + e;
@@ -1066,24 +1077,29 @@
   function zoekTik() {
     const el = $('.zl'), e = state.eind;
     if (!el || state.phase !== 'end' || !(e < 0 && e > -4)) { zoekLoopt = false; return; }
-    const t = (Date.now() - (state.eindT || 0)) / 1000, D = state.eindD || 8, toneel = el.querySelector('.zl-toneel'), donker = el.querySelector('.zl-donker');
-    const [x, y] = zoekPlek(Math.min(t, D), e);
-    if (toneel && donker) donker.style.transform = `translate(${(x * toneel.clientWidth).toFixed(1)}px, ${(y * toneel.clientHeight).toFixed(1)}px)`;
+    const t = (Date.now() - (state.eindT || 0)) / 1000, D = state.eindD || 8, W = window.innerWidth, H = window.innerHeight;
+    if (t < D + 1) {
+      const lichten = [...el.querySelectorAll('.zl-licht')].map((l, j) => { const p = zoekPlek(Math.min(t, D), e, j); l.style.transform = `translate(${(p[0] * W).toFixed(1)}px, ${(p[1] * H).toFixed(1)}px)`; return p; });
+      if (lichten.length && zoekTik.plek) el.querySelectorAll('.zl-sp').forEach((s) => { const p = zoekTik.plek[s.dataset.p]; if (p) s.style.opacity = zoekZicht(p, lichten).toFixed(2); });
+    }
     if (t >= D) zoekKlaar(e);
     requestAnimationFrame(zoekTik);
   }
   function zoekHTML(e) {
     const k = BSTAP[e + 3], [ic, naam, uitleg, wat] = BINFO[k], b = (state.bonus || {})[k] || {}, win = (b.ids || []).filter((p) => players[p]);
-    const t = (Date.now() - (state.eindT || Date.now())) / 1000, D = state.eindD || 8, aan = t >= D, { ids, plek } = zoekVeld(), [x, y] = zoekPlek(Math.min(t, D), e);
+    const t = (Date.now() - (state.eindT || Date.now())) / 1000, D = state.eindD || 8, aan = t >= D, { ids, plek } = zoekVeld();
+    const lichten = (zoekWin(e).length ? zoekWin(e) : [0]).map((_, j) => zoekPlek(Math.min(t, D), e, j));
     const eerder = BSTAP.slice(0, e + 3).map((x2) => { const g = (state.bonus || {})[x2], w = g ? (g.ids || []).map((p) => players[p]).filter(Boolean) : []; return w.length ? `<span>${BINFO[x2][0]} ${w.map((p) => esc(p.naam)).join(' & ')}</span>` : ''; }).join('');
+    zoekTik.plek = plek;
     if (!zoekLoopt) { zoekLoopt = true; requestAnimationFrame(zoekTik); }
     return `<section class="scores eo zl${aan ? ' aan' : ''}" style="--t:-${Math.max(0, t - D).toFixed(2)}s">
       <p class="eo-kicker">Bonusprijs ${e + 4} van ${BSTAP.length} · +${BONUS[k]} punten</p>
       <h1 class="eo-plek">${ic} ${naam}</h1>
       <p class="zl-uitleg">${uitleg}</p>
       <div class="zl-toneel">
-        ${ids.map((p) => `<div class="zl-sp${win.includes(p) ? ' win' : ''}" style="left:${(plek[p][0] * 100).toFixed(2)}%;top:${(plek[p][1] * 100).toFixed(2)}%">${avatarHTML(players[p])}<span>${esc(players[p].naam)}</span></div>`).join('')}
-        <div class="zl-donker" style="transform:translate(${(x * 100).toFixed(2)}vw, ${(y * 100).toFixed(2)}vh)"></div>
+        <div class="zl-donker"></div>
+        ${lichten.map(([x, y]) => `<div class="zl-licht" style="transform:translate(${(x * 100).toFixed(2)}vw, ${(y * 100).toFixed(2)}vh)"></div>`).join('')}
+        ${ids.map((p) => `<div class="zl-sp${win.includes(p) ? ' win' : ''}" data-p="${esc(p)}" style="left:${(plek[p][0] * 100).toFixed(2)}%;top:${(plek[p][1] * 100).toFixed(2)}%;opacity:${zoekZicht(plek[p], lichten).toFixed(2)}">${avatarHTML(players[p])}<span>${esc(players[p].naam)}</span></div>`).join('')}
         <div class="zl-win${win.length > 1 ? ' meer' : ''}"><div class="zl-avs">${win.length <= 4 ? win.map((p) => avatarHTML(players[p])).join('') : ''}</div>
           <span class="eo-naam">${win.map((p) => esc(players[p].naam)).join(win.length > 2 ? ', ' : ' & ')}</span>
           <span class="zl-wat">${wat(b)}</span><span class="eo-slok">+${BONUS[k]} punten${win.length > 1 ? ' elk' : ''}</span></div>

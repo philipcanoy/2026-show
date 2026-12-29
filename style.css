@@ -1049,15 +1049,16 @@ body.proef { padding-bottom: 4.2rem; }
 .zl > .eo-kicker, .zl > .eo-plek, .zl > .zl-uitleg { position: relative; z-index: 3; }
 .zl-uitleg { margin: 0; font-weight: 700; opacity: .7; font-size: 2.4vh; }
 .zl-toneel { position: fixed; inset: 0; z-index: 1; overflow: hidden; }
-.zl-sp { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: .2em; font-size: 2.3vh; font-weight: 800; text-align: center; transition: opacity .5s; }
+.zl-sp { position: absolute; z-index: 2; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: .2em; font-size: 2.3vh; font-weight: 800; text-align: center; }
 .zl-sp .av { font-size: 2.1em; }
 .zl-sp span { max-width: 9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.zl-donker { position: absolute; left: -150%; top: -150%; width: 300%; height: 300%; pointer-events: none; will-change: transform; transition: opacity .6s;
-  background: radial-gradient(circle at center, rgba(255, 236, 170, .1) 0, rgba(255, 236, 170, .04) 6.5vw, rgba(3, 2, 12, .6) 8vw, rgba(3, 2, 12, .97) 11vw); }
-.zl.aan .zl-donker { opacity: 0; }
-.zl.aan .zl-sp { opacity: .16; }
-.zl.aan .zl-sp.win { opacity: 0; }
-.zl-win { display: none; position: absolute; inset: 30vh 0 9vh 0; flex-direction: column; align-items: center; justify-content: center; gap: .15em; font-size: 3.9vh; }
+.zl-donker { position: absolute; inset: 0; background: rgba(3, 2, 12, .97); pointer-events: none; transition: opacity .6s; }
+.zl-licht { position: absolute; z-index: 1; left: -11vw; top: -11vw; width: 22vw; height: 22vw; border-radius: 50%; pointer-events: none; will-change: transform; transition: opacity .6s;
+  background: radial-gradient(circle at center, rgba(255, 236, 170, .2) 0, rgba(255, 236, 170, .1) 45%, rgba(255, 236, 170, 0) 70%); }
+.zl.aan .zl-donker, .zl.aan .zl-licht { opacity: 0; }
+.zl.aan .zl-sp { opacity: .16 !important; transition: opacity .5s; }
+.zl.aan .zl-sp.win { opacity: 0 !important; }
+.zl-win { display: none; position: absolute; z-index: 3; inset: 30vh 0 9vh 0; flex-direction: column; align-items: center; justify-content: center; gap: .15em; font-size: 3.9vh; }
 .zl.aan .zl-win { display: flex; animation: eo-pop .9s cubic-bezier(.2, 1.6, .35, 1) both; animation-delay: var(--t, 0s); }
 .zl-avs { display: flex; justify-content: center; gap: .5em; }
 .zl-avs .av { font-size: 2.6em; }
