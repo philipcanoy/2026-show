@@ -2049,12 +2049,17 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
   let zweefRij = [], zweefKlok = 0;
   function zweefKaart(veld, onderweg) {
     if (!zweefRij.length) zweefRij = schud(ZWEEF.slice());
-    const src = zweefRij.pop(), k = document.createElement('div'), duur = 34 + Math.random() * 16, naarRechts = Math.random() < .5;
-    // De hoogte in banen verdelen, zodat de kaartjes niet allemaal op dezelfde lijn zweven.
-    const banen = [4, 20, 38, 56, 72], bezet = [...veld.children].map((c) => Number(c.dataset.baan));
-    const vrij = banen.map((_, i) => i).filter((i) => !bezet.includes(i)), baan = vrij.length ? vrij[Math.floor(Math.random() * vrij.length)] : Math.floor(Math.random() * banen.length);
-    k.className = 'zweef-k'; k.dataset.baan = baan;
-    k.style.cssText = `top:${banen[baan] + Math.random() * 6}vh;width:${20 + Math.random() * 9}vh;--van:${naarRechts ? '-35vh' : '100vw'};--naar:${naarRechts ? '100vw' : '-35vh'};--draai:${(Math.random() * 10 - 5).toFixed(1)}deg;animation-duration:${duur.toFixed(1)}s;animation-delay:${onderweg ? (-duur * (0.15 + Math.random() * 0.6)).toFixed(1) : 0}s`;
+    const src = zweefRij.pop(), k = document.createElement('div');
+    // Vier richtingen: naar rechts, naar links, naar beneden en naar boven. Dwars op de richting in banen,
+    // zodat de kaartjes niet allemaal op dezelfde lijn zweven.
+    const richting = Math.floor(Math.random() * 4), staand = richting > 1, heen = richting % 2 === 0;
+    const duur = (staand ? 24 : 34) + Math.random() * 16;
+    const banen = staand ? [3, 20, 37, 54, 71, 86] : [4, 20, 38, 56, 72], soort = staand ? 's' : 'l';
+    const bezet = [...veld.children].map((c) => c.dataset.baan);
+    const vrij = banen.map((_, i) => i).filter((i) => !bezet.includes(soort + i)), baan = vrij.length ? vrij[Math.floor(Math.random() * vrij.length)] : Math.floor(Math.random() * banen.length);
+    const van = heen ? '-45vh' : staand ? '100vh' : '100vw', naar = heen ? (staand ? '100vh' : '100vw') : '-45vh';
+    k.className = 'zweef-k'; k.dataset.baan = soort + baan;
+    k.style.cssText = `${staand ? `left:${banen[baan] + Math.random() * 4}vw;top:0` : `top:${banen[baan] + Math.random() * 6}vh;left:0`};width:${20 + Math.random() * 9}vh;--vx:${staand ? '0' : van};--vy:${staand ? van : '0'};--nx:${staand ? '0' : naar};--ny:${staand ? naar : '0'};--draai:${(Math.random() * 10 - 5).toFixed(1)}deg;animation-duration:${duur.toFixed(1)}s;animation-delay:${onderweg ? (-duur * (0.15 + Math.random() * 0.6)).toFixed(1) : 0}s`;
     const img = new Image();
     img.alt = ''; img.decoding = 'async';
     img.onload = () => k.classList.add('klaar');

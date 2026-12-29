@@ -1141,7 +1141,7 @@ body.proef { padding-bottom: 4.2rem; }
 .welkom-scherm { position: relative; }
 .welkom-scherm > .welkom, .welkom-scherm > .logo-adem { position: relative; z-index: 1; }
 .zweef { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
-.zweef-k { position: absolute; left: 0; border-radius: 1.6vh; overflow: hidden; opacity: 0; box-shadow: 0 1vh 3vh rgba(0, 0, 0, .45); will-change: transform; animation: zweef-drijf linear both; }
+.zweef-k { position: absolute; border-radius: 1.6vh; overflow: hidden; opacity: 0; box-shadow: 0 1vh 3vh rgba(0, 0, 0, .45); will-change: transform; animation: zweef-drijf linear both; }
 .zweef-k.klaar { opacity: .5; transition: opacity 1.2s ease; }
 .zweef-k img { display: block; width: 100%; height: auto; }
-@keyframes zweef-drijf { from { transform: translate3d(var(--van), 0, 0) rotate(var(--draai)); } to { transform: translate3d(var(--naar), 0, 0) rotate(var(--draai)); } }
+@keyframes zweef-drijf { from { transform: translate3d(var(--vx), var(--vy), 0) rotate(var(--draai)); } to { transform: translate3d(var(--nx), var(--ny), 0) rotate(var(--draai)); } }
