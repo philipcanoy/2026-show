@@ -2044,22 +2044,25 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
   // Hooguit zes tegelijk en van elk gifje de kleine versie van Giphy, zodat de browser het bijhoudt.
   // De gifjes staan niet op de site: de tv haalt ze rechtstreeks bij Giphy op.
   const ZWEEF = (Array.isArray(S.titelGifs) ? S.titelGifs : []).map((id) => `https://media.giphy.com/media/${id}/200w.gif`);
-  const ZWEEF_MAX = 6;
+  const ZWEEF_MAX = 8;
   const zweefAan = () => ZWEEF.length > 0 && localStorage.getItem('show-zweef') !== '0';
   let zweefRij = [], zweefKlok = 0;
-  function zweefKaart(veld, onderweg) {
+  // Vier stroken om de titel heen: boven, onder, links en rechts. Zo zweeft er niets achter de titel langs.
+  // Elke strook heeft één vaste richting en snelheid, zodat kaartjes in dezelfde strook elkaar niet inhalen.
+  const ZBAAN = [
+    { staand: false, plek: 'top:1.5vh', heen: Math.random() < .5, duur: 38, laatst: 0 },
+    { staand: false, plek: 'bottom:1.5vh', heen: Math.random() < .5, duur: 42, laatst: 0 },
+    { staand: true, plek: 'left:-2.5vw', heen: Math.random() < .5, duur: 30, laatst: 0 },
+    { staand: true, plek: 'right:-2.5vw', heen: Math.random() < .5, duur: 33, laatst: 0 }
+  ];
+  function zweefKaart(veld, i, onderweg) {
     if (!zweefRij.length) zweefRij = schud(ZWEEF.slice());
-    const src = zweefRij.pop(), k = document.createElement('div');
-    // Vier richtingen: naar rechts, naar links, naar beneden en naar boven. Dwars op de richting in banen,
-    // zodat de kaartjes niet allemaal op dezelfde lijn zweven.
-    const richting = Math.floor(Math.random() * 4), staand = richting > 1, heen = richting % 2 === 0;
-    const duur = (staand ? 24 : 34) + Math.random() * 16;
-    const banen = staand ? [3, 20, 37, 54, 71, 86] : [4, 20, 38, 56, 72], soort = staand ? 's' : 'l';
-    const bezet = [...veld.children].map((c) => c.dataset.baan);
-    const vrij = banen.map((_, i) => i).filter((i) => !bezet.includes(soort + i)), baan = vrij.length ? vrij[Math.floor(Math.random() * vrij.length)] : Math.floor(Math.random() * banen.length);
-    const van = heen ? '-45vh' : staand ? '100vh' : '100vw', naar = heen ? (staand ? '100vh' : '100vw') : '-45vh';
-    k.className = 'zweef-k'; k.dataset.baan = soort + baan;
-    k.style.cssText = `${staand ? `left:${banen[baan] + Math.random() * 4}vw;top:0` : `top:${banen[baan] + Math.random() * 6}vh;left:0`};width:${20 + Math.random() * 9}vh;--vx:${staand ? '0' : van};--vy:${staand ? van : '0'};--nx:${staand ? '0' : naar};--ny:${staand ? naar : '0'};--draai:${(Math.random() * 10 - 5).toFixed(1)}deg;animation-duration:${duur.toFixed(1)}s;animation-delay:${onderweg ? (-duur * (0.15 + Math.random() * 0.6)).toFixed(1) : 0}s`;
+    const src = zweefRij.pop(), k = document.createElement('div'), z = ZBAAN[i];
+    const van = z.heen ? '-45vh' : z.staand ? '100vh' : '100vw', naar = z.heen ? (z.staand ? '100vh' : '100vw') : '-45vh';
+    // Staande kaartjes beginnen boven of onder het beeld; liggende links of rechts ervan.
+    const start = z.staand ? 'top:0' : 'left:0';
+    k.className = 'zweef-k' + (z.staand ? '' : ' lig');
+    k.style.cssText = `${z.plek};${start};--vx:${z.staand ? '0' : van};--vy:${z.staand ? van : '0'};--nx:${z.staand ? '0' : naar};--ny:${z.staand ? naar : '0'};--draai:${(Math.random() * 8 - 4).toFixed(1)}deg;animation-duration:${z.duur}s;animation-delay:${onderweg ? (-z.duur * (0.25 + Math.random() * 0.4)).toFixed(1) : 0}s`;
     const img = new Image();
     img.alt = ''; img.decoding = 'async';
     img.onload = () => k.classList.add('klaar');
@@ -2068,13 +2071,18 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     k.appendChild(img);
     k.addEventListener('animationend', () => k.remove());
     veld.appendChild(k);
+    z.laatst = Date.now();
   }
   setInterval(() => {
     const veld = document.getElementById('zweef');
     if (!veld || document.hidden) return;
     const nu = Date.now();
-    if (!veld.dataset.begonnen) { veld.dataset.begonnen = '1'; for (let i = 0; i < 4; i++) zweefKaart(veld, true); zweefKlok = nu; return; }
-    if (veld.children.length < ZWEEF_MAX && nu - zweefKlok > 5000) { zweefKaart(veld, false); zweefKlok = nu; }
+    if (!veld.dataset.begonnen) { veld.dataset.begonnen = '1'; ZBAAN.forEach((_, i) => zweefKaart(veld, i, true)); zweefKlok = nu; return; }
+    if (veld.children.length >= ZWEEF_MAX || nu - zweefKlok < 4500) return;
+    // De strook waar het langst niets is vertrokken; met genoeg tussenruimte, zodat kaartjes elkaar niet raken.
+    const i = ZBAAN.map((z, n) => n).sort((x, y) => ZBAAN[x].laatst - ZBAAN[y].laatst)[0];
+    if (nu - ZBAAN[i].laatst < 13000) return;
+    zweefKaart(veld, i, false); zweefKlok = nu;
   }, 1000);
   function toggleZweef() {
     const aan = !zweefAan();
