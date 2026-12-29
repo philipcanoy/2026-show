@@ -1037,3 +1037,9 @@ body.proef { padding-bottom: 4.2rem; }
 #tijd { position: fixed; left: 1.4vw; top: 1.6vh; z-index: 5; display: flex; align-items: center; gap: .7em; padding: .35em .9em; border-radius: 999px; background: rgba(20, 14, 46, .55); color: #fff; font-size: 2.1vh; font-weight: 700; pointer-events: none; opacity: .8; }
 #tijd b { font-weight: 800; font-variant-numeric: tabular-nums; }
 #tijd span { opacity: .7; }
+
+/* Reeksen bij het antwoord, rechtsboven op de tv */
+.reeks-balk { position: fixed; right: 1.4vw; top: 1.6vh; z-index: 5; display: flex; gap: .5em; font-size: 2.1vh; font-weight: 700; pointer-events: none; animation: pod-wie .5s both; animation-delay: 1.2s; }
+.reeks-balk span { background: rgba(255, 140, 40, .2); border: .12em solid #ff9f1c; border-radius: 999px; padding: .3em .9em; white-space: nowrap; max-width: 33vw; overflow: hidden; text-overflow: ellipsis; }
+.reeks-balk b { color: var(--gold); }
+.reeks-balk .meer { border-color: transparent; background: rgba(255, 255, 255, .1); }

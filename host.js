@@ -964,30 +964,48 @@
   // ---------- bonusprijzen aan het eind ----------
   // Tijdens de hele show houdt de tv per speler bij: de langste reeks goede antwoorden, de hoogste score
   // op één vraag en hoe vaak iemand de snelste was. Dat staat alleen in deze browser, niet op de telefoons.
-  const BONUS = Object.assign({ reeks: 500, top: 300, snel: 500 }, S.bonus || {});
-  const BSTAP = ['reeks', 'top', 'snel'], STATK = 'show-stat';
+  const BONUS = Object.assign({ snel: 500, bloei: 500, slak: 500 }, S.bonus || {});
+  const BSTAP = ['snel', 'bloei', 'slak'], STATK = 'show-stat';
+  const HELFT2 = ['emoji', 'wrap', 'top'];      // de tweede helft van de show, voor de late bloeier
   let stat = (() => { try { return JSON.parse(localStorage.getItem(STATK)) || null; } catch (e) { return null; } })();
   if (!stat || !stat.p) stat = { p: {}, k: {}, g: {} };
   const statBewaar = () => { try { localStorage.setItem(STATK, JSON.stringify(stat)); } catch (e) {} };
   const statWeg = () => { stat = { p: {}, k: {}, g: {} }; try { localStorage.removeItem(STATK); } catch (e) {} };
+  // Per speler: r = reeks nu, m = langste reeks, s = keer de snelste, l = keer als laatste goed, h1/h2 = punten in de eerste/tweede helft.
   function telStat(results) {
-    const k = (state.ronde || 'rij') + state.q;
-    if (stat.k[k]) return;                       // dezelfde vraag nog een keer tonen telt niet dubbel
-    stat.k[k] = 1;
-    const lijst = isL();
-    Object.keys(players).forEach((pid) => {
-      const r = results[pid], s = stat.p[pid] || (stat.p[pid] = { r: 0, m: 0, s: 0, t: 0 });
-      if (r && r.pts > s.t) s.t = r.pts;
-      if (lijst || (r && r.eigen)) return;       // een Top 10-lijst en je eigen Wrapped tellen niet mee voor de reeks
-      if (r && r.ok) { s.r++; if (s.r > s.m) s.m = s.r; } else s.r = 0;
-      if (r && r.snelste) s.s++;
-    });
-    statBewaar();
+    const k = (state.ronde || 'rij') + state.q, lijst = isL();
+    if (!stat.k[k]) {                            // dezelfde vraag nog een keer tonen telt niet dubbel
+      stat.k[k] = 1;
+      const goed = lijst ? [] : Object.keys(results).filter((p) => results[p].ok && !results[p].eigen && seen[p]).sort((x, y) => seen[y].t - seen[x].t);
+      const laatste = goed.length > 1 ? goed[0] : null;      // met maar één goed antwoord is er geen laatste
+      Object.keys(players).forEach((pid) => {
+        const r = results[pid], s = stat.p[pid] || (stat.p[pid] = { r: 0, m: 0, s: 0, t: 0, l: 0, h1: 0, h2: 0 });
+        if (r && r.pts) { const h = HELFT2.includes(state.ronde) ? 'h2' : 'h1'; s[h] = (s[h] || 0) + r.pts; }
+        if (lijst || (r && r.eigen)) return;       // een Top 10-lijst en je eigen Wrapped tellen niet mee voor reeks en snelheid
+        if (r && r.ok) { s.r++; if (s.r > s.m) s.m = s.r; } else s.r = 0;
+        if (r && r.snelste) s.s++;
+        if (pid === laatste) s.l = (s.l || 0) + 1;
+      });
+      statBewaar();
+    }
+    // Wie nu een reeks van drie of meer heeft, komt bij het antwoord in beeld (tv en eigen telefoon). Zonder punten.
+    const reeks = {};
+    if (!lijst) Object.keys(results).forEach((p) => { if (results[p].ok && !results[p].eigen && stat.p[p] && stat.p[p].r >= 3) reeks[p] = stat.p[p].r; });
+    state.reeks = Object.keys(reeks).length ? reeks : null;
   }
+  // Eén prijs per persoon: wie al een prijs heeft, doet bij de volgende niet meer mee.
   function bonusWin(k) {
-    const f = { reeks: 'm', top: 't', snel: 's' }[k], ids = Object.keys(players).filter((p) => stat.p[p]);
-    const w = Math.max(0, ...ids.map((p) => stat.p[p][f] || 0));
-    return w >= (k === 'reeks' ? 2 : 1) ? { ids: ids.filter((p) => stat.p[p][f] === w), w, pts: BONUS[k] } : { ids: [], w: 0, pts: BONUS[k] };
+    const al = {}; BSTAP.forEach((x) => { if (x !== k && stat.g[x]) (stat.g[x].ids || []).forEach((p) => { al[p] = 1; }); });
+    const ids = Object.keys(players).filter((p) => stat.p[p] && !al[p]), leeg = { ids: [], w: 0, pts: BONUS[k] };
+    if (k === 'bloei') {                          // plek in de eerste helft tegenover plek in de tweede helft
+      const alle = Object.keys(players).filter((p) => stat.p[p]), h = (p, f) => stat.p[p][f] || 0;
+      if (!alle.some((p) => h(p, 'h1')) || !alle.some((p) => h(p, 'h2'))) return leeg;
+      const plek = (f) => { const o = alle.slice().sort((x, y) => h(y, f) - h(x, f)); return (p) => o.indexOf(p) + 1; }, p1 = plek('h1'), p2 = plek('h2');
+      const beste = ids.slice().sort((x, y) => (p1(y) - p2(y)) - (p1(x) - p2(x)) || h(y, 'h2') - h(x, 'h2'))[0];
+      return beste && p1(beste) - p2(beste) > 0 ? { ids: [beste], w: p1(beste) - p2(beste), van: p1(beste), naar: p2(beste), pts: BONUS[k] } : leeg;
+    }
+    const f = { snel: 's', slak: 'l' }[k], w = Math.max(0, ...ids.map((p) => stat.p[p][f] || 0));
+    return w >= 1 ? { ids: ids.filter((p) => (stat.p[p][f] || 0) === w), w, pts: BONUS[k] } : leeg;
   }
   const bonusKan = () => BSTAP.some((k) => BONUS[k] > 0 && ((stat.g[k] ? stat.g[k].ids : bonusWin(k).ids) || []).length);
   function geefBonus(k) {
@@ -998,14 +1016,22 @@
     }
     state.bonus = state.bonus || {}; state.bonus[k] = stat.g[k];
   }
+  function reeksHTML() {
+    if (state.phase !== 'reveal' || state.showScores || state.titelscherm || !state.reeks) return '';
+    const r = Object.keys(state.reeks).filter((p) => players[p]).sort((x, y) => state.reeks[y] - state.reeks[x]);
+    if (!r.length) return '';
+    // Eén smal blokje rechtsboven: de twee langste reeksen, de rest als aantal. Zo blijft de titel in het midden vrij.
+    return `<div class="reeks-balk"><span>🔥 ${r.slice(0, 2).map((p) => `<b>${esc(players[p].naam)}</b> ${state.reeks[p]} op rij`).join(' · ')}${r.length > 2 ? ` · +${r.length - 2}` : ''}</span></div>`;
+  }
   function bonusHTML(e) {
-    const open = e + 4, info = { reeks: ['🔥', 'Langste reeks', 'De meeste goede antwoorden achter elkaar', (w) => `${w} goed op rij`],
-      top: ['🚀', 'Topscore', 'De meeste punten op één vraag', (w) => `${w} punten in één keer`], snel: ['⚡', 'Snelste vingers', 'Het vaakst als eerste goed', (w) => `${w}× de snelste`] };
+    const open = e + 4, info = { snel: ['⚡', 'Snelste vingers', 'Het vaakst als eerste goed', (b) => `${b.w}× de snelste`],
+      bloei: ['🌱', 'Late bloeier', 'Kwam pas in de tweede helft op stoom', (b) => `van plek ${b.van} naar plek ${b.naar}`],
+      slak: ['🐌', "Op z'n slakkengangetje", 'Rustig aan, maar wel raak', (b) => `${b.w}× als laatste goed`] };
     const kaart = (k, i) => {
       const [ic, naam, uitleg, wat] = info[k], b = i < open ? (state.bonus || {})[k] : null;
       const wie = b ? (b.ids || []).map((p) => players[p]).filter(Boolean) : [];     // de database bewaart een lege lijst niet: zonder winnaar is er geen ids
       return `<div class="bn-kaart${b ? ' open' : ''}${b && i === open - 1 ? ' nieuw' : ''}"><span class="bn-ic">${ic}</span><b>${naam}</b><i>${uitleg}</i>
-        ${b ? (wie.length ? `<div class="bn-wie">${wie.length <= 3 ? wie.map((p) => avatarHTML(p)).join('') : ''}<strong>${wie.map((p) => esc(p.naam)).join(wie.length > 2 ? ', ' : ' & ')}</strong></div><p class="bn-wat">${wat(b.w)}</p>` : '<div class="bn-wie"><strong>Niemand</strong></div>')
+        ${b ? (wie.length ? `<div class="bn-wie">${wie.length <= 3 ? wie.map((p) => avatarHTML(p)).join('') : ''}<strong>${wie.map((p) => esc(p.naam)).join(wie.length > 2 ? ', ' : ' & ')}</strong></div><p class="bn-wat">${wat(b)}</p>` : '<div class="bn-wie"><strong>Niemand</strong></div>')
           : '<div class="bn-dicht">?</div>'}<em>+${BONUS[k]} punten${b && wie.length > 1 ? ' elk' : ''}</em></div>`;
     };
     return `<section class="scores eo bn">
@@ -1514,7 +1540,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     const isScores = (state.phase === 'end' || state.phase === 'rondeuit' || state.showScores) && !state.titelscherm && !opStand;
     if (key !== screenKey || isScores) {
       screenKey = key;
-      stage.innerHTML = skeleton();
+      stage.innerHTML = skeleton() + reeksHTML();
       veegSchoon();
       if (opStand) standAnimatie();
       if (state.phase === 'lobby' && !state.showScores) drawQR();
