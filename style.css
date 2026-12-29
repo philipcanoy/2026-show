@@ -1068,3 +1068,46 @@ body.proef { padding-bottom: 4.2rem; }
 .zl-wat { font-weight: 800; font-size: 1em; }
 .zl-al { position: fixed; left: 0; right: 0; bottom: 2.5vh; z-index: 3; display: flex; justify-content: center; gap: 1em; font-weight: 800; font-size: 2.2vh; opacity: .75; }
 .zl-al span { background: rgba(255, 255, 255, .1); border-radius: 999px; padding: .25em 1em; }
+
+/* Einde van de show: telscherm, wegvallen tot de laatste drie, groeiend podium, hele ranglijst */
+.tel-ic { font-size: 16vh; animation: eo-trom .5s ease-in-out infinite alternate; }
+.tel-sub { margin: 0; font-size: 3.6vh; font-weight: 800; opacity: .85; }
+.tel-p i { font-style: normal; animation: tel-p 1.2s infinite both; } .tel-p i:nth-child(2) { animation-delay: .2s; } .tel-p i:nth-child(3) { animation-delay: .4s; }
+@keyframes tel-p { 0%, 60%, 100% { opacity: .15; } 30% { opacity: 1; } }
+.scores.eo.val, .scores.eo.pg { gap: .8vh; justify-content: flex-start; padding-top: 7vh; }
+.val-veld { position: fixed; inset: 0; pointer-events: none; }
+.val-sp { position: absolute; display: flex; flex-direction: column; align-items: center; gap: .2em; margin: -5vh 0 0 -6em; width: 12em; font-size: 2.3vh; font-weight: 800; text-align: center;
+  animation: val-weg .7s cubic-bezier(.5, 0, .9, .4) both; animation-delay: calc(var(--val) + var(--t, 0s)); }
+.val-sp .av { font-size: 2.1em; }
+.val-sp.blijft { animation: val-blijf .7s cubic-bezier(.2, 1.6, .35, 1) both; animation-delay: calc(var(--klaar) + var(--t, 0s)); }
+.val-sp.blijft .av { transition: none; }
+@keyframes val-weg { 0% { opacity: 1; transform: none; } 25% { transform: translateY(-1.5vh) rotate(-6deg); opacity: 1; } 100% { opacity: 0; transform: translateY(45vh) rotate(25deg) scale(.6); } }
+@keyframes val-blijf { 0% { transform: none; } 100% { transform: scale(1.45); filter: drop-shadow(0 0 1.2vh rgba(255, 209, 102, .8)); } }
+.pg-podium { display: flex; align-items: flex-end; justify-content: center; gap: 4vw; height: 70vh; margin-top: 1vh; }
+.pg-kol { width: 24vw; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.pg-wie { display: flex; flex-direction: column; align-items: center; gap: .1em; font-size: 3.2vh; padding-bottom: 1vh; text-align: center; }
+.pg-wie .av { font-size: 2.3em; }
+.pg-naam { font-family: var(--font-display); font-size: 1.7em; line-height: 1.1; }
+.pg-pts { font-weight: 800; opacity: .8; font-size: .8em; }
+.pg-wie .eo-slok { font-size: .72em; margin-top: .3em; }
+.pg-blok { width: 100%; height: var(--h); border-radius: 2vh 2vh 0 0; background: linear-gradient(#8f86c9, #4b4380); display: grid; place-items: start center;
+  animation: pg-groei var(--stop) linear both; animation-delay: var(--t, 0s); }
+.pg-blok b { font-family: var(--font-display); font-size: 9vh; line-height: 1.2; color: rgba(20, 14, 46, .85); }
+.pg-na { opacity: 0; animation: pg-na .6s cubic-bezier(.2, 1.6, .35, 1) both; animation-delay: calc(var(--toon) + var(--t, 0s)); }
+.pg-kol.p1 .pg-blok { animation: pg-groei var(--stop) linear both, pg-goud .5s both; animation-delay: var(--t, 0s), calc(var(--toon) + var(--t, 0s)); }
+.pg-kol.p2 .pg-blok { animation: pg-groei var(--stop) linear both, pg-zilver .5s both; animation-delay: var(--t, 0s), calc(var(--toon) + var(--t, 0s)); }
+.pg-kol.p3 .pg-blok { animation: pg-groei var(--stop) linear both, pg-brons .5s both; animation-delay: var(--t, 0s), calc(var(--toon) + var(--t, 0s)); }
+.pg-kol.p1 .pg-naam { animation: pg-naam1 .5s both; animation-delay: calc(var(--toon) + var(--t, 0s)); }
+.pg-kol.p1 .eo-kroon { margin-bottom: -.2em; }
+@keyframes pg-groei { from { height: 0; } to { height: var(--h); } }
+@keyframes pg-na { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+@keyframes pg-goud { to { background: linear-gradient(#ffe08a, #b8860b); } }
+@keyframes pg-zilver { to { background: linear-gradient(#e6ebf7, #7c869e); } }
+@keyframes pg-brons { to { background: linear-gradient(#e9b27f, #8a5326); } }
+@keyframes pg-naam1 { to { color: var(--gold); text-shadow: 0 0 .5em rgba(255, 209, 102, .6); transform: scale(1.15); } }
+.scores.eo.er { justify-content: flex-start; padding-top: 5vh; gap: 2.5vh; }
+.er-lijst { display: grid; grid-auto-flow: column; gap: 1.1vh 1.6vw; width: min(94vw, 82em); font-size: 2.7vh; }
+.er-rij { cursor: default; }
+.er-rij .nm { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.er-rij .rank { min-width: 1.6em; text-align: center; }
+.er-slok { font-weight: 800; font-size: .85em; background: rgba(255, 255, 255, .12); border-radius: 999px; padding: .1em .6em; white-space: nowrap; }

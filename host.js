@@ -501,7 +501,7 @@
     bewaardeSets = state.sets || bewaardeSets || kiesRijen();
     const spel = Date.now();            // nieuw spelnummer: telefoons vergeten hun oude antwoord
     Geluid.stop && ['aftel', 'scorebord', 'eindstand', 'klok', 'bonus-roffel', 'bonus-tada'].forEach((n) => Geluid.stop(n));
-    if (ronde === 'eind') { state = { phase: 'end', bonus: {}, eind: bonusKan() ? -4 : 0, eindT: Date.now(), spel, scores, ronde: TP.length ? 'top' : WR.length ? 'wrap' : SC.length ? 'schat' : WZ.length ? 'wazig' : null, wn: TP.length || WR.length || WZ.length, sets: TP.length || SC.length || WZ.length ? null : bewaardeSets }; return save(); }
+    if (ronde === 'eind') { state = { phase: 'end', bonus: {}, eind: -5, eindT: Date.now(), spel, scores, ronde: TP.length ? 'top' : WR.length ? 'wrap' : SC.length ? 'schat' : WZ.length ? 'wazig' : null, wn: TP.length || WR.length || WZ.length, sets: TP.length || SC.length || WZ.length ? null : bewaardeSets }; return save(); }
     state = ronde === 'top' ? { phase: 'titel', ronde: 'top', spel, q: 0, wn: TP.length, scores }
       : ronde === 'wrap' ? { phase: 'titel', ronde: 'wrap', spel, q: 0, wn: WR.length, scores }
       : ronde === 'schat' ? { phase: 'titel', ronde: 'schat', spel, q: 0, scores }
@@ -930,10 +930,10 @@
         // eerst het podium van deze ronde, daarna pas verder
         podiumStart = 0; state.phase = 'rondeuit'; state.showScores = false; rondeKlaar(); return save();
       case 'rondeuit':
-        if (!state.stand) { state.stand = true; return save(); }     // na het podium eerst de stand
+        if (!state.stand && volgendeRonde()) { state.stand = true; return save(); }     // na het podium eerst de stand, behalve na de laatste ronde: de eindstand blijft geheim
         podiumStart = 0; state.stand = null;
         { const v = volgendeRonde(); if (v === 'wazig') return startWazig(); if (v === 'geluid') return startGeluid(); if (v === 'schat') return startSchat(); if (v === 'emoji') return startEmoji(); if (v === 'wrap') return startWrap(); if (v === 'top') return startTop(); }
-        state.phase = 'end'; state.showScores = false; state.bonus = {}; state.eind = bonusKan() ? -4 : 0; state.eindT = Date.now(); return save();
+        state.phase = 'end'; state.showScores = false; state.bonus = {}; state.eind = -5; state.eindT = Date.now(); return save();
     }
   }
 
@@ -1148,7 +1148,11 @@
     if (ZOEK && state.eind < 0 && state.eind > -4 && state.eindD && Date.now() < state.eindT + state.eindD * 1000) {   // spatie tijdens het zoeken: meteen de lichten aan
       state.eindT = Date.now() - state.eindD * 1000; zoekKlaar(state.eind); return save();
     }
+    if (state.eind >= 0 && state.eind < 2 && state.eindD && Date.now() < state.eindT + state.eindD * 1000) {             // spatie tijdens het wegvallen of groeien: meteen de uitkomst
+      state.eindT = Date.now() - state.eindD * 1000; Geluid.stop('bonus-roffel'); eindKnal(state.eind, true); return save();
+    }
     let e = (state.eind || 0) + 1;
+    if (e === -4) { if (bonusKan()) { state.eind = -4; state.eindT = Date.now(); return save(); } e = 0; }      // geen bonusprijzen te vergeven: door naar de eindstand
     if (ZOEK) {                                   // elke prijs zijn eigen zoeklicht; een prijs zonder winnaar slaan we over
       while (e < 0) { const k = BSTAP[e + 3]; geefBonus(k); if (BONUS[k] > 0 && (stat.g[k].ids || []).length) break; e++; }
       if (e < 0) {
@@ -1168,41 +1172,87 @@
       Geluid.cue('goed'); Vuurwerk.knal(3);
       return save();
     }
-    while (e >= 1 && e < 4 && !list[3 - e]) e++;            // minder dan drie spelers: lege plekken overslaan
-    state.eind = e; state.eindT = Date.now(); podiumStart = 0;
-    if (e < 4) {
-      const d = eindWacht(e);
-      Geluid.cue(e === 3 ? 'winnaar' : 'goed', d);
-      setTimeout(() => { if (state.phase === 'end' && state.eind === e) Vuurwerk.knal(e === 3 ? 9 : 3); }, d * 1000);
-    }
+    // 0 = iedereen in beeld en wegvallen tot de laatste drie, 1 = het podium groeit (3, dan 2, dan de winnaar), 4 = de hele ranglijst
+    if (e === 0 && list.length <= 3) e = 1;
+    if (e >= 2) e = 4;
+    state.eind = e; state.eindT = Date.now(); podiumStart = 0; eindGeknald = {};
+    state.eindD = e === 0 ? valTijden(list).klaar : e === 1 ? GROEI[0] + 1.5 : 0;
+    Geluid.stop('bonus-roffel'); Geluid.stop('bonus-tada');
+    if (e < 2) {
+      const rd = Geluid.duur('bonus-roffel') || 0, piek = e === 0 ? state.eindD : GROEI[1], stap = e, t0 = state.eindT;      // de roffel eindigt op het spannendste moment
+      stilte(state.eindD + 3); Geluid.muziek(gewenst());
+      if (rd) Geluid.cue('bonus-roffel', Math.max(0, piek - (rd - .25)));
+      (e === 0 ? [state.eindD] : GROEI).forEach((s, i) => setTimeout(() => { if (state.phase === 'end' && state.eind === stap && state.eindT === t0) eindKnal(stap, false, i); }, s * 1000));
+    } else Vuurwerk.knal(6);
     save();
   }
-  function eindOnthulHTML(list) {
-    const e = state.eind || 0, t = ((Date.now() - (state.eindT || Date.now())) / 1000).toFixed(2);
-    if (e < 0) return ZOEK && e > -4 ? zoekHTML(e) : bonusHTML(e);
-    const chip = (p, i) => `<div class="score-row" data-pid="${esc(p.id)}"><span class="rank">${i + 1}</span>${avatarHTML(p)}<span class="nm">${esc(p.naam)}</span><span class="pts">${p.score}</span></div>`;
-    if (e === 0) {
-      const rest = list.slice(3);
-      return `<section class="scores eo e0">
-        <p class="eo-kicker">De eindstand</p>
-        <h1 class="eo-plek">Wie staan er op het podium?</h1>
-        ${rest.length ? `<p class="pod-sub">Eerst plek 4${list.length > 4 ? ` tot en met ${list.length}` : ''}</p><div class="pod-rest eo-rest">${rest.map((p, i) => chip(p, i + 3)).join('')}</div>` : ''}
-        <div class="eo-trom stil">🥁</div>
-      </section>`;
-    }
-    const plek = 4 - e, p = list[plek - 1], n = DRANK ? ESLOK[plek - 1] : 0;
-    const al = list.slice(plek, 3);              // wie al onthuld is, blijft klein in beeld
-    return `<section class="scores eo p${plek}" style="--t:-${t}s;--d:${eindWacht(e)}s">
-      <p class="eo-kicker">De eindstand</p>
-      <h1 class="eo-plek">${plek === 1 ? 'En de winnaar is…' : `Op plek ${plek}…`}</h1>
-      <div class="eo-toneel">
-        <div class="eo-trom">🥁</div>
-        <div class="eo-wie">${plek === 1 ? '<span class="eo-kroon">👑</span>' : ''}${avatarHTML(p)}
-          <span class="eo-naam">${esc(p.naam)}</span><span class="eo-pts">${p.score} punten</span>
-          ${n ? `<span class="eo-slok">🥂 mag <i>${n} ${n === 1 ? 'slok' : 'slokken'}</i> uitdelen</span>` : ''}</div>
-      </div>
-      ${al.length ? `<div class="pod-rest eo-al">${al.map((x, i) => chip(x, plek + i)).join('')}</div>` : ''}
+  // Het wegvallen: wie niet bij de laatste drie hoort, verdwijnt in willekeurige volgorde, eerst snel en dan steeds trager.
+  function valTijden(list) {
+    const weg = list.slice(3).map((p) => p.id), rnd = zoekRnd(Math.floor((state.spel || 1) % 2147483647) + 31), n = weg.length, t = {};
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [weg[i], weg[j]] = [weg[j], weg[i]]; }
+    let nu = 1.8;
+    weg.forEach((p, i) => { t[p] = nu; nu += .3 + 1.3 * Math.pow((i + 1) / Math.max(1, n), 2.2); });
+    return { t, klaar: n ? nu + .3 : 1 };
+  }
+  // Het groeiende podium: na zoveel seconden stopt het blok van nummer 3, van nummer 2 en van de winnaar.
+  const GROEI = [3.5, 7.5, 9], GROEI_VH = 4.4;
+  let eindGeknald = {};
+  function eindKnal(stap, alles, i) {
+    const doe = (k, f) => { if (!eindGeknald[stap + ':' + k]) { eindGeknald[stap + ':' + k] = 1; f(); } };
+    if (stap === 0) return doe(0, () => { Geluid.cue('goed'); Vuurwerk.knal(4); });
+    if (!alles && i === 0) return doe(0, () => { Geluid.cue('goed'); Vuurwerk.knal(3); });
+    if (alles || i === 1) doe(1, () => { Geluid.stop('bonus-roffel'); Geluid.cue(Geluid.heeft('bonus-tada') ? 'bonus-tada' : 'winnaar'); Vuurwerk.knal(10); setTimeout(() => Vuurwerk.knal(8), 1400); });
+  }
+  function telHTML() {
+    return `<section class="scores eo tel">
+      <p class="eo-kicker">Einde van de show</p>
+      <h1 class="eo-plek">Dat was de laatste vraag!</h1>
+      <div class="tel-ic">🧮</div>
+      <p class="tel-sub">De punten worden geteld<span class="tel-p"><i>.</i><i>.</i><i>.</i></span></p>
     </section>`;
+  }
+  function valHTML(list) {
+    const t = (Date.now() - (state.eindT || Date.now())) / 1000, { t: wanneer, klaar } = valTijden(list), { ids, plek } = zoekVeld(), top = list.slice(0, 3).map((p) => p.id);
+    return `<section class="scores eo val${t >= klaar ? ' klaar' : ''}" style="--t:-${t.toFixed(2)}s;--klaar:${klaar.toFixed(2)}s">
+      <p class="eo-kicker">De eindstand</p>
+      <h1 class="eo-plek">Wie staan er op het podium?</h1>
+      <p class="zl-uitleg val-uit">Wie blijft staan, hoort bij de laatste drie</p>
+      <div class="val-veld">
+        ${ids.map((p) => `<div class="val-sp${top.includes(p) ? ' blijft' : ''}" style="left:${(plek[p][0] * 100).toFixed(2)}%;top:${(plek[p][1] * 100).toFixed(2)}%;--val:${(wanneer[p] || 0).toFixed(2)}s">${avatarHTML(players[p])}<span>${esc(players[p].naam)}</span></div>`).join('')}
+      </div>
+    </section>`;
+  }
+  function groeiHTML(list) {
+    const t = (Date.now() - (state.eindT || Date.now())) / 1000, top = list.slice(0, 3), rnd = zoekRnd(Math.floor((state.spel || 1) % 2147483647) + 77);
+    const volg = top.map((p, i) => i);            // wie waar staat is willekeurig: de plek op het scherm verraadt niets
+    for (let i = volg.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [volg[i], volg[j]] = [volg[j], volg[i]]; }
+    const blok = (i) => {
+      const p = top[i], stop = GROEI[2 - i], n = DRANK ? ESLOK[i] : 0;
+      return `<div class="pg-kol p${i + 1}" style="--stop:${stop}s;--toon:${i === 0 ? GROEI[1] : stop}s;--h:${(stop * GROEI_VH).toFixed(1)}vh">
+        <div class="pg-wie">${i === 0 ? '<span class="eo-kroon pg-na">👑</span>' : ''}${avatarHTML(p)}<span class="pg-naam">${esc(p.naam)}</span>
+          <span class="pg-pts pg-na">${p.score} punten</span>${n ? `<span class="eo-slok pg-na">🥂 <i>${n} ${n === 1 ? 'slok' : 'slokken'}</i> uitdelen</span>` : ''}</div>
+        <div class="pg-blok"><b class="pg-na">${i + 1}</b></div></div>`;
+    };
+    return `<section class="scores eo pg${t >= GROEI[1] ? ' beslist' : ''}" style="--t:-${t.toFixed(2)}s">
+      <p class="eo-kicker">De eindstand</p>
+      <h1 class="eo-plek"><span class="pg-voor">Wie wint De Grote 2026 Show?</span></h1>
+      <div class="pg-podium">${volg.map(blok).join('')}</div>
+    </section>`;
+  }
+  function ranglijstHTML(list) {
+    const n = list.length, kol = n > 10 ? 3 : n > 5 ? 2 : 1, rijen = Math.ceil(n / kol);
+    return `<section class="scores eo er">
+      <h1 class="eo-plek">🎆 De eindstand</h1>
+      <div class="er-lijst" style="grid-template-rows:repeat(${rijen}, auto);grid-template-columns:repeat(${kol}, 1fr)">
+        ${list.map((p, i) => `<div class="score-row er-rij${i < 3 ? ' top' + (i + 1) : ''}" data-pid="${esc(p.id)}"><span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span>${avatarHTML(p)}<span class="nm">${esc(p.naam)}</span>${i < 3 && DRANK && ESLOK[i] ? `<span class="er-slok">🥂 ${ESLOK[i]}</span>` : ''}<span class="pts">${p.score}</span></div>`).join('')}
+      </div>
+    </section>`;
+  }
+  function eindOnthulHTML(list) {
+    const e = state.eind || 0;
+    if (e === -5) return telHTML();
+    if (e < 0) return ZOEK && e > -4 ? zoekHTML(e) : bonusHTML(e);
+    return e === 0 ? valHTML(list) : groeiHTML(list);
   }
   function podiumHTML(list, titel, sub, ronde) {
     if (!podiumStart) podiumStart = Date.now();
@@ -1313,7 +1363,7 @@
   function scoreHTML(title) {
     const list = ranglijst(players, state.scores);
     const res = state.results || {};
-    if (state.phase === 'end' && list.length) return (state.eind == null ? 4 : state.eind) < 4 ? eindOnthulHTML(list) : podiumHTML(list);
+    if (state.phase === 'end' && list.length) return (state.eind == null ? 4 : state.eind) < 4 ? eindOnthulHTML(list) : ranglijstHTML(list);
     podiumStart = 0;
     return `<section class="scores">
       <h1>${title}</h1>
@@ -1635,7 +1685,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
         ${n < list.length ? `<span class="hint"> · ${list.length - n} zonder antwoord</span>` : ''}`;
     }
     const labels = { welkom: 'Naar de lobby ▶', lobby: 'Start de show ▶', titel: isL() ? 'Start de lijst ▶' : isS() ? 'Eerste vraag ▶' : isP() ? 'Eerste Wrapped ▶' : isG() ? 'Eerste geluid ▶' : isE() ? 'Eerste emoji ▶' : isW() ? 'Eerste foto ▶' : 'Eerste rij ▶', intro: 'Eerste rij ▶', aftel: 'Daar gaan we…', rondeuit: !state.stand ? 'De stand ▶' : volgendeRonde() ? 'Volgende ronde ▶' : 'Eindstand ▶', question: isS() || isT() ? 'Onthul antwoord ▶' : 'Onthul volgorde ▶',
-      reveal: !topKlaar() ? 'Hele lijst tonen ▶' : state.q < total() ? (isL() ? 'Volgende lijst ▶' : isS() ? 'Volgende vraag ▶' : isP() ? 'Volgende Wrapped ▶' : isG() ? 'Volgende geluid ▶' : isE() ? 'Volgende emoji ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : 'Winnaars van de ronde ▶', end: (state.eind == null ? 4 : state.eind) < 4 ? (state.eind < 0 ? (state.eind === -1 ? 'Naar de eindstand ▶' : 'Volgende bonus ▶') : ['Nummer 3 ▶', 'Nummer 2 ▶', 'De winnaar ▶', 'Het podium ▶'][state.eind || 0]) : 'Afgelopen' };
+      reveal: !topKlaar() ? 'Hele lijst tonen ▶' : state.q < total() ? (isL() ? 'Volgende lijst ▶' : isS() ? 'Volgende vraag ▶' : isP() ? 'Volgende Wrapped ▶' : isG() ? 'Volgende geluid ▶' : isE() ? 'Volgende emoji ▶' : isW() ? 'Volgende foto ▶' : 'Volgende rij ▶') : 'Winnaars van de ronde ▶', end: (state.eind == null ? 4 : state.eind) < 4 ? (state.eind === -5 ? 'Verder ▶' : state.eind < 0 ? (state.eind === -1 ? 'Naar de eindstand ▶' : 'Volgende bonus ▶') : state.eind === 0 ? 'Het podium ▶' : 'De hele ranglijst ▶') : 'Afgelopen' };
     $('#btn-next').textContent = state.titelscherm ? 'Verder ▶' : state.showScores && state.phase !== 'end' ? 'Verder ▶' : labels[state.phase];
     $('#btn-next').disabled = state.phase === 'end' && (state.eind == null ? 4 : state.eind) >= 4;
   }

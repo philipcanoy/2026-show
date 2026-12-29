@@ -458,8 +458,10 @@
     const rank = ranglijst(players, state.scores), i = rank.findIndex((p) => p.id === pid);
     return { rank, pos: i + 1, boven: i > 0 ? rank[i - 1] : null, onder: rank[i + 1] || null, ik: rank[i] };
   }
+  const GEHEIM = () => state.ronde === 'top' && state.phase !== 'end';
   function standRegel() {
     const { rank, pos, boven, onder, ik } = mijnPlek();
+    if (GEHEIM()) return '';                    // in de laatste ronde blijft de stand geheim tot de eindstand op tv
     if (!ik || rank.length < 2 || !rank[0].score) return '';
     const jaag = boven ? `Nog <b>${boven.score - ik.score + 1}</b> ${boven.score - ik.score + 1 === 1 ? 'punt' : 'punten'} om ${esc(boven.naam)} in te halen`
       : onder ? `Je staat bovenaan! <b>${ik.score - onder.score}</b> ${ik.score - onder.score === 1 ? 'punt' : 'punten'} voor op ${esc(onder.naam)}` : '';
@@ -763,7 +765,7 @@
     const fresh = key !== viewKey;
     viewKey = key;
     if (live) laadOrde();
-    app.innerHTML = `<header class="me">${avatarHTML(me, 'sm')}<span>${esc(me.naam)}</span>${mijnPlek().pos && mijnPlek().rank[0].score ? `<i class="nr">#${mijnPlek().pos}</i>` : ''}<b>${myScore()}</b></header>
+    app.innerHTML = `<header class="me">${avatarHTML(me, 'sm')}<span>${esc(me.naam)}</span>${mijnPlek().pos && mijnPlek().rank[0].score && !GEHEIM() && !(state.phase === 'end' && state.eind != null && state.eind < 4) ? `<i class="nr">#${mijnPlek().pos}</i>` : ''}<b>${myScore()}</b></header>
       <section class="view ${fresh ? 'in' : ''}">${body()}</section><div id="winkel" class="winkel"></div>`;
     wLaatst = '';
     clearInterval(tick);
