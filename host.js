@@ -1017,7 +1017,7 @@
     state.bonus = state.bonus || {}; state.bonus[k] = stat.g[k];
   }
   const BINFO = { snel: ['⚡', 'Snelste vingers', 'Het vaakst als eerste goed', (b) => `${b.w}× de snelste`],
-    bloei: ['🌱', 'Late bloeier', 'Kwam pas in de tweede helft op stoom', (b) => `van plek ${b.van} naar plek ${b.naar}`],
+    bloei: ['🌱', 'Laatbloeier', 'Kwam pas in de tweede helft op stoom', (b) => `van plek ${b.van} naar plek ${b.naar}`],
     slak: ['🐌', "Op z'n slakkengangetje", 'Rustig aan, maar wel raak', (b) => `${b.w}× als laatste goed`] };
 
   // ---------- zoeklicht: elke bonusprijs krijgt zijn eigen moment ----------
@@ -1394,6 +1394,28 @@
     .concat([['mc', '🔠', 'Multiple choice', 'Bij Wazig! en Spotify Wrapped: de hele ronde kies je uit vier antwoorden in plaats van zelf te typen.']])
     .concat(DRANK ? [['schild', '🛡', 'Schild', 'Houdt de slokken tegen die je na die ronde krijgt.']] : []);
   function uitlegHTML() {
+    if (!WINKEL) {
+      const rondes = [RONDE1.titel, WZ.length && RONDE2.titel, GL.length && RONDE_G.titel, EM.length && RONDE_E.titel, WR.length && RONDE4.titel, TP.length && RONDE5.titel].filter(Boolean);
+      const telw = ['', 'Eén ronde', 'Twee rondes', 'Drie rondes', 'Vier rondes', 'Vijf rondes', 'Zes rondes', 'Zeven rondes'][rondes.length] || rondes.length + ' rondes';
+      const prijzen = BSTAP.filter((k) => BONUS[k] > 0), slok = (n) => `<i>${n} ${n === 1 ? 'slok' : 'slokken'}</i>`, med = ['🥇', '🥈', '🥉'];
+      return `<section class="uitleg u2">
+      <p class="kicker">Voor we beginnen</p>
+      <h1>Zo werkt het</h1>
+      <div class="u2-rij">
+        <div class="ul-stap u2-k"><h2>🎬 ${telw}</h2>
+          <ol class="u2-rondes">${rondes.map((t, i) => `<li><b>${i + 1}</b>${esc(t)}</li>`).join('')}</ol>
+          <p class="u2-voet">Antwoord op je telefoon. Goed én snel levert de meeste punten op.</p></div>
+        ${DRANK ? `<div class="ul-stap u2-k"><h2>🥂 Ook een drankspel</h2>
+          <p class="u2-sub">Na elke ronde deelt de top 3 uit:</p>
+          <ul class="u2-lijst">${SLOK.slice(0, 3).map((n, i) => `<li><span>${med[i]}</span><div>Nummer ${i + 1}: ${slok(n)}</div></li>`).join('')}</ul>
+          <p class="u2-voet">Aan het eind van de show: ${ESLOK.slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' en $1')} slokken.</p></div>` : ''}
+        ${prijzen.length ? `<div class="ul-stap u2-k"><h2>🏆 ${prijzen.length === 1 ? 'Eén prijs' : ['', '', 'Twee', 'Drie'][prijzen.length] + ' prijzen'} aan het eind</h2>
+          <p class="u2-sub">Elk goed voor <i>+${BONUS[prijzen[0]]} punten</i>:</p>
+          <ul class="u2-lijst pr">${prijzen.map((k) => `<li><span>${BINFO[k][0]}</span><div><b>${BINFO[k][1]}</b><small>${BINFO[k][2]}</small></div></li>`).join('')}</ul>
+          <p class="u2-voet">Je kunt dus tot het laatst nog stijgen.</p></div>` : ''}
+      </div>
+    </section>`;
+    }
     return `<section class="uitleg">
       <p class="kicker">Voor we beginnen</p>
       <h1>Zo werkt het</h1>
