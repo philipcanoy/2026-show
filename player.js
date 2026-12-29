@@ -234,8 +234,8 @@
     return `<div class="uitslag-gif"><img src="${esc(u)}" alt="" onerror="this.parentNode.outerHTML='<div class=&quot;big&quot;>${emoji}</div>'"></div>`;
   }
   // Regeltje onder de uitslag: was je de snelste, en op welke plek stond je op deze vraag?
-  const reeksTekst = () => { const n = state.reeks && state.reeks[pid]; return n ? `<p class="snelste">🔥 ${n} op rij goed!</p>` : ''; };
-  const plekTekst = (r) => (!r ? '' : reeksTekst() + (r.snelste ? '<p class="snelste">⚡ Je was de snelste!</p>' : '')
+  const reeksTekst = (r) => { const n = state.reeks && state.reeks[pid]; return n ? `<p class="snelste">🔥 ${n} op rij goed!${r && r.reeks ? ` +${r.reeks} bonus` : ''}</p>` : ''; };
+  const plekTekst = (r) => (!r ? '' : reeksTekst(r) + (r.snelste ? '<p class="snelste">⚡ Je was de snelste!</p>' : '')
     + (r.plek && r.van > 1 ? `<p class="sub plek">Plek ${r.plek} van ${r.van} op ${isG() ? 'dit' : 'deze'} ${isL() ? 'lijst' : isS() ? 'vraag' : isP() ? 'Wrapped' : isG() ? 'geluid' : isE() ? 'emoji' : isW() ? 'foto' : 'rij'}</p>` : ''));
 
   function schatVraagHTML() {

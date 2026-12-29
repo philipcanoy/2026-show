@@ -359,10 +359,27 @@
     state.koop[p] = { ...mijn, hint: state.q, h: maakHint() };
     return true;
   }
+  // Reeksbonus: wie drie of meer vragen achter elkaar goed heeft, krijgt bij elk volgend goed antwoord een vast bedrag erbij.
+  // Een vast bedrag en geen vermenigvuldiging: makkelijk uit te leggen, en de verdubbelaar en halve punten veranderen er niets aan.
+  // De Top 10 en je eigen Wrapped tellen niet mee voor de reeks (zie telStat, dat de reeks zelf bijhoudt).
+  const REEKS = S.reeksBonus == null ? 20 : S.reeksBonus;
+  function reeksBonus(results, scores) {
+    if (!REEKS || isL()) return;
+    const geteld = !!stat.k[(state.ronde || 'rij') + state.q];      // vraag opnieuw getoond: de reeks is al bijgewerkt
+    Object.keys(results).forEach((p) => {
+      const r = results[p];
+      if (!r.ok || r.eigen || !players[p]) return;
+      const n = ((stat.p[p] && stat.p[p].r) || 0) + (geteld ? 0 : 1);
+      if (n < 3) return;
+      r.reeks = REEKS; r.pts = (r.pts || 0) + REEKS;
+      if (scores) scores[p] = (scores[p] || 0) + REEKS;
+    });
+  }
   // Verdubbelaar verrekenen bij de uitslag: goed is dubbel, fout levert niets op (de prijs was al betaald).
   // Rondepunten: per vraag onthouden wat iedereen verdiende. Het rondepodium telt die vragen bij elkaar op.
   // Los van de stand, zodat inzetten kopen of terugspringen naar een vraag de rondepunten niet verandert.
   function telRonde(results, scores) {
+    reeksBonus(results, scores);
     const v = {};
     Object.keys(results).forEach((p) => { if (results[p].pts > 0) v[p] = results[p].pts; });
     // Wordt een vraag opnieuw gespeeld (teruggesprongen), dan gaan de punten van de vorige keer er eerst af:
@@ -809,7 +826,7 @@
   function rangschik(results, opAfstand) {
     const tijd = (p) => (seen[p] ? seen[p].t : Infinity);
     // Bij Dichtst erbij telt wie er het dichtst bij zat; een verdubbelaar geeft meer punten maar geen hogere plek.
-    const ids = Object.keys(results).sort((a, b) => (opAfstand ? results[a].naast - results[b].naast : 0) || results[b].pts - results[a].pts || tijd(a) - tijd(b));
+    const ids = Object.keys(results).sort((a, b) => (opAfstand ? results[a].naast - results[b].naast : 0) || (results[b].pts - (results[b].reeks || 0)) - (results[a].pts - (results[a].reeks || 0)) || tijd(a) - tijd(b));
     const n = Math.max(ids.length, Object.keys(players).length, 1);
     const grens = (k) => Math.max(1, Math.ceil(k * n / 15));
     ids.forEach((p, i) => {
@@ -1006,7 +1023,7 @@
       });
       statBewaar();
     }
-    // Wie nu een reeks van drie of meer heeft, komt bij het antwoord in beeld (tv en eigen telefoon). Zonder punten.
+    // Wie nu een reeks van drie of meer heeft, komt bij het antwoord in beeld (tv en eigen telefoon). De punten daarvoor geeft reeksBonus.
     const reeks = {};
     if (!lijst) Object.keys(results).forEach((p) => { if (results[p].ok && !results[p].eigen && stat.p[p] && stat.p[p].r >= 3) reeks[p] = stat.p[p].r; });
     state.reeks = Object.keys(reeks).length ? reeks : null;
@@ -1143,7 +1160,7 @@
     const r = Object.keys(state.reeks).filter((p) => players[p]).sort((x, y) => state.reeks[y] - state.reeks[x]);
     if (!r.length) return '';
     // Eén smal blokje rechtsboven: de twee langste reeksen, de rest als aantal. Zo blijft de titel in het midden vrij.
-    return `<div class="reeks-balk"><span>🔥 ${r.slice(0, 2).map((p) => `<b>${esc(players[p].naam)}</b> ${state.reeks[p]} op rij`).join(' · ')}${r.length > 2 ? ` · +${r.length - 2}` : ''}</span></div>`;
+    return `<div class="reeks-balk"><span>🔥 ${r.slice(0, 2).map((p) => `<b>${esc(players[p].naam)}</b> ${state.reeks[p]} op rij`).join(' · ')}${REEKS ? ` · +${REEKS}` : ''}${r.length > 2 ? ` · +${r.length - 2}` : ''}</span></div>`;
   }
   function bonusHTML(e) {
     const open = ZOEK ? 0 : e + 4, info = BINFO;
