@@ -364,7 +364,7 @@
     if (wTekst != null) f.querySelector('input').value = wTekst;
     f.classList.toggle('vast', wTekst != null);
     app.querySelector('#wz-hint').textContent = wTekst != null ? 'Ingestuurd ✓ Kijk naar de tv' : dicht ? 'Tijd is om'
-      : 'Je hebt één kans. Hoe eerder goed, hoe meer punten. Een tikfout is niet erg.';
+      : 'Je hebt één kans. Hoe eerder goed, hoe meer punten. Let op je spelling: alleen één tikfoutje in een lang woord telt nog goed.';
   }
 
   // Keuzelijst met namen: typen maakt de lijst korter, een tik kiest, 'Stuur in' maakt het definitief.
@@ -685,14 +685,14 @@
     if (isG() && (state.phase === 'intro' || state.phase === 'titel')) {
       return `<div class="big">🔊</div><h2>Oren open!</h2>
         <p class="sub">Op de tv hoor je een geluid. Waar komt het van, of wat gebeurt er? Typ hier je antwoord.</p>
-        <p class="sub">Je hebt één kans per geluid. Hoe eerder goed, hoe meer punten: van 150 naar 50. Een tikfout is niet erg.</p>
+        <p class="sub">Je hebt één kans per geluid. Hoe eerder goed, hoe meer punten: van 150 naar 50. Let op je spelling: alleen één tikfoutje in een lang woord telt nog goed.</p>
         <p class="sub">De laatste 10 seconden komt er een hint bij.</p>
         <p class="sub">Weet je het niet? Vraag dan 4 keuzes. Een goed antwoord levert dan de helft van de punten op.</p>`;
     }
     if (isE() && (state.phase === 'intro' || state.phase === 'titel')) {
       return `<div class="big">🤔</div><h2>Emoji Decode</h2>
         <p class="sub">Op de tv komt een rijtje emoji's. Welke film, persoon, plaats of band wordt ermee bedoeld? Typ hier je antwoord.</p>
-        <p class="sub">Je hebt één kans per raadsel. Hoe eerder goed, hoe meer punten: van 150 naar 50. Een tikfout is niet erg.</p>
+        <p class="sub">Je hebt één kans per raadsel. Hoe eerder goed, hoe meer punten: van 150 naar 50. Let op je spelling: alleen één tikfoutje in een lang woord telt nog goed.</p>
         <p class="sub">De laatste 10 seconden komt er een hint bij.</p>
         <p class="sub">Weet je het niet? Vraag dan 4 keuzes. Een goed antwoord levert dan de helft van de punten op.</p>`;
     }

@@ -774,7 +774,7 @@
     save();
   }
   // Nakijken van een ingetypt antwoord. Hoofdletters, accenten en spaties tellen niet,
-  // een tikfout mag (twee bij lange woorden), en er mag tekst omheen staan.
+  // één tikfout mag bij woorden van zes letters of meer, en er mag tekst omheen staan.
   const kaal = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
   function afstand(a, b) {
     let rij = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -787,7 +787,7 @@
   }
   // Staat `variant` ergens in `tekst`? We proberen elk stukje van één tot vijf woorden achter elkaar.
   function bevat(tekst, variant) {
-    const v = kaal(variant), mag = v.length <= 4 ? 0 : v.length <= 7 ? 1 : 2;
+    const v = kaal(variant), mag = v.length >= 6 ? 1 : 0;      // streng: alleen bij woorden van zes letters of meer mag er één tikfout in
     const w = String(tekst).toLowerCase().normalize('NFD').split(/[^a-z0-9\u0300-\u036f']+/).map(kaal).filter(Boolean);
     for (let i = 0; i < w.length; i++) {
       let stuk = '';
