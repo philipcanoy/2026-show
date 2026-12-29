@@ -71,7 +71,7 @@ window.EMOJI = [
   { emoji: '🐎🏎️🇮🇹', toon: 'Ferrari', foto: 'emoji-ferrari', beeld: 'https://thumb.wikimedia.org/wikipedia/en/thumb/3/36/Prancing_horse.svg/960px-Prancing_horse.svg.png', cat: 'Welk merk zoeken we?', goed: ['Ferrari'] },
   { emoji: '🟡👻🍒', toon: 'Pac-Man', foto: 'emoji-pac-man', beeld: 'https://upload.wikimedia.org/wikipedia/commons/f/fb/Pac-Man_ingame_and_2D_alternative_design.png', cat: 'Welke game zoeken we?', goed: ['Pac-Man', 'Pacman'] },
   { emoji: '⚽🇦🇷🐐', toon: 'Lionel Messi', foto: 'emoji-messi', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Leo_Messi_Argentina_v_Egypt_7_July_2026-1.jpg/960px-Leo_Messi_Argentina_v_Egypt_7_July_2026-1.jpg', cat: 'Welke voetballer zoeken we?', goed: ['Messi', 'Lionel Messi', 'Leo Messi'] },
-  { emoji: '🎸🔫🌹', toon: "Guns N' Roses", foto: 'emoji-guns-n-roses', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/GUNS_N%27_ROSES_logo.png/960px-GUNS_N%27_ROSES_logo.png', cat: 'Welke rockband zoeken we?', goed: ["Guns N' Roses", 'Guns and Roses', 'Guns en Roses', 'Guns & Roses', 'GNR'] },
+  { emoji: '🎤🐉🇨🇦', toon: 'Drake', foto: 'emoji-drake', beeld: 'https://cdn-images.dzcdn.net/images/artist/eb0ed5b21d1ea5af021fc074ded0e91f/500x500-000000-80-0-0.jpg', cat: 'Welke artiest zoeken we?', goed: ['Drake', 'Drizzy'] },
   { emoji: '🐍🍎👫', toon: 'Adam en Eva', foto: 'emoji-adam-en-eva', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Peter_Paul_Rubens_-_Adam_and_Eve%2C_after_Titian%2C_between_1628_and_1629.jpg/960px-Peter_Paul_Rubens_-_Adam_and_Eve%2C_after_Titian%2C_between_1628_and_1629.jpg', cat: 'Welk verhaal zoeken we?', goed: [[['Adam'], ['Eva', 'Eve']]] },
 ];
 
@@ -98,23 +98,23 @@ window.TOP10 = [
     ],
   },
   {
-    titel: 'Netflix-series',
-    opties: 'netflix',   // keuzelijst op de telefoon, uit opties.js
-    soort: 'series',
-    breed: true,   // liggende plaatjes, geladen van Netflix zelf
-    vraag: 'Wat zijn de 10 meest bekeken Engelstalige Netflix-series ooit?',
-    bron: 'Netflix (Tudum), meest bekeken Engelstalige series, bekeken op 22 december 2026',
+    titel: 'Vakantielanden',
+    opties: 'landen',   // keuzelijst op de telefoon, uit opties.js
+    soort: 'namen',
+    breed: true,   // liggende plaatjes: de vlaggen, geladen van flagcdn.com
+    vraag: 'Naar welke 10 landen gaan Nederlanders het vaakst op vakantie?',
+    bron: 'CBS, Vakanties van Nederlanders naar het buitenland, cijfers over 2025 (tabel 84367NED)',
     lijst: [
-      { t: 'Wednesday (seizoen 1)', hoes: 'https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABXw9iVR_OjmyVsspgYaGin51eFu2t8MYDosfZ87jlPgo4Ti5ilXeHQ6x0aK2uX52T6V1sdeAQp2WhLeXIipaYkC77ZwokHsPSh0.jpg?r=082', sub: '252,1 miljoen keer bekeken', ook: ['Wednesday'] },
-      { t: 'Adolescence', hoes: 'https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABYT4Wp-lHHK955QkLAqI8f1I3UshOFyMTaY4FaTaG43e35hh0QOI5b4wbew_rBzPkvzIaMWeDD5gqEE5Se20Iu1RW8fvukxjles.jpg?r=204', sub: '142,6 miljoen keer bekeken' },
-      { t: 'Stranger Things 4', hoes: 'https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABRdKm_osYlHlC45Li4jTlERl97D27Z3DpejZAhZ6d6y84-okbJiNIV801VrQ73Sp-sDaSa6iA74evWyLamj2FpT4zXMSMnH8xFg.jpg?r=c68', sub: '140,7 miljoen keer bekeken', ook: ['Stranger Things'] },
-      { t: 'Stranger Things 5', hoes: 'https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABYHeAChANa0LmwjKRCDRgJ2bFnimhh7EyR9Z1aYURerXdIb32z2a1LCiKv7aF_ElWiajpUTN16zN6F84JEt1K5FASRRczKfiCi8.jpg?r=dce', sub: '133,8 miljoen keer bekeken', ook: ['Stranger Things'] },
-      { t: 'I Will Find You', hoes: 'https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABRx4TDB-mR6Zf_kT0LuCBzj422G3Ij0u0BSzbRAOfqxnqn--prE-UIvI2ptBI07zOOnbHKqHRKRgrlnQ2hcn3VlCNlu-Z975_S8.jpg?r=33b', sub: '120,8 miljoen keer bekeken' },
-      { t: 'Wednesday (seizoen 2)', hoes: 'https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABWdoepD54PTh6P1DHolXOWknoZ1T--Z8HmRgIMPBB16E9En714-nzHwAbnOuXFO47KdmRL8c1ps1eHyCyzwrTx9zta1mqaVDcSE.jpg?r=433', sub: '119,3 miljoen keer bekeken', ook: ['Wednesday'] },
-      { t: 'Dahmer', hoes: 'https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABTUpXXsj4wnrI-M6XwxbRhsNFYTC5fMENu2ScLORZuPeUd7PmWPxW6xoDeh41-H9RD-rP3oeNimPQjdo5zw2za1D6nXnLakmFaE.jpg?r=385', sub: '115,6 miljoen keer bekeken', ook: ['Monster', 'Jeffrey Dahmer', 'Dahmer Monster', 'Monster Dahmer', 'Monster The Jeffrey Dahmer Story'] },
-      { t: 'Bridgerton (seizoen 1)', hoes: 'https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABdbGGiakhn2qpHSBpsLVcoN3fJKEPsBt4uKngw0Zmh0l1YbNEz5c_oNq-wZA_n2eYfn85_xSOkDwA4XTRfAgYNTDQhyY2OurxkM.jpg?r=3a0', sub: '113,3 miljoen keer bekeken', ook: ['Bridgerton'] },
-      { t: "The Queen's Gambit", hoes: 'https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABSUPdbQ4BQ1f11NYy2-LwIrntiYubNDncHb2lfYq61zV8E7IJ39PrRkPlXEiKFeqF7Rjazmph6nRQmJ_U4Ysl5pwpftEU5Am1RE.jpg?r=069', sub: '112,8 miljoen keer bekeken', ook: ['Queens Gambit'] },
-      { t: 'Bridgerton (seizoen 3)', hoes: 'https://dnm.nflximg.net/api/v6/0Eb3NfBIvubYFEExIfxGad4Rm2s/AAAABeGBv_iQZ3PPt_AE9m9IylRKpkEFlCS8ExuH37KMkYMzE9_b0RB6LtKTp-L6IvqHQGXN_bdN3UHcfhr6WRIC2TpqPz4gkq4ZYvM.jpg?r=5e5', sub: '106,0 miljoen keer bekeken', ook: ['Bridgerton'] },
+      { t: 'Frankrijk', hoes: 'https://flagcdn.com/w320/fr.png', sub: '3,17 miljoen vakanties' },
+      { t: 'Duitsland', hoes: 'https://flagcdn.com/w320/de.png', sub: '2,88 miljoen vakanties' },
+      { t: 'Spanje', hoes: 'https://flagcdn.com/w320/es.png', sub: '2,39 miljoen vakanties' },
+      { t: 'België', hoes: 'https://flagcdn.com/w320/be.png', sub: '2,07 miljoen vakanties' },
+      { t: 'Italië', hoes: 'https://flagcdn.com/w320/it.png', sub: '1,47 miljoen vakanties' },
+      { t: 'Oostenrijk', hoes: 'https://flagcdn.com/w320/at.png', sub: '1,46 miljoen vakanties' },
+      { t: 'Verenigd Koninkrijk', hoes: 'https://flagcdn.com/w320/gb.png', sub: '981 duizend vakanties' },
+      { t: 'Griekenland', hoes: 'https://flagcdn.com/w320/gr.png', sub: '800 duizend vakanties' },
+      { t: 'Portugal', hoes: 'https://flagcdn.com/w320/pt.png', sub: '646 duizend vakanties' },
+      { t: 'Zwitserland', hoes: 'https://flagcdn.com/w320/ch.png', sub: '274 duizend vakanties' },
     ],
   },
   {
@@ -182,10 +182,10 @@ window.TOP10 = [
 // foto = naam van een eigen plaatje (bijvoorbeeld plaatje-netflix.png) dat de presentator met D laadt; dat gaat dan voor.
 window.GELUID = [
   { id: 'angry-birds', foto: 'plaatje-angry-birds', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Angry_Birds_logo_2015.svg/960px-Angry_Birds_logo_2015.svg.png', toon: 'Angry Birds', cat: 'Welke game zoeken we?', goed: ['Angry Birds', 'Angry Bird', 'Angrybirds'] },
-  { id: 'jeugdjournaal', foto: 'plaatje-jeugdjournaal', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/NOS_Jeugdjournaal_logo_2026.svg/960px-NOS_Jeugdjournaal_logo_2026.svg.png', toon: 'NOS Jeugdjournaal', cat: 'Welk tv-programma zoeken we?', goed: ['Jeugdjournaal', 'Jeugd journaal'] },
+  { id: 'jeugdjournaal', foto: 'plaatje-journaal', beeld: 'https://commons.wikimedia.org/wiki/Special:FilePath/NOS_logo.svg?width=960', toon: 'NOS Journaal', cat: 'Welk tv-programma zoeken we?', goed: ['Journaal', 'NOS', 'Achtuurjournaal', '8 uur journaal', 'Acht uur journaal', 'Jeugdjournaal', 'Jeugd journaal'] },
   { id: 'tokyo-drift', foto: 'plaatje-tokyo-drift', toon: 'The Fast and the Furious: Tokyo Drift', beeld: 'https://upload.wikimedia.org/wikipedia/en/4/4f/Poster_-_Fast_and_Furious_Tokyo_Drift.jpg', cat: 'Welke film zoeken we?', goed: ['Tokyo Drift', 'Tokio Drift', 'Fast and the Furious', 'Fast and Furious', 'Fast & Furious', 'Fast en Furious', 'Fast Furious'] },
   { id: 'netflix', foto: 'plaatje-netflix', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Netflix_2015_logo.svg/960px-Netflix_2015_logo.svg.png', toon: 'Netflix', cat: 'Welk bedrijf zoeken we?', goed: ['Netflix'] },
-  { id: 'ns', foto: 'plaatje-ns', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Logo_NS.svg/960px-Logo_NS.svg.png', toon: 'In- en uitchecken bij de NS', cat: 'Wat gebeurt hier?', goed: ['inchecken', 'incheck', 'uitchecken', 'uitcheck', 'checken', 'ov-chipkaart', 'ov chipkaart', 'ovchipkaart', 'chipkaart', 'ov-chip', 'ov chip'] },
+  { id: 'ns', foto: 'plaatje-ns', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Logo_NS.svg/960px-Logo_NS.svg.png', toon: 'In- en uitchecken bij de NS', cat: 'Wat gebeurt hier?', goed: ['inchecken', 'incheck', 'uitchecken', 'uitcheck', 'checken', 'ov-chipkaart', 'ov chipkaart', 'ovchipkaart', 'chipkaart', 'ov-chip', 'ov chip', 'poortje', 'poortjes', 'ov-poortje', 'paaltje'] },
   { id: 'kruidvat', foto: 'plaatje-kruidvat', toon: 'Kruidvat', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Kruidvat.jpg/960px-Kruidvat.jpg', cat: 'Welke winkel zoeken we?', goed: ['Kruidvat'] },
   { id: '20th-century-fox', foto: 'plaatje-20th-century-fox', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/20th_Century_Fox_logo.svg/960px-20th_Century_Fox_logo.svg.png', toon: '20th Century Fox', cat: 'Welk filmbedrijf zoeken we?', goed: ['20th Century', '20 Century', 'Twentieth Century', 'Century Fox', '20th Fox', 'Fox'] },
   { id: 'wilhelmus', foto: 'plaatje-wilhelmus', beeld: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Flag_of_the_Netherlands.svg/960px-Flag_of_the_Netherlands.svg.png', toon: 'Het Wilhelmus', cat: 'Welk lied zoeken we?', goed: ['Wilhelmus', 'volkslied'] }
