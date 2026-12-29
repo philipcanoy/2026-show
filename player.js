@@ -190,9 +190,60 @@
     { orde: [0, 1, 2, 3], goed: true, tekst: '🎉 Alles goed! Januari bovenaan, december onderaan.' },
     { orde: [0, 1, 2, 3], goed: true, tekst: `Elke kaart op de goede plek is ${Math.round(S.punten / 4)} punten. Alles goed is ${S.punten}, plus tot ${S.snelheidsbonus} extra voor snelheid.` }
   ];
+  // Voorbeelden voor de andere rondes: zelfde doortik-uitleg als bij Op een rij, met een verzonnen raadsel dat niet in de show zit.
+  const vbTv = (h) => `<div class="vb-tv"><small>📺 Op de tv</small>${h}</div>`;
+  const vbIn = (t, knop) => `<div class="vb-in${t ? '' : ' leeg'}">${t || 'Jouw antwoord'}</div><div class="vb-knop">${knop || 'Stuur in'}</div>`;
+  const vbGoed = (p) => `<div class="vb-goed">🎉 Goed! <b>+${p}</b></div>`;
+  const vbKeuzes = (l, k) => `<div class="vb-half">½ Halve punten</div><div class="vb-keuzes">${l.map((t, i) => `<span class="${i === k ? 'aan' : ''}" style="--kl:${['#ffd166', '#4cc9f0', '#ff8fab', '#80ed99'][i]}">${t}</span>`).join('')}</div>`;
+  const vbNamen = (l, k, letter) => `<div class="vb-in">🔍 ${letter}</div><div class="vb-namen">${l.map((t, i) => `<span class="${i === k ? 'aan' : ''}">${t}</span>`).join('')}</div>`;
+  const vbEmo = vbTv('<div class="vb-emo">🧊 🚢 💔</div>'), vbOor = vbTv('<div class="vb-emo klein">🔊 <i>ding-dong…</i></div>');
+  const vbFoto = (blur) => vbTv(`<div class="vb-foto" style="--b:${blur}">👶</div>`);
+  const vbWrap = (n) => vbTv(`<div class="vb-wrap">${[['Topartiest', 'De Feestband'], ['Topnummer', 'Oud en Nieuw'], ['Minuten', '34.775']].map(([k, w], i) => `<p><small>${k}</small><b class="${i < n ? '' : 'dicht'}">${i < n ? w : '?'}</b></p>`).join('')}</div>`);
+  const vbTop = (l, uit) => `<p class="vb-kop">De 4 grootste planeten</p><div class="vb-top">${l.map((t, i) => `<div class="${t ? 'vol' : ''}${uit ? ' u' + uit[i][0] : ''}"><b>${i + 1}</b><span>${t || 'Tik om te kiezen'}</span>${uit ? `<i>${uit[i][1]}</i>` : ''}</div>`).join('')}</div>`;
+  const PT = `van ${S.punten + S.snelheidsbonus} naar ${S.snelheidsbonus}`;
+  const UITLEG = {
+    emoji: ['Emoji Decode', [
+      [vbEmo, 'Op de tv komt een rijtje emoji\'s. Welke film, persoon, plaats of welk merk wordt ermee bedoeld?'],
+      [vbEmo + vbIn('Titanic'), 'Typ hier je antwoord en stuur in. Je hebt één kans per raadsel.'],
+      [vbEmo + vbGoed(132), `Hoe eerder goed, hoe meer punten: ${PT}. Let op je spelling: alleen één tikfoutje in een lang woord telt nog goed.`],
+      [vbTv('<div class="vb-emo">🧊 🚢 💔</div><div class="vb-hint">💡 Welke film zoeken we?</div>'), 'De laatste 10 seconden komt er een hint bij.'],
+      [vbEmo + vbKeuzes(['Frozen', 'Titanic', 'Jaws', 'Vaiana'], 1), 'Weet je het niet? Vraag dan 4 keuzes. Een goed antwoord levert dan de helft van de punten op.']]],
+    geluid: ['Oren open!', [
+      [vbOor, 'Op de tv hoor je een geluid. Waar komt het van, of wat gebeurt er?'],
+      [vbOor + vbIn('deurbel'), 'Typ hier wat je hoort en stuur in. Je hebt één kans per geluid.'],
+      [vbOor + vbGoed(128), `Hoe eerder goed, hoe meer punten: ${PT}. Let op je spelling: alleen één tikfoutje in een lang woord telt nog goed.`],
+      [vbTv('<div class="vb-emo klein">🔊 <i>ding-dong…</i></div><div class="vb-hint">💡 Bij de voordeur</div>'), 'De laatste 10 seconden komt er een hint bij.'],
+      [vbOor + vbKeuzes(['Fietsbel', 'Wekker', 'Deurbel', 'Magnetron'], 2), 'Weet je het niet? Vraag dan 4 keuzes. Een goed antwoord levert dan de helft van de punten op.']]],
+    wazig: ['Wazig!', [
+      [vbFoto('.55rem'), 'Op de tv komt een wazige kinderfoto die langzaam scherp wordt. Van wie is hij?'],
+      [vbFoto('.35rem') + vbNamen(['Kees', 'Koen', 'Karin'], -1, 'K'), 'Typ hier de eerste letter van de naam. Je ziet dan alle namen met die letter.'],
+      [vbFoto('.2rem') + vbNamen(['Kees', 'Koen', 'Karin'], 1, 'K') + '<div class="vb-knop">Stuur in: Koen</div>', 'Tik de naam aan en stuur in. Je hebt één kans per foto.'],
+      [vbFoto('0') + vbGoed(141), `Hoe eerder goed, hoe meer punten: ${PT}. Wachten tot de foto scherp is kost dus punten.`]]],
+    wrap: ['Spotify Wrapped', [
+      [vbWrap(1), 'Op de tv komt iemands Spotify Wrapped. De gegevens gaan één voor één open.'],
+      [vbWrap(2) + vbNamen(['Kees', 'Koen', 'Karin'], 2, 'K') + '<div class="vb-knop">Stuur in: Karin</div>', 'Van wie is hij? Typ de eerste letter, tik de naam aan en stuur in. Je hebt één kans.'],
+      [vbWrap(2) + vbGoed(137), `Hoe eerder goed, hoe meer punten: ${PT}.`],
+      [vbWrap(3) + '<div class="vb-goed stil">🤫 Dit is die van jou!</div>', 'Is het die van jou? Laat niets merken: jij krijgt punten voor iedereen die het niet raadt.']]],
+    top: ['De Top 10', [
+      [vbTop(['', '', '', '']), 'Op de tv komt een vraag naar een top 10. Jij vult hier alle plekken in. Dit voorbeeld heeft er maar vier.'],
+      [vbTop(['Jupiter', 'Uranus', '', '']), 'Tik op een plek, zoek in de balk en kies. Zo vul je ze allemaal.'],
+      [vbTop(['Jupiter', 'Uranus', 'Mars', 'Saturnus']), 'Wisselen kan tot de tijd om is: tik gewoon weer op een plek. Inleveren gaat vanzelf.'],
+      [vbTop(['Jupiter', 'Uranus', 'Mars', 'Saturnus'], [['goed', '+50'], ['bijna', '+30'], ['fout', '0'], ['lijst', '+10']]), 'Precies goed: 50 punten. Eén plek ernaast: 30. Wel in de lijst maar verder weg: 10. Fout kost niets.']]]
+  };
+  const uitlegNu = () => UITLEG[state.ronde];
   // De speler tikt zelf door de uitleg.
   let demoN = 0;
   function demo() {
+    const vb = document.querySelector('#vb');
+    if (vb) {
+      const st = uitlegNu()[1], n = Math.min(demoN, st.length - 1);
+      vb.innerHTML = st[n][0];
+      document.querySelector('#demo-t').textContent = st[n][1];
+      document.querySelector('#demo-verder').textContent = n === st.length - 1 ? 'Nog een keer ↺' : 'Volgende ▶';
+      document.querySelector('#demo-terug').disabled = n === 0;
+      document.querySelector('#demo-dots').innerHTML = st.map((_, i) => `<i class="${i === n ? 'aan' : ''}"></i>`).join('');
+      return;
+    }
     const lijst = document.querySelector('#demo');
     if (!lijst) return;
     const s = DEMO_STAPPEN[demoN];
@@ -645,6 +696,14 @@
       if (!klaar) return `<div class="big">🥁</div><h2>${hf ? `${hf[10 - open > 5 ? 1 : 0]}, plek ${(Math.max(1, 10 - open) - 1) % 5 + 1}` : `Plek ${Math.max(1, 10 - open)}`}…</h2><p class="sub">Kijk naar de tv${nu ? ` · tot nu toe <b>+${nu}</b>` : ''}</p>${lijst}`;
       return `${uitslagBeeld(r, r.pts ? '🎉' : '😬')}<h2>${r.pts ? `${r.n} precies goed, +${r.pts}` : 'Helaas, geen één goed'}</h2>${plekTekst(r)}${lijst}${standRegel()}`;
     }
+    if (uitlegNu() && (state.phase === 'intro' || state.phase === 'titel')) {
+      return `<p class="s-vraag">${uitlegNu()[0]}: zo werkt het</p>
+        <p class="demo-t" id="demo-t"></p>
+        <div class="vb" id="vb"></div>
+        <p class="hint">Dit is een voorbeeld</p>
+        <p class="demo-dots" id="demo-dots"></p>
+        <div class="demo-nav"><button class="ghost" id="demo-terug">◀</button><button class="primary" id="demo-verder">Volgende ▶</button></div>`;
+    }
     if (isL() && (state.phase === 'intro' || state.phase === 'titel')) {
       return `<div class="big">🔟</div><h2>De Top 10</h2>
         <p class="sub">Op de tv komt een vraag naar een top 10. Zet hier op je telefoon de tien op de goede plek: zoek in de balk en kies.</p>
@@ -771,7 +830,7 @@
   function teken() {
     const key = [state.spel, state.ronde, state.phase, state.q, !!state.showScores, !!state.titelscherm, !!state.stand].join('|');
     const live = state.phase === 'question' && !state.showScores;
-    const uitleg = !isT() && !isS() && !isL() && (state.phase === 'intro' || state.phase === 'titel') && !state.showScores && !state.titelscherm;
+    const uitleg = (uitlegNu() || (!isT() && !isS() && !isL())) && (state.phase === 'intro' || state.phase === 'titel') && !state.showScores && !state.titelscherm;
     if ((live || uitleg || state.phase === 'aftel') && key === viewKey) return;        // tijdens een vraag of de uitleg niet opnieuw opbouwen
     const fresh = key !== viewKey;
     viewKey = key;
@@ -881,7 +940,7 @@
     if (navigator.vibrate) navigator.vibrate(30);
   });
   app.addEventListener('click', (e) => {
-    if (e.target.closest('#demo-verder')) { demoN = (demoN + 1) % DEMO_STAPPEN.length; return demo(); }
+    if (e.target.closest('#demo-verder')) { demoN = (demoN + 1) % (uitlegNu() ? uitlegNu()[1] : DEMO_STAPPEN).length; return demo(); }
     if (e.target.closest('#demo-terug')) { demoN = Math.max(0, demoN - 1); return demo(); }
     if (e.target.closest('#klaar') && !vast && !dicht) {
       vast = true;

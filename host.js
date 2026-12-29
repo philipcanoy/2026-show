@@ -1613,10 +1613,19 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       `<i class="wr-dek${rev ? ' open' : ''}" data-stap="99" style="left:${x}%;top:${y}%;width:${b}%;height:${hh}%"></i>`).join('')}</div></div>`
       : `<div class="wr-kaart" id="wr-kaart">${regels.map(([ic, kop, tekst], i) => `<div class="wr-regel${i === 0 ? ' groot' : ''}${i < open ? ' open' : ''}" data-stap="${i}" style="--n:${i}">
           <span class="wr-ic">${ic}</span><span class="wr-kop">${esc(kop)}</span><b>${esc(tekst)}</b><i class="wr-dicht">?</i></div>`).join('')}</div>`;
+    // Rechts hetzelfde plaatje nog een keer, ingezoomd op de lijstjes en de minuten: dat is achter in de kamer wel te lezen.
+    // De vakjes liggen er net zo overheen en gaan tegelijk open.
+    let zoom = '';
+    if (src && !rev) {
+      const eigen = !!WRG[w.beeld], dek = (WRG[w.beeld] || WR_DEK).map((vakken) => vakken.map(([x, y, b, hh]) => [x, y > 50 && !eigen ? y + (WRDY[w.beeld] || 0) : y, b, hh]));
+      const y0 = dek[1][0][1] - 4.8, y1 = dek[0][0][1] + dek[0][0][3] + 1.6, hh = y1 - y0, ar = (9 * .92) / (16 * hh / 100);
+      zoom = `<p class="wz-label">Uitvergroot van het plaatje</p><div class="wr-zoom" style="aspect-ratio:${ar.toFixed(3)};width:min(100%, ${(ar * 50).toFixed(1)}vh)"><div class="wr-zoom-in" style="top:${(-y0 / hh * 100).toFixed(2)}%"><img src="${src}" alt="">${dek.map((vakken, i) => vakken.map(([x, y, b, k]) =>
+        `<i class="wr-dek${i < open ? ' open' : ''}" data-stap="${i}" style="left:${x}%;top:${y}%;width:${b}%;height:${k}%"></i>`).join('')).join('')}</div></div>`;
+    }
     const eig = Object.keys(res).filter((p) => res[p].eigen && players[p]);
     const fout = Object.keys(res).filter((p) => !res[p].ok && !res[p].eigen && players[p] && res[p].plek > 5);
     const beste = rev ? besteRijen(3, () => '') : '';      // alleen de snelste drie, groot: achter in de kamer nog te lezen
-    return `<section class="wz wr${rev ? ' rev' : ''}">
+    return `<section class="wz wr${rev ? ' rev' : ''}${zoom ? ' metzoom' : ''}">
       <p class="kicker">Wrapped ${state.q} van ${total()}${inzetHTML()}</p>
       <h1 class="rij-vraag">Van wie is deze Wrapped?</h1>
       <div class="wz-midden">
@@ -1625,7 +1634,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
           ${eig.map((p) => `<p class="wr-eigen">${avatarHTML(players[p], 'sm')} ${res[p].mis} van ${res[p].van} wisten het niet: <b>+${res[p].pts}</b></p>`).join('')}
           ${beste ? `<div class="sc-lijst smal top3">${beste}</div>` : ''}
           ${fout.length ? `<p class="wz-label">Ook geprobeerd</p><div class="wz-fout">${fout.map((p) => `<span>${avatarHTML(players[p], 'sm')}<i>${esc(res[p].tekst)}</i></span>`).join('')}</div>` : ''}`
-    : `<p class="wz-typ">⌨️ Typ de naam op je telefoon</p>
+    : `${zoom}<p class="wz-typ">⌨️ Typ de naam op je telefoon</p>
           <p class="wz-uitleg">Eén kans. Hoe eerder goed, hoe meer punten.</p>
           <p class="wz-uitleg">Is hij van jou? Hou je gezicht in de plooi: jij krijgt punten voor iedereen die het niet raadt.</p>`}</div>
       </div>
@@ -1927,7 +1936,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       if (img) img.style.filter = `blur(${wazigheid().toFixed(2)}vmin)`;
     }
     if (isP()) {
-      const rg = document.querySelectorAll('#wr-kaart [data-stap]'), open = wrapOpen(Math.max(0, ...[...rg].map((el) => Number(el.dataset.stap)).filter((x) => x < 99)) + 1);
+      const rg = document.querySelectorAll('.wr [data-stap]'), open = wrapOpen(Math.max(0, ...[...rg].map((el) => Number(el.dataset.stap)).filter((x) => x < 99)) + 1);
       rg.forEach((el) => { if (Number(el.dataset.stap) < open) el.classList.add('open'); });
     }
     const kd = Geluid.duur('klok'), rest = (state.deadline - Date.now()) / 1000, kk = [state.spel, rondeNu(), state.q, state.deadline].join('|');
