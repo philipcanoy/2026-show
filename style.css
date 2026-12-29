@@ -1148,3 +1148,6 @@ body.proef { padding-bottom: 4.2rem; }
 .zweef-k img { display: block; width: 100%; height: auto; }
 .zweef-k.lig img { width: auto; height: 100%; }
 @keyframes zweef-drijf { from { transform: translate3d(var(--vx), var(--vy), 0) rotate(var(--draai)); } to { transform: translate3d(var(--nx), var(--ny), 0) rotate(var(--draai)); } }
+/* Dezelfde gifjes op de titelkaart van een ronde: ze doven mee als de kaart wegschuift */
+.tk .zweef { transition: opacity .4s; }
+.tk.uit .zweef { opacity: 0; }
