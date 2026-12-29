@@ -1188,3 +1188,6 @@ body.proef { padding-bottom: 4.2rem; }
 .cor-pts { flex: none; min-width: 3em; text-align: right; font-family: var(--font-display); color: var(--gold); font-variant-numeric: tabular-nums; }
 .cor-rij button { flex: none; padding: .35em .6em; font-size: .78em; }
 .cor-rij button[disabled] { opacity: .35; }
+
+/* Aftelklok met drie cijfers (Top 10: 120 seconden): kleinere cijfers, het rondje blijft even groot. */
+.timer.lang { font-size: 1.6em; width: 3.3em; height: 3.3em; border-width: .15em; }

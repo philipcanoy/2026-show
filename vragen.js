@@ -102,7 +102,7 @@ window.TOP10 = [
     opties: 'landen',   // keuzelijst op de telefoon, uit opties.js
     soort: 'namen',
     breed: true,   // liggende plaatjes: de vlaggen, geladen van flagcdn.com
-    vraag: 'Naar welke 10 landen gaan Nederlanders het vaakst op vakantie?',
+    vraag: 'Naar welke 10 landen buiten Nederland gaan Nederlanders het vaakst op vakantie?',
     bron: 'CBS, Vakanties van Nederlanders naar het buitenland, cijfers over 2025 (tabel 84367NED)',
     lijst: [
       { t: 'Frankrijk', hoes: 'https://flagcdn.com/w320/fr.png', sub: '3,17 miljoen vakanties' },

@@ -1901,7 +1901,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     zetAlarm(state.deadline - Date.now() <= 5000 && state.deadline - Date.now() > 0);
     const rem = Math.ceil((state.deadline - Date.now()) / 1000);
     const el = $('#timer');
-    if (el) { el.textContent = Math.max(0, rem); el.classList.toggle('low', rem <= 5); }
+    if (el) { el.textContent = Math.max(0, rem); el.classList.toggle('low', rem <= 5); el.classList.toggle('lang', rem >= 100); }
     if (isEG()) { const c = $('#em-cat'); if (c && c.hidden && rem <= ECAT) c.hidden = false; }
     if (isW()) {
       const img = $('#wz-img');
