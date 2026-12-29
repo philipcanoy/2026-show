@@ -139,7 +139,10 @@
   const heeftNamen = () => isT() && Array.isArray(state.namen) && state.namen.length > 1;
   const plat = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
   let wKeus = '';           // de naam die is aangetikt maar nog niet ingestuurd
-  const heeftMc = () => !!(state.koop && state.koop[pid] && state.koop[pid].mc && Array.isArray(state.mc) && state.mc.length);
+  // Vier keuzes voor halve punten: de tv zet dat open (mcHalf), en je kiest er per vraag zelf voor. Eenmaal gekozen blijft het zo.
+  const mcKan = () => !!(state.mcHalf && Array.isArray(state.mc) && state.mc.length);
+  const mcZelf = () => mcKan() && localStorage.getItem(ansKey() + '-mc') === '1';
+  const heeftMc = () => mcZelf() || !!(state.koop && state.koop[pid] && state.koop[pid].mc && Array.isArray(state.mc) && state.mc.length);
   const getal = (n) => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 2 });
   // "1.250", "1250", "12,5" en "12.5" worden allemaal begrepen.
   function leesGetal(t) {
@@ -316,10 +319,15 @@
     tpMark(); winkel();
   }
 
+  // Iedere telefoon zet de vier keuzes in een eigen volgorde, zodat afkijken bij de buren niet helpt.
+  function mcOrde() {
+    const n = state.mc.length, van = [...String(pid)].reduce((s, c) => s + c.charCodeAt(0), 0) % n;
+    return state.mc.map((_, i) => { const j = (i + van) % n; return [state.mc[j], j]; });
+  }
   function wazigVraagHTML() {
     const w = state.w || {};
     const invoer = heeftMc()
-      ? `<div class="wz-knoppen" id="mc-knoppen">${state.mc.map((o, i) => `<button type="button" class="wz-knop" data-mc="${i}" style="--kl:${['#ffd166', '#4cc9f0', '#ff8fab', '#c77dff'][i % 4]}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>`
+      ? `${mcZelf() ? '<p class="mc-half-balk">½ Halve punten bij deze vraag</p>' : ''}<div class="wz-knoppen" id="mc-knoppen">${mcOrde().map(([o, i], n) => `<button type="button" class="wz-knop" data-mc="${i}" style="--kl:${['#ffd166', '#4cc9f0', '#ff8fab', '#c77dff'][n % 4]}"><b>${'ABCD'[n]}</b><span>${esc(o)}</span></button>`).join('')}</div>`
       : heeftNamen()
       ? `<form class="wz-form" id="wz-form" data-namen="1">
         <input id="wz-in" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="🔍 Typ een naam" enterkeyhint="send">
@@ -329,7 +337,7 @@
       : `<form class="wz-form" id="wz-form">
         <input id="wz-in" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${isP() ? 'Naam' : 'Jouw antwoord'}" enterkeyhint="send">
         <button class="primary" type="submit">Stuur in</button>
-      </form>`;
+      </form>${mcKan() ? `<div class="mc-vraag" id="mc-vraag-doos"><p>Weet je het niet?</p><button type="button" id="mc-vraag">🔢 Geef me 4 keuzes<small>voor halve punten</small></button></div>` : ''}`;
     return `<p class="s-vraag">${esc(w.vraag || '')}</p>
       <p class="sub">${isG() ? '👂 Luister goed en ' : '👀 Kijk naar de tv en '}${heeftMc() ? 'kies een antwoord' : heeftNamen() ? 'zoek de naam' : isP() ? 'typ de naam' : isG() ? 'typ wat je hoort' : isE() ? 'typ wat er bedoeld wordt' : 'typ wat je ziet'}</p>
       ${w.cat ? `<p class="em-cat" id="em-cat" hidden>💡 ${esc(w.cat)}</p>` : ''}
@@ -350,6 +358,7 @@
     const f = app.querySelector('#wz-form');
     if (!f) return;
     const op = wTekst != null || dicht;
+    const md = app.querySelector('#mc-vraag-doos'); if (md) md.hidden = op;
     if (f.dataset.namen) return namenMark();
     f.querySelector('input').disabled = f.querySelector('button').disabled = op;
     if (wTekst != null) f.querySelector('input').value = wTekst;
@@ -669,8 +678,8 @@
     }
     if (isW() && state.phase === 'reveal') {
       const r = state.results && state.results[pid], w = state.w || {};
-      const head = r && r.ok ? `${uitslagBeeld(r, '🎉')}<h2>Goed! +${r.pts}</h2>${plekTekst(r)}${r.bonus ? `<p class="sub">⭐ Inclusief ${w.bonusPts} bonuspunten</p>` : ''}`
-        : r ? `${uitslagBeeld(r, '😬')}<h2>Helaas, fout</h2><p class="sub">Jij typte: ${esc(r.tekst || '')}</p>` : '<div class="big">⏰</div><h2>Niets ingestuurd</h2>';
+      const head = r && r.ok ? `${uitslagBeeld(r, '🎉')}<h2>Goed! +${r.pts}</h2>${r.mc ? `<p class="sub mc-half-uit">½ Halve punten, met keuzes. Zonder keuzes was het +${r.vol} geweest.</p>` : ''}${plekTekst(r)}${r.bonus ? `<p class="sub">⭐ Inclusief ${w.bonusPts} bonuspunten</p>` : ''}`
+        : r ? `${uitslagBeeld(r, '😬')}<h2>Helaas, fout</h2><p class="sub">Jij ${r.mc ? 'koos' : 'typte'}: ${esc(r.tekst || '')}</p>` : '<div class="big">⏰</div><h2>Niets ingestuurd</h2>';
       return `${head}<p class="sub">Het goede antwoord:</p><p class="score-big wz-antwoord">${esc(state.antwoord || '')}</p>${standRegel()}`;
     }
     if (isG() && (state.phase === 'intro' || state.phase === 'titel')) {
@@ -849,6 +858,14 @@
     }
     if (plek) { tActief = Number(plek.dataset.plek); tpMark(); inp.focus(); }
   });
+  // Om vier keuzes vragen: het typvak maakt plaats voor de knoppen, en terug kan niet meer.
+  app.addEventListener('click', (e) => {
+    if (!e.target.closest('#mc-vraag') || wTekst != null || dicht || state.phase !== 'question' || !mcKan()) return;
+    localStorage.setItem(ansKey() + '-mc', '1');
+    document.activeElement && document.activeElement.blur();
+    viewKey = ''; teken(); winkel();
+    if (navigator.vibrate) navigator.vibrate(30);
+  });
   // Multiple choice: een tik op een antwoord stuurt het in, net als een ingetypt antwoord.
   app.addEventListener('click', (e) => {
     const b = e.target.closest('[data-mc]');
@@ -857,7 +874,7 @@
     if (!tekst) return;
     wTekst = tekst;
     localStorage.setItem(ansKey(), JSON.stringify({ tekst }));
-    DB.set(`${base}/answers/${isP() ? 'p' : isG() ? 'g' : isE() ? 'e' : 'w'}${state.q}/${pid}`, { tekst });
+    DB.set(`${base}/answers/${isP() ? 'p' : isG() ? 'g' : isE() ? 'e' : 'w'}${state.q}/${pid}`, mcZelf() ? { tekst, mc: 1 } : { tekst });
     wzMark(); winkel();
     if (navigator.vibrate) navigator.vibrate(30);
   });

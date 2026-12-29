@@ -660,6 +660,7 @@
     const w = WR[q - 1];
     state.phase = 'question'; state.q = q;
     state.w = { vraag: 'Van wie is deze Wrapped?' };
+    state.mcHalf = null;
     state.mc = maakKeuzes(w.naam, WR.filter((x) => x !== w).map((x) => x.naam).concat(Object.values(players).filter((p) => !isVan(p.naam, w)).map((p) => p.naam)));
     state.namen = namenLijst();
     state.dur = PT; state.start = Date.now(); state.deadline = state.start + PT * 1000;
@@ -707,7 +708,7 @@
     const l = TP[q - 1];
     state.phase = 'question'; state.q = q;
     state.w = { vraag: l.vraag || l.titel || 'Wat staat er in de top 10?', titel: l.titel || '', max: TMAX, punt: TPUNT, opt: (window.OPTIES && window.OPTIES[l.opties]) ? l.opties : '', soort: l.soort || 'nummers', helften: Array.isArray(l.helften) ? l.helften : null, hoes: l.lijst.some((x) => x.hoes) ? (l.breed ? 2 : 1) : 0 };
-    state.mc = null; state.top = null;
+    state.mc = null; state.mcHalf = null; state.top = null;
     state.dur = TT; state.start = Date.now(); state.deadline = state.start + TT * 1000;
     state.results = null; state.antwoord = null; state.showScores = false;
     save();
@@ -818,7 +819,7 @@
       if (r.ok && (niveau === 'slecht' || niveau === 'ergst')) niveau = 'matig';   // alles goed is nooit slecht
       r.plek = plek; r.van = n; r.niveau = niveau;
     });
-    const snelste = ids.filter((p) => results[p].ok && seen[p]).sort((a, b) => tijd(a) - tijd(b))[0];
+    const snelste = ids.filter((p) => results[p].ok && !results[p].mc && seen[p]).sort((a, b) => tijd(a) - tijd(b))[0];
     if (snelste) results[snelste].snelste = true;
   }
 
@@ -832,7 +833,9 @@
     if (isG()) { state.w.geluid = true; stopGeluiden(); speelGeluid(); }
     // Bij een kinderfoto zijn de foute keuzes andere namen: van de andere kinderfoto's, de Wrappeds en de spelers.
     const namen = w.kind ? WZ.filter((x) => x.kind).map((x) => x.toon).concat(WRA.map((x) => x.naam.split(/\s+/)[0]), Object.values(players).map((p) => String(p.naam || '').trim().split(/\s+/)[0])).filter(Boolean) : null;
-    state.mc = w.kind ? (namen.length > 1 ? maakKeuzes(w.toon, namen) : null) : Array.isArray(w.fout) ? maakKeuzes(w.toon, w.fout) : null;
+    state.mc = w.kind ? (namen.length > 1 ? maakKeuzes(w.toon, namen) : null) : Array.isArray(w.fout) ? maakKeuzes(w.mcGoed || w.toon, w.fout) : null;
+    // Zonder winkel: bij geluiden en emoji's mag iedereen zelf om vier keuzes vragen, voor de helft van de punten.
+    state.mcHalf = isEG() && !WINKEL && !!state.mc;
     state.namen = w.kind ? namenLijst() : null;
     if (w.bonus) { state.w.bonus = w.bonus.vraag; state.w.bonusPts = w.bonus.punten; }
     state.dur = tijd; state.start = Date.now(); state.deadline = state.start + tijd * 1000;
@@ -845,12 +848,14 @@
     Object.keys(players).forEach((pid) => {
       const a = given[pid];
       if (!a || typeof a.tekst !== 'string') return;
-      const ok = w.kind && Array.isArray(state.namen) ? kaal(a.tekst) === kaal(w.toon) : isGoed(a.tekst, w);
+      const half = !!(a.mc && state.mcHalf);      // koos uit vier antwoorden: alleen precies het goede telt, voor halve punten
+      const ok = half ? kaal(a.tekst) === kaal(w.mcGoed || w.toon) : w.kind && Array.isArray(state.namen) ? kaal(a.tekst) === kaal(w.toon) : isGoed(a.tekst, w);
       const t = seen[pid] ? seen[pid].t : state.deadline;
       const frac = Math.max(0, Math.min(1, (state.deadline - t) / (state.dur * 1000)));
       const bonus = !!(ok && w.bonus && w.bonus.goed.some((g) => bevat(a.tekst, g)));
-      const pts = ok ? 50 + Math.round(100 * frac) + (bonus ? w.bonus.punten : 0) : 0;
+      const vol = ok ? 50 + Math.round(100 * frac) + (bonus ? w.bonus.punten : 0) : 0, pts = half ? Math.round(vol / 2) : vol;
       results[pid] = { ok, pts, bonus, tekst: a.tekst.slice(0, 40) };
+      if (half) { results[pid].mc = 1; results[pid].vol = vol; }
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
     verdubbel(results, scores); telRonde(results, scores);
@@ -1295,7 +1300,7 @@
     const res = state.results || {};
     return Object.keys(res).filter((p) => players[p] && res[p].plek).sort((a, b) => res[a].plek - res[b].plek).slice(0, max)
       .map((p, i) => `<div class="sc-rij${res[p].plek === 1 && res[p].pts ? ' raak' : ''}" style="--n:${i}">
-        <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}${bdg(res[p])}</span>${wat(res[p])}<u>+${res[p].pts}${res[p].bonus ? ' ⭐' : ''}</u></div>`).join('');
+        <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}${bdg(res[p])}${res[p].mc ? '<i class="mc-half" title="koos uit vier antwoorden">½</i>' : ''}</span>${wat(res[p])}<u>+${res[p].pts}${res[p].bonus ? ' ⭐' : ''}</u></div>`).join('');
   }
   function top3HTML() { return ''; }
   // De stand na een ronde. Iedereen staat eerst op de plek van vóór de ronde en schuift dan
