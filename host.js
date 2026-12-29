@@ -500,7 +500,7 @@
     const oudHints = state.hints || null, oudKoop = state.koop || null, oudTier = state.tier || null, oudLast = state.last || null;   // binnen dezelfde ronde blijven de rondepunten staan
     bewaardeSets = state.sets || bewaardeSets || kiesRijen();
     const spel = Date.now();            // nieuw spelnummer: telefoons vergeten hun oude antwoord
-    Geluid.stop && ['aftel', 'scorebord', 'eindstand', 'klok'].forEach((n) => Geluid.stop(n));
+    Geluid.stop && ['aftel', 'scorebord', 'eindstand', 'klok', 'bonus-roffel', 'bonus-tada'].forEach((n) => Geluid.stop(n));
     if (ronde === 'eind') { state = { phase: 'end', bonus: {}, eind: bonusKan() ? -4 : 0, eindT: Date.now(), spel, scores, ronde: TP.length ? 'top' : WR.length ? 'wrap' : SC.length ? 'schat' : WZ.length ? 'wazig' : null, wn: TP.length || WR.length || WZ.length, sets: TP.length || SC.length || WZ.length ? null : bewaardeSets }; return save(); }
     state = ronde === 'top' ? { phase: 'titel', ronde: 'top', spel, q: 0, wn: TP.length, scores }
       : ronde === 'wrap' ? { phase: 'titel', ronde: 'wrap', spel, q: 0, wn: WR.length, scores }
@@ -1016,6 +1016,93 @@
     }
     state.bonus = state.bonus || {}; state.bonus[k] = stat.g[k];
   }
+  const BINFO = { snel: ['⚡', 'Snelste vingers', 'Het vaakst als eerste goed', (b) => `${b.w}× de snelste`],
+    bloei: ['🌱', 'Late bloeier', 'Kwam pas in de tweede helft op stoom', (b) => `van plek ${b.van} naar plek ${b.naar}`],
+    slak: ['🐌', "Op z'n slakkengangetje", 'Rustig aan, maar wel raak', (b) => `${b.w}× als laatste goed`] };
+
+  // ---------- zoeklicht: elke bonusprijs krijgt zijn eigen moment ----------
+  // Donker toneel met alle spelers, een lichtbundel zoekt rond en blijft hangen bij de winnaar. Dan gaan de lichten aan.
+  const ZOEK = S.bonusZoeklicht !== false;      // false = de drie tegels van vroeger
+  const zoekRnd = (zaad) => { let a = (zaad >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  // Waar iedereen staat: een rooster met een beetje speling, elke show anders maar vast zolang de show loopt. x en y van 0 tot 1.
+  function zoekVeld() {
+    const ids = Object.keys(players).sort(), n = ids.length, rnd = zoekRnd(Math.floor((state.spel || 1) % 2147483647));
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    const kol = Math.max(1, Math.ceil(Math.sqrt(n * 2.4))), rij = Math.max(1, Math.ceil(n / kol)), plek = {};
+    ids.forEach((p, i) => { const r = Math.floor(i / kol), inRij = r === rij - 1 ? n - r * kol : kol, c = i - r * kol;
+      plek[p] = [(c + .5 + (rnd() - .5) * .3) / inRij * .9 + .05, (r + .5 + (rnd() - .5) * .25) / rij * .84 + .08]; });
+    return { ids, plek };
+  }
+  const zoekDuur = () => { const d = Geluid.duur('bonus-roffel') || 0; return Math.max(S.bonusZoekTijd || 8, d ? d - .25 : 0); };
+  let zoekPad = null, zoekLoopt = false, zoekAan = '';
+  // De route van het licht: een rij spelers, steeds langzamer, met op het eind wat getwijfel en dan de winnaar.
+  function zoekPlek(t, e) {
+    const D = state.eindD || 8, sleutel = [state.spel, e, state.eindT, Object.keys(players).length].join('|');
+    if (!zoekPad || zoekPad.sleutel !== sleutel) {
+      const { ids, plek } = zoekVeld(), b = (state.bonus || {})[BSTAP[e + 3]] || {}, win = (b.ids || [])[0], rnd = zoekRnd(Math.floor((state.eindT || 1) % 2147483647) + e + 9);
+      const rest = ids.filter((p) => p !== win), kies = () => rest[Math.floor(rnd() * rest.length)] || win, stops = [];
+      for (let i = 0; i < 6; i++) { let p = kies(); if (stops.length && p === stops[stops.length - 1]) p = kies(); stops.push(p); }
+      const a = kies(), c = kies();
+      stops.push(a, win, c, win);
+      const pt = [[rnd() < .5 ? -.05 : 1.05, -.1]].concat(stops.map((p) => plek[p] || [.5, .5])), duur = stops.map((_, i) => 1 + i * .28), som = duur.reduce((x, y) => x + y, 0), tijd = [0];
+      duur.forEach((d) => tijd.push(tijd[tijd.length - 1] + d / som * (D - .7)));     // de laatste 0,7 s staat het licht stil op de winnaar
+      zoekPad = { sleutel, pt, tijd };
+    }
+    const { pt, tijd } = zoekPad;
+    let i = 0; while (i < tijd.length - 2 && t > tijd[i + 1]) i++;
+    let f = Math.max(0, Math.min(1, (t - tijd[i]) / (tijd[i + 1] - tijd[i]) * 1.25)); f = f * f * (3 - 2 * f);   // even blijven hangen bij elke speler
+    const tril = t < D - .7 ? .012 : 0;
+    return [pt[i][0] + (pt[i + 1][0] - pt[i][0]) * f + Math.sin(t * 5.1) * tril, pt[i][1] + (pt[i + 1][1] - pt[i][1]) * f + Math.cos(t * 4.3) * tril * 1.4];
+  }
+  function zoekKlaar(e) {
+    const sleutel = state.spel + '|' + e;
+    if (zoekAan === sleutel || state.phase !== 'end' || state.eind !== e) return;
+    zoekAan = sleutel;
+    Geluid.stop('bonus-roffel');
+    Geluid.cue(Geluid.heeft('bonus-tada') ? 'bonus-tada' : 'winnaar');
+    Vuurwerk.knal(7);
+    const el = $('.zl'); if (el) el.classList.add('aan');
+  }
+  function zoekTik() {
+    const el = $('.zl'), e = state.eind;
+    if (!el || state.phase !== 'end' || !(e < 0 && e > -4)) { zoekLoopt = false; return; }
+    const t = (Date.now() - (state.eindT || 0)) / 1000, D = state.eindD || 8, toneel = el.querySelector('.zl-toneel'), donker = el.querySelector('.zl-donker');
+    const [x, y] = zoekPlek(Math.min(t, D), e);
+    if (toneel && donker) donker.style.transform = `translate(${(x * toneel.clientWidth).toFixed(1)}px, ${(y * toneel.clientHeight).toFixed(1)}px)`;
+    if (t >= D) zoekKlaar(e);
+    requestAnimationFrame(zoekTik);
+  }
+  function zoekHTML(e) {
+    const k = BSTAP[e + 3], [ic, naam, uitleg, wat] = BINFO[k], b = (state.bonus || {})[k] || {}, win = (b.ids || []).filter((p) => players[p]);
+    const t = (Date.now() - (state.eindT || Date.now())) / 1000, D = state.eindD || 8, aan = t >= D, { ids, plek } = zoekVeld(), [x, y] = zoekPlek(Math.min(t, D), e);
+    const eerder = BSTAP.slice(0, e + 3).map((x2) => { const g = (state.bonus || {})[x2], w = g ? (g.ids || []).map((p) => players[p]).filter(Boolean) : []; return w.length ? `<span>${BINFO[x2][0]} ${w.map((p) => esc(p.naam)).join(' & ')}</span>` : ''; }).join('');
+    if (!zoekLoopt) { zoekLoopt = true; requestAnimationFrame(zoekTik); }
+    return `<section class="scores eo zl${aan ? ' aan' : ''}" style="--t:-${Math.max(0, t - D).toFixed(2)}s">
+      <p class="eo-kicker">Bonusprijs ${e + 4} van ${BSTAP.length} · +${BONUS[k]} punten</p>
+      <h1 class="eo-plek">${ic} ${naam}</h1>
+      <p class="zl-uitleg">${uitleg}</p>
+      <div class="zl-toneel">
+        ${ids.map((p) => `<div class="zl-sp${win.includes(p) ? ' win' : ''}" style="left:${(plek[p][0] * 100).toFixed(2)}%;top:${(plek[p][1] * 100).toFixed(2)}%">${avatarHTML(players[p])}<span>${esc(players[p].naam)}</span></div>`).join('')}
+        <div class="zl-donker" style="transform:translate(${(x * 92).toFixed(2)}vw, ${(y * 58).toFixed(2)}vh)"></div>
+        <div class="zl-win">${win.length <= 3 ? win.map((p) => avatarHTML(players[p])).join('') : ''}
+          <span class="eo-naam">${win.map((p) => esc(players[p].naam)).join(win.length > 2 ? ', ' : ' & ')}</span>
+          <span class="zl-wat">${wat(b)}</span><span class="eo-slok">+${BONUS[k]} punten${win.length > 1 ? ' elk' : ''}</span></div>
+      </div>
+      ${eerder ? `<div class="zl-al">${eerder}</div>` : ''}
+    </section>`;
+  }
+  // Proef-eindstand: verzonnen scores en prijzen, zodat het einde te bekijken is zonder eerst een hele show te spelen.
+  function proefEind() {
+    const sc = state.scores || {};
+    if (Object.keys(players).some((p) => !players[p].bot && sc[p]) && !confirm('Dit vervangt de scores van nu door verzonnen scores. Alleen doen om te oefenen. Doorgaan?')) return;
+    if (Object.keys(players).length < 6) BOTS.slice(0, 15).forEach(([naam, emoji, kleur], i) => { const v = { naam, emoji, kleur, t: Date.now() + i, bot: true }; players['bot' + (i + 1)] = v; DB.set(`${base}/players/bot${i + 1}`, v); });
+    statWeg();
+    const scores = {}, r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    Object.keys(players).forEach((p) => { const h1 = r(500, 2000), h2 = r(500, 2400); scores[p] = h1 + h2; stat.p[p] = { r: 0, m: r(2, 8), s: r(0, 9), t: 150, l: r(0, 8), h1, h2 }; });
+    statBewaar(); state.scores = scores;
+    spring('eind');
+    melding('🧪 Proef-eindstand: verzonnen scores. Druk op spatie om de prijzen te zien.', 6000);
+  }
   function reeksHTML() {
     if (state.phase !== 'reveal' || state.showScores || state.titelscherm || !state.reeks) return '';
     const r = Object.keys(state.reeks).filter((p) => players[p]).sort((x, y) => state.reeks[y] - state.reeks[x]);
@@ -1024,9 +1111,7 @@
     return `<div class="reeks-balk"><span>🔥 ${r.slice(0, 2).map((p) => `<b>${esc(players[p].naam)}</b> ${state.reeks[p]} op rij`).join(' · ')}${r.length > 2 ? ` · +${r.length - 2}` : ''}</span></div>`;
   }
   function bonusHTML(e) {
-    const open = e + 4, info = { snel: ['⚡', 'Snelste vingers', 'Het vaakst als eerste goed', (b) => `${b.w}× de snelste`],
-      bloei: ['🌱', 'Late bloeier', 'Kwam pas in de tweede helft op stoom', (b) => `van plek ${b.van} naar plek ${b.naar}`],
-      slak: ['🐌', "Op z'n slakkengangetje", 'Rustig aan, maar wel raak', (b) => `${b.w}× als laatste goed`] };
+    const open = ZOEK ? 0 : e + 4, info = BINFO;
     const kaart = (k, i) => {
       const [ic, naam, uitleg, wat] = info[k], b = i < open ? (state.bonus || {})[k] : null;
       const wie = b ? (b.ids || []).map((p) => players[p]).filter(Boolean) : [];     // de database bewaart een lege lijst niet: zonder winnaar is er geen ids
@@ -1038,12 +1123,25 @@
       <p class="eo-kicker">Nog één ding…</p>
       <h1 class="eo-plek">Bonuspunten!</h1>
       <div class="bn-kaarten">${BSTAP.map(kaart).join('')}</div>
-      <p class="tp-straks">${open < 3 ? 'Dit kan de eindstand nog omgooien' : 'En dan nu… de eindstand'}</p>
+      <p class="tp-straks">${ZOEK || open < 3 ? 'Dit kan de eindstand nog omgooien' : 'En dan nu… de eindstand'}</p>
     </section>`;
   }
   function eindStap() {
     const list = ranglijst(players, state.scores);
+    if (ZOEK && state.eind < 0 && state.eind > -4 && state.eindD && Date.now() < state.eindT + state.eindD * 1000) {   // spatie tijdens het zoeken: meteen de lichten aan
+      state.eindT = Date.now() - state.eindD * 1000; zoekKlaar(state.eind); return save();
+    }
     let e = (state.eind || 0) + 1;
+    if (ZOEK) {                                   // elke prijs zijn eigen zoeklicht; een prijs zonder winnaar slaan we over
+      while (e < 0) { const k = BSTAP[e + 3]; geefBonus(k); if (BONUS[k] > 0 && (stat.g[k].ids || []).length) break; e++; }
+      if (e < 0) {
+        const D = zoekDuur(), rd = Geluid.duur('bonus-roffel') || 0, stap = e;
+        state.eind = e; state.eindT = Date.now(); state.eindD = D; zoekPad = null; zoekAan = '';
+        if (rd) Geluid.cue('bonus-roffel', Math.max(0, D - (rd - .25)));    // de roffel eindigt precies als het licht stilstaat
+        setTimeout(() => { if (state.phase === 'end' && state.eind === stap && Date.now() >= state.eindT + state.eindD * 1000 - 60) zoekKlaar(stap); }, D * 1000);
+        return save();
+      }
+    }
     if (e < 0) {                                  // een bonusprijs erbij: -3, -2 en -1
       geefBonus(BSTAP[e + 3]);
       state.eind = e; state.eindT = Date.now();
@@ -1061,7 +1159,7 @@
   }
   function eindOnthulHTML(list) {
     const e = state.eind || 0, t = ((Date.now() - (state.eindT || Date.now())) / 1000).toFixed(2);
-    if (e < 0) return bonusHTML(e);
+    if (e < 0) return ZOEK && e > -4 ? zoekHTML(e) : bonusHTML(e);
     const chip = (p, i) => `<div class="score-row" data-pid="${esc(p.id)}"><span class="rank">${i + 1}</span>${avatarHTML(p)}<span class="nm">${esc(p.naam)}</span><span class="pts">${p.score}</span></div>`;
     if (e === 0) {
       const rest = list.slice(3);
@@ -1850,6 +1948,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       ['d', '📂 Materiaal laden', () => fkiezer.click(), 'inst'], ['', '💾 Materiaal opslaan', bewaarMateriaal, 'inst'],
       ['', '🛒 Winkel en verdubbelaars', toggleWinkel, 'inst', WINKEL], ['', '🥂 Drankspel', toggleDrank, 'inst', DRANK],
       ['', '🤖 Simulatie', botIds().length ? () => { botsWeg(); melding('🤖 Simulatie uit: de nepspelers zijn weg'); } : botsErbij, 'inst', botIds().length > 0],
+      ['', '🧪 Proef-eindstand', proefEind, 'inst'],
       ['', '↩ Terug naar de lobby', naarLobby, 'inst'], ['', '✨ Nieuwe show', nieuweShow, 'inst']
     ];
     const d = document.createElement('div');
@@ -1949,7 +2048,8 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
   const skiezer = document.createElement('input');
   skiezer.type = 'file'; skiezer.accept = 'audio/*'; skiezer.hidden = true;
   document.body.appendChild(skiezer);
-  const EIGEN = { scorebord: 'Geluid bij het scorebord', aftel: 'Eigen aftelgeluid (in plaats van het standaardgeluid)', eindstand: 'Geluid bij de eindstand', klok: 'Geluid bij de laatste 5 seconden van de klok in een vraag' };
+  const EIGEN = { scorebord: 'Geluid bij het scorebord', aftel: 'Eigen aftelgeluid (in plaats van het standaardgeluid)', eindstand: 'Geluid bij de eindstand', klok: 'Geluid bij de laatste 5 seconden van de klok in een vraag',
+    'bonus-roffel': 'Tromgeroffel bij een bonusprijs (bonus-roffel.mp3)', 'bonus-tada': 'Tada bij een bonusprijs (bonus-tada.mp3)' };
   const namen = {};
   opslag().then((d) => {
     Object.keys(EIGEN).forEach((naam) => {
