@@ -706,7 +706,7 @@
       const r = state.results && state.results[pid];
       const head = r && r.ok ? `${uitslagBeeld(r, '🎉')}<h2>Alles goed! +${r.pts}</h2>${plekTekst(r)}`
         : r && r.goed ? `${uitslagBeeld(r, '👍')}<h2>${r.goed} van ${state.juist.length} goed, +${r.pts}</h2>${plekTekst(r)}`
-          : r ? `${uitslagBeeld(r, '😬')}<h2>Helaas, geen één goed</h2>${plekTekst(r)}`
+          : r ? `${uitslagBeeld(r, '😬')}<h2>Geen kaart op de goede plek</h2>${plekTekst(r)}`
             : '<div class="big">⏰</div><h2>Geen rij ingeleverd</h2>';
       return `${head}<ol class="v-uitslag">${state.juist.map((id, i) => {
         const e = EV[id];
