@@ -2125,6 +2125,72 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     screenKey = ''; render();
   }
 
+  // Punten corrigeren (via het menu): voor als iemand terecht klaagt. Per speler een antwoord alsnog goed rekenen
+  // of los punten erbij of eraf. De stand, het rondepodium en de telefoon van die speler lopen meteen mee.
+  function corrigeer() {
+    if ($('.modal')) return;
+    const d = document.createElement('div');
+    d.className = 'modal';
+    const kanGoed = () => state.phase === 'reveal' && isT() && state.q > 0;
+    const zetRq = (p, delta) => {
+      state.rq = state.rq || {};
+      const k = 'q' + (state.q || 0), v = state.rq[k] && typeof state.rq[k] === 'object' ? state.rq[k] : {};
+      v[p] = (v[p] || 0) + delta; if (!v[p]) delete v[p]; delete v._;
+      state.rq[k] = Object.keys(v).length ? v : { _: 0 };
+    };
+    const klaar = () => { save(); screenKey = ''; render(); teken(); };
+    const plusmin = (p, delta) => {
+      const scores = state.scores = state.scores || {}, oud = scores[p] || 0, nieuw = Math.max(0, oud + delta);
+      if (nieuw === oud) return;
+      scores[p] = nieuw; zetRq(p, nieuw - oud);
+      log(`correctie: ${players[p].naam} ${nieuw - oud > 0 ? '+' : ''}${nieuw - oud}`);
+      klaar();
+    };
+    const rekenGoed = (p) => {
+      if (!kanGoed()) return;
+      const results = state.results = state.results || {}, r = results[p];
+      if (r && r.ok) return;
+      const a = (answers[akey()] || {})[p], half = !!(a && a.mc && state.mcHalf);
+      const frac = seen[p] && state.dur ? Math.max(0, Math.min(1, (state.deadline - seen[p].t) / (state.dur * 1000))) : .5;
+      const vol = 50 + Math.round(100 * frac), pts = half ? Math.round(vol / 2) : vol;
+      results[p] = { ok: true, pts, tekst: (r && r.tekst) || (a && typeof a.tekst === 'string' ? a.tekst.slice(0, 40) : 'goed gerekend'), corr: 1 };
+      if (half) { results[p].mc = 1; results[p].vol = vol; }
+      state.scores = state.scores || {}; state.scores[p] = (state.scores[p] || 0) + pts; zetRq(p, pts);
+      rangschik(results);
+      log(`correctie: ${players[p].naam} goed gerekend +${pts}`);
+      klaar();
+    };
+    function teken() {
+      const res = state.results || {}, goed = kanGoed();
+      const ids = Object.keys(players).sort((x, y) => String(players[x].naam).localeCompare(String(players[y].naam), 'nl'));
+      const rij = (p) => {
+        const r = res[p], antw = !goed ? '' : r ? `<span class="cor-antw ${r.ok ? 'ja' : 'nee'}">${r.ok ? '✓' : '✗'} ${esc(r.tekst || '')}${r.ok ? ` · +${r.pts}` : ''}</span>` : '<span class="cor-antw nee">niets ingestuurd</span>';
+        return `<div class="cor-rij" data-p="${esc(p)}">${avatarHTML({ ...players[p], id: p })}<span class="cor-naam">${esc(players[p].naam)}${antw}</span>
+          <span class="cor-pts">${(state.scores || {})[p] || 0}</span>
+          ${goed ? `<button class="primary cor-goed" data-goed${r && r.ok ? ' disabled' : ''}>✓ Goed</button>` : ''}
+          <button class="ghost" data-d="-50">−50</button><button class="ghost" data-d="-10">−10</button><button class="ghost" data-d="10">+10</button><button class="ghost" data-d="50">+50</button></div>`;
+      };
+      const boven = d.querySelector('.cor-lijst') ? d.querySelector('.modal-box').scrollTop : 0;
+      d.innerHTML = `<div class="modal-box menu cor"><h2>Punten corrigeren</h2>
+        <p class="menu-status">${goed ? `Vraag ${state.q}: het goede antwoord was <b>${esc(state.antwoord || '')}</b>. Met <b>✓ Goed</b> telt iemands antwoord alsnog mee.` : 'Geef iemand punten erbij of eraf. Een antwoord goed rekenen kan zolang het antwoord van een typvraag op de tv staat.'}<br>Alles is meteen zichtbaar op het scorebord en op de telefoon.</p>
+        <div class="cor-lijst">${ids.length ? ids.map(rij).join('') : '<p>Nog geen spelers.</p>'}</div>
+        <div class="modal-btns"><button class="primary" data-sluit>Klaar</button></div></div>`;
+      d.querySelector('.modal-box').scrollTop = boven;
+    }
+    teken();
+    document.body.appendChild(d);
+    const sluit = () => { d.remove(); document.removeEventListener('keydown', toets, true); };
+    const toets = (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); sluit(); } };
+    document.addEventListener('keydown', toets, true);
+    d.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (e.target === d || (b && 'sluit' in b.dataset)) return sluit();
+      const rij = b && b.closest('.cor-rij'), p = rij && rij.dataset.p;
+      if (!p || !players[p]) return;
+      if ('goed' in b.dataset) rekenGoed(p); else plusmin(p, Number(b.dataset.d) || 0);
+    });
+  }
+
   // Menu (A): alle knoppen bij elkaar. De letters werken ook zonder het menu.
   function menu() {
     if ($('.modal')) return;
@@ -2134,6 +2200,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       ['g', '🏆 Scorebord', toggleScores, 'show'], ['z', state.titelscherm || state.phase === 'welkom' ? '🎬 Titelscherm weg' : '🎬 Titelscherm', titelscherm, 'show'],
       ['m', Geluid.inst.dempen ? '🔊 Geluid aan' : '🔇 Geluid uit', dempen, 'show'], ['f', '⛶ Volledig scherm', fullscreen, 'show'],
       ['x', '🔄 Geluid herstellen', herstelGeluid, 'show'],
+      ['', '✏️ Punten corrigeren', corrigeer, 'show'],
       ['k', '', kopieerLink, 'link'],
       ['l', '🎚 Volume en geluiden', geluidspaneel, 'inst'], ['', heeftMuziek ? '🎵 Ander muzieknummer' : '🎵 Muzieknummer kiezen', () => kiezer.click(), 'inst'],
       ['d', '📂 Materiaal laden', () => fkiezer.click(), 'inst'], ['', '💾 Materiaal opslaan', bewaarMateriaal, 'inst'],

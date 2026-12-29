@@ -1176,3 +1176,15 @@ body.proef { padding-bottom: 4.2rem; }
 .er-lijst.k3 .er-rij .nm { font-size: .92em; }
 /* Aanmelden op de telefoon: de knop 'Ik doe mee!' blijft onder in beeld, ook als de lijst met avatars langer is dan het scherm. */
 .join form > .primary { position: sticky; bottom: max(.8rem, env(safe-area-inset-bottom)); z-index: 3; box-shadow: 0 .4rem 1.4rem rgba(0, 0, 0, .6); }
+
+/* Punten corrigeren (menu): per speler het antwoord, de stand en de knoppen. */
+.modal-box.cor { min-width: min(94vw, 44em); max-width: min(94vw, 44em); }
+.cor-lijst { display: grid; gap: .4em; }
+.cor-rij { display: flex; align-items: center; gap: .45em; background: rgba(255, 255, 255, .06); border-radius: 999px; padding: .25em .5em; }
+.cor-rij .av { flex: none; font-size: .8em; }
+.cor-naam { flex: 1; min-width: 0; display: grid; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cor-antw { font-weight: 500; font-size: .72em; opacity: .9; overflow: hidden; text-overflow: ellipsis; }
+.cor-antw.ja { color: #7CE38B; } .cor-antw.nee { color: #FF9AA2; }
+.cor-pts { flex: none; min-width: 3em; text-align: right; font-family: var(--font-display); color: var(--gold); font-variant-numeric: tabular-nums; }
+.cor-rij button { flex: none; padding: .35em .6em; font-size: .78em; }
+.cor-rij button[disabled] { opacity: .35; }
