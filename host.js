@@ -1072,6 +1072,7 @@
     Geluid.stop('bonus-roffel');
     Geluid.cue(Geluid.heeft('bonus-tada') ? 'bonus-tada' : 'winnaar');
     Vuurwerk.knal(7);
+    setTimeout(() => log('bonus lichten aan · tada: ' + Geluid.status('bonus-tada')), 600);
     const el = $('.zl'); if (el) el.classList.add('aan');
   }
   function zoekTik() {
@@ -1155,6 +1156,8 @@
         state.eind = e; state.eindT = Date.now(); state.eindD = D; zoekPad = null; zoekAan = '';
         Geluid.stop('eindstand'); Geluid.stop('bonus-tada'); stilte(D + 3.5); Geluid.muziek(gewenst());     // de muziek zwijgt, zodat roffel en tada te horen zijn
         if (rd) Geluid.cue('bonus-roffel', Math.max(0, D - (rd - .25)));    // de roffel eindigt precies als het licht stilstaat
+        log('bonus begint · roffel: ' + Geluid.status('bonus-roffel') + ' · tada: ' + Geluid.status('bonus-tada'));
+        setTimeout(() => log('bonus halverwege · roffel: ' + Geluid.status('bonus-roffel')), (D - 2) * 1000);
         setTimeout(() => { if (state.phase === 'end' && state.eind === stap && Date.now() >= state.eindT + state.eindD * 1000 - 60) zoekKlaar(stap); }, D * 1000);
         return save();
       }
@@ -2258,7 +2261,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     melding(Geluid.inst.dempen ? '🔇 Geluid uit' : '🔊 Geluid aan');
   }
   dknop.onclick = (e) => { e.currentTarget.blur(); dempen(); };
-  const CUE_NAMEN = { klok: 'Klok laatste 5 s', aftel: 'Aftelgeluid', scorebord: 'Scorebord', eindstand: 'Eindstand', ronde: 'Nieuwe ronde', sting: 'Ronde-start', vraag: 'Vraag verschijnt', goed: 'Goed', fout: 'Fout', score: 'Score',
+  const CUE_NAMEN = { 'bonus-roffel': '🥁 Bonus-roffel', 'bonus-tada': '🎉 Bonus-tada', klok: 'Klok laatste 5 s', aftel: 'Aftelgeluid', scorebord: 'Scorebord', eindstand: 'Eindstand', ronde: 'Nieuwe ronde', sting: 'Ronde-start', vraag: 'Vraag verschijnt', goed: 'Goed', fout: 'Fout', score: 'Score',
     tussenstand: 'Tussenstand', finale: 'Finale', winnaar: 'Winnaar', tel: 'Tel (gemaakt)', go: 'GO! (gemaakt)' };
   function geluidspaneel() {
     if ($('.modal')) return;
@@ -2280,7 +2283,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
         ${roepen.length ? '<button class="ghost" data-wisroep="1">Alle weghalen</button>' : ''}</div>
       <div class="g-test">${roepLijst().map((r, i) => `<button class="ghost" data-cue="${r}">${ROEPTOETS[i] ? '<b class="g-toets">' + ROEPTOETS[i].toUpperCase() + '</b> ' : ''}${esc(roepNaam(r))}</button>`).join('')}${roepen.filter(isStem).sort().map((r) => `<button class="ghost" data-cue="${r}">🎙 ${esc(roepNaam(r))}</button>`).join('')}</div>
       <p class="g-kop">Geluidstest</p>
-      <div class="g-test">${['scorebord', 'eindstand', 'klok'].filter((c) => Geluid.gekozen(c)).concat(Geluid.cues).map((c) => `<button class="ghost" data-cue="${c}">${CUE_NAMEN[c] || c}</button>`).join('')}
+      <div class="g-test">${['scorebord', 'eindstand', 'klok', 'bonus-roffel', 'bonus-tada'].filter((c) => Geluid.gekozen(c)).concat(Geluid.cues).map((c) => `<button class="ghost" data-cue="${c}">${CUE_NAMEN[c] || c}</button>`).join('')}
         <button class="ghost" data-track="quiz">Quizmuziek</button><button class="ghost" data-track="spanning">Laatste 10 seconden</button></div>
       <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
     document.body.appendChild(d);

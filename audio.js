@@ -576,10 +576,13 @@ window.Geluid = (function () {
     },
     tijd(naam) { const el = els[naam]; return el ? { t: el.currentTime || 0, d: isFinite(el.duration) ? el.duration : 0, speelt: !el.paused && !el.muted } : null; },
     gekozen: (naam) => !!lokaal[naam],
+    // Hoe een eigen geluid ervoor staat, voor het logboek.
+    status(naam) { const el = els[naam]; return !lokaal[naam] ? 'niet geladen' : !el ? 'kan niet afspelen' : (elKlaar(naam) ? 'klaar' : 'laadt nog') + (el.vrij ? ', vrij' : ', NIET vrij') + (el.fout ? ', fout ' + el.fout : '') + ', volume ' + el.volume.toFixed(2) + (el.paused ? ', stil' : ', speelt op ' + el.currentTime.toFixed(1) + ' s'); },
     stop(naam) {
       const el = els[naam];
       if (!el) return;
       clearTimeout(el.timer); el.wil = false; el.lus = false;
+      if (el.bezig) return;      // wordt net onhoorbaar vrijgemaakt voor Safari: niet onderbreken, anders mag hij daarna nooit spelen
       try { el.pause(); } catch (e) { /* al klaar */ }
     },
     // Speel een los geluid. wacht = seconden uitstel, o = opties voor het geluid.
