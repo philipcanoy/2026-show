@@ -158,19 +158,22 @@ window.TOP10 = [
     ],
   },
   {
-    titel: 'Babynamen',
-    opties: 'babynamen',   // keuzelijst op de telefoon: jongens- en meisjesnamen samen, uit opties.js
+    titel: 'Achternamen',
+    opties: 'achternamen',   // keuzelijst op de telefoon, uit opties.js
     soort: 'namen',
-    helften: ['Jongens', 'Meisjes'],   // plek 1-5 is de top 5 van de jongens, plek 6-10 de top 5 van de meisjes
-    vraag: 'Wat zijn de 5 populairste jongensnamen en de 5 populairste meisjesnamen voor baby\'s?',
-    bron: 'Sociale Verzekeringsbank (SVB), kindernamen 2025, de nieuwste cijfers',
+    vraag: 'Wat zijn de 10 meest voorkomende achternamen van Nederland?',
+    bron: 'Nederlandse Familienamenbank, telling van 2007 (de nieuwste)',
     lijst: [
-      { t: 'Noah', sub: '883 jongens', precies: true }, { t: 'Liam', sub: '723 jongens', precies: true },
-      { t: 'Luca', sub: '702 jongens', precies: true }, { t: 'Sem', sub: '674 jongens', precies: true },
-      { t: 'Mees', sub: '664 jongens', precies: true },
-      { t: 'Noor', sub: '705 meisjes', precies: true }, { t: 'Olivia', sub: '676 meisjes', precies: true },
-      { t: 'Nora', sub: '640 meisjes', precies: true }, { t: 'Julia', sub: '634 meisjes', precies: true },
-      { t: 'Mila', sub: '618 meisjes', precies: true },
+      { t: 'De Jong', sub: '86.534 mensen', precies: true },
+      { t: 'Jansen', sub: '75.698 mensen', precies: true },
+      { t: 'De Vries', sub: '73.152 mensen', precies: true },
+      { t: 'Van den Berg', sub: '60.135 mensen, alle schrijfwijzen samen', precies: true },
+      { t: 'Van Dijk', sub: '57.879 mensen', precies: true },
+      { t: 'Bakker', sub: '56.864 mensen', precies: true },
+      { t: 'Janssen', sub: '55.394 mensen', precies: true },
+      { t: 'Visser', sub: '50.929 mensen', precies: true },
+      { t: 'Smit', sub: '43.498 mensen', precies: true },
+      { t: 'Meijer', sub: '41.497 mensen, met Meyer erbij', precies: true },
     ],
   },
 ];
