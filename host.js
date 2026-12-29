@@ -362,9 +362,13 @@
   // Verdubbelaar verrekenen bij de uitslag: goed is dubbel, fout levert niets op (de prijs was al betaald).
   // Rondepunten: per vraag onthouden wat iedereen verdiende. Het rondepodium telt die vragen bij elkaar op.
   // Los van de stand, zodat inzetten kopen of terugspringen naar een vraag de rondepunten niet verandert.
-  function telRonde(results) {
+  function telRonde(results, scores) {
     const v = {};
     Object.keys(results).forEach((p) => { if (results[p].pts > 0) v[p] = results[p].pts; });
+    // Wordt een vraag opnieuw gespeeld (teruggesprongen), dan gaan de punten van de vorige keer er eerst af:
+    // anders telt die vraag dubbel in de stand en klopt "verdiend deze ronde" niet meer met het totaal.
+    const oud = (state.rq || {})['q' + state.q];
+    if (oud && scores) Object.keys(oud).forEach((p) => { if (p !== '_' && scores[p] != null) scores[p] = Math.max(0, scores[p] - (oud[p] || 0)); });
     state.rq = state.rq || {}; state.rq['q' + state.q] = Object.keys(v).length ? v : { _: 0 };
   }
   // Verdubbelaar: de hele ronde telt een goed antwoord dubbel, maar een misser kost punten.
@@ -498,6 +502,10 @@
     const scores = state.scores || {};
     const zelfde = q > 0 && state.phase !== 'end' && rondeNu() === ronde, oudRq = state.rq, oudBasis = state.basis;
     const oudHints = state.hints || null, oudKoop = state.koop || null, oudTier = state.tier || null, oudLast = state.last || null;   // binnen dezelfde ronde blijven de rondepunten staan
+    // Terug naar de titelkaart van de ronde waar je in zit = die ronde opnieuw: wat er in die ronde al verdiend was, gaat eraf.
+    if (q === 0 && state.phase !== 'end' && rondeNu() === ronde && oudRq) {
+      Object.keys(oudRq).forEach((k) => Object.keys(oudRq[k] || {}).forEach((p) => { if (p !== '_' && scores[p] != null) scores[p] = Math.max(0, scores[p] - (oudRq[k][p] || 0)); }));
+    }
     bewaardeSets = state.sets || bewaardeSets || kiesRijen();
     const spel = Date.now();            // nieuw spelnummer: telefoons vergeten hun oude antwoord
     Geluid.stop && ['aftel', 'scorebord', 'eindstand', 'klok', 'bonus-roffel', 'bonus-tada'].forEach((n) => Geluid.stop(n));
@@ -604,7 +612,7 @@
       results[pid] = { ok: raak, raak, pts, getal: given[pid].getal, naast: d };
       scores[pid] = (scores[pid] || 0) + pts;
     });
-    verdubbel(results, scores); telRonde(results);
+    verdubbel(results, scores); telRonde(results, scores);
     rangschik(results, true);
     Object.values(results).forEach((r) => { delete r.snelste; });   // snelheid telt hier niet
     state.antwoord = s.antwoord; telStat(results); state.results = results; state.scores = scores; state.phase = 'reveal';
@@ -683,7 +691,7 @@
       results[pid] = { ok: false, eigen: 1, pts, mis: rest.length - goed, van: rest.length, niveau: pts >= 75 ? 'top' : 'matig' };
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
-    telRonde(results);
+    telRonde(results, scores);
     state.antwoord = w.naam; telStat(results); state.results = results; state.scores = scores; state.phase = 'reveal';
     save();
   }
@@ -738,7 +746,7 @@
     verdubbel(results, scores);
     rangschik(results);
     Object.values(results).forEach((r) => { delete r.snelste; });   // snelheid telt hier niet
-    telRonde(results);
+    telRonde(results, scores);
     // 'open' is hoeveel plekken er te zien zijn. Standaard staat de hele lijst er in één keer;
     // met topStap in config.js (seconden) komt hij plek voor plek, van 10 naar 1.
     state.top = { lijst: l.lijst.map((x) => ({ t: x.t, a: x.a || x.sub || '', h: x.hoes || '' })), tel, bij, open: S.topStap ? 0 : 10, bron: l.bron || '' };
@@ -845,7 +853,7 @@
       results[pid] = { ok, pts, bonus, tekst: a.tekst.slice(0, 40) };
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
-    verdubbel(results, scores); telRonde(results);
+    verdubbel(results, scores); telRonde(results, scores);
     rangschik(results);
     state.antwoord = w.toon; telStat(results); state.results = results; state.scores = scores; state.phase = 'reveal';
     save();
@@ -893,7 +901,7 @@
       results[pid] = { ok, goed, pts, volgorde: a.volgorde };
       if (pts) scores[pid] = (scores[pid] || 0) + pts;
     });
-    verdubbel(results, scores); telRonde(results);
+    verdubbel(results, scores); telRonde(results, scores);
     rangschik(results);
     state.juist = juist;
     telStat(results); state.results = results;
