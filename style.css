@@ -1153,3 +1153,26 @@ body.proef { padding-bottom: 4.2rem; }
 /* Dezelfde gifjes op de titelkaart van een ronde: ze doven mee als de kaart wegschuift */
 .tk .zweef { transition: opacity .4s; }
 .tk.uit .zweef { opacity: 0; }
+
+/* Antwoordscherm van Wazig!, Oren open! en Emoji Decode: de rechterkolom blijft binnen het scherm,
+   ook met een plaatje erbij en veel foute antwoorden. Het plaatje krimpt, 'ook geprobeerd' toont hooguit twee regels. */
+.wz.rev .wz-midden { grid-template-rows: minmax(0, 1fr); }
+.wz.rev .wz-zij { height: 100%; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.2vh; }
+.wz.rev .wz-zij > * { flex: 0 0 auto; margin-top: 0; margin-bottom: 0; }
+.wz.rev .wz-zij .em-beeld { flex: 0 1 auto; min-height: 10vh; max-height: 30vh; align-self: center; }
+.wz.rev .wz-zij .wz-fout { max-height: 4.6em; overflow: hidden; }
+
+/* Eindstand met meer dan tien spelers (drie kolommen): alles blijft binnen het scherm, de punten vallen niet meer van de rand. */
+.er-lijst { width: 100%; max-width: 82em; }
+.er-lijst.k3 { font-size: 2.35vh; gap: 1.1vh 1.1vw; }
+.er-rij { min-width: 0; }
+.er-rij .pts, .er-rij .er-slok, .er-rij .rank, .er-rij .av { flex: none; }
+.er-lijst.k3 .er-rij { gap: .5em; padding-right: .9em; }
+.er-lijst.k3 .er-slok { font-size: .68em; padding: .1em .45em; }
+.er-lijst.k3 .er-rij .pts { font-size: 1.3em; }
+.er-lijst.k3 .er-rij { gap: .35em; }
+.er-lijst.k3 .er-rij .rank { min-width: 1.2em; }
+.er-lijst.k3 .er-slok { padding: .1em .3em; }
+.er-lijst.k3 .er-rij .nm { font-size: .92em; }
+/* Aanmelden op de telefoon: de knop 'Ik doe mee!' blijft onder in beeld, ook als de lijst met avatars langer is dan het scherm. */
+.join form > .primary { position: sticky; bottom: max(.8rem, env(safe-area-inset-bottom)); z-index: 3; box-shadow: 0 .4rem 1.4rem rgba(0, 0, 0, .6); }

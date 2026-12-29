@@ -672,32 +672,34 @@
     }
     if (isP() && (state.phase === 'intro' || state.phase === 'titel')) {
       return `<div class="big">🎧</div><h2>Spotify Wrapped</h2>
-        <p class="sub">Op de tv komt iemands Wrapped, regel voor regel. Typ hier van wie jij denkt dat hij is.</p>
+        <p class="sub">Op de tv komt iemands Wrapped, regel voor regel. Van wie is hij? Typ hier de eerste letter en tik de naam aan.</p>
         <p class="sub">Je hebt één kans per Wrapped. Hoe eerder goed, hoe meer punten: van 150 naar 50.</p>
         <p class="sub">Is het die van jou? Laat niets merken: jij krijgt punten voor iedereen die het niet raadt.</p>`;
     }
     if (isW() && state.phase === 'reveal') {
       const r = state.results && state.results[pid], w = state.w || {};
       const head = r && r.ok ? `${uitslagBeeld(r, '🎉')}<h2>Goed! +${r.pts}</h2>${r.mc ? `<p class="sub mc-half-uit">½ Halve punten, met keuzes. Zonder keuzes was het +${r.vol} geweest.</p>` : ''}${plekTekst(r)}${r.bonus ? `<p class="sub">⭐ Inclusief ${w.bonusPts} bonuspunten</p>` : ''}`
-        : r ? `${uitslagBeeld(r, '😬')}<h2>Helaas, fout</h2><p class="sub">Jij ${r.mc ? 'koos' : 'typte'}: ${esc(r.tekst || '')}</p>` : '<div class="big">⏰</div><h2>Niets ingestuurd</h2>';
+        : r ? `${uitslagBeeld(r, '😬')}<h2>Helaas, fout</h2><p class="sub">Jij ${r.mc || Array.isArray(state.namen) ? 'koos' : 'typte'}: ${esc(r.tekst || '')}</p>` : '<div class="big">⏰</div><h2>Niets ingestuurd</h2>';
       return `${head}<p class="sub">Het goede antwoord:</p><p class="score-big wz-antwoord">${esc(state.antwoord || '')}</p>${standRegel()}`;
     }
     if (isG() && (state.phase === 'intro' || state.phase === 'titel')) {
       return `<div class="big">🔊</div><h2>Oren open!</h2>
         <p class="sub">Op de tv hoor je een geluid. Waar komt het van, of wat gebeurt er? Typ hier je antwoord.</p>
         <p class="sub">Je hebt één kans per geluid. Hoe eerder goed, hoe meer punten: van 150 naar 50. Een tikfout is niet erg.</p>
-        <p class="sub">De laatste 10 seconden komt er een hint bij.</p>`;
+        <p class="sub">De laatste 10 seconden komt er een hint bij.</p>
+        <p class="sub">Weet je het niet? Vraag dan 4 keuzes. Een goed antwoord levert dan de helft van de punten op.</p>`;
     }
     if (isE() && (state.phase === 'intro' || state.phase === 'titel')) {
       return `<div class="big">🤔</div><h2>Emoji Decode</h2>
         <p class="sub">Op de tv komt een rijtje emoji's. Welke film, persoon, plaats of band wordt ermee bedoeld? Typ hier je antwoord.</p>
         <p class="sub">Je hebt één kans per raadsel. Hoe eerder goed, hoe meer punten: van 150 naar 50. Een tikfout is niet erg.</p>
-        <p class="sub">De laatste 10 seconden komt er een hint bij.</p>`;
+        <p class="sub">De laatste 10 seconden komt er een hint bij.</p>
+        <p class="sub">Weet je het niet? Vraag dan 4 keuzes. Een goed antwoord levert dan de helft van de punten op.</p>`;
     }
     if (isW() && (state.phase === 'intro' || state.phase === 'titel')) {
       return `<div class="big">🔍</div><h2>Wazig!</h2>
-        <p class="sub">Op de tv komt een wazige foto die langzaam scherp wordt. Typ hier wat je ziet.</p>
-        <p class="sub">Je hebt één kans per foto. Hoe eerder je het goed hebt, hoe meer punten: van 150 naar 50. Een tikfout is niet erg.</p>`;
+        <p class="sub">Op de tv komt een wazige kinderfoto die langzaam scherp wordt. Van wie is hij? Typ hier de eerste letter en tik de naam aan.</p>
+        <p class="sub">Je hebt één kans per foto. Hoe eerder je het goed hebt, hoe meer punten: van 150 naar 50.</p>`;
     }
     if (state.phase === 'question') return questionHTML();
     if (state.phase === 'reveal') {

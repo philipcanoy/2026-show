@@ -849,7 +849,9 @@
       const a = given[pid];
       if (!a || typeof a.tekst !== 'string') return;
       const half = !!(a.mc && state.mcHalf);      // koos uit vier antwoorden: alleen precies het goede telt, voor halve punten
-      const ok = half ? kaal(a.tekst) === kaal(w.mcGoed || w.toon) : w.kind && Array.isArray(state.namen) ? kaal(a.tekst) === kaal(w.toon) : isGoed(a.tekst, w);
+      // Wie in één antwoord ook een fout antwoord noemt ('netflix disney videoland') gokt met een rijtje: dat telt niet.
+      const gok = !half && (w.fout || []).concat(w.mis || []).some((f) => bevat(a.tekst, f));
+      const ok = half ? kaal(a.tekst) === kaal(w.mcGoed || w.toon) : w.kind && Array.isArray(state.namen) ? kaal(a.tekst) === kaal(w.toon) : isGoed(a.tekst, w) && !gok;
       const t = seen[pid] ? seen[pid].t : state.deadline;
       const frac = Math.max(0, Math.min(1, (state.deadline - t) / (state.dur * 1000)));
       const bonus = !!(ok && w.bonus && w.bonus.goed.some((g) => bevat(a.tekst, g)));
@@ -875,7 +877,7 @@
     state.kaarten = state.sets[q - 1];
     state.juist = null;
     state.dur = S.tijdPerVraag;
-    state.deadline = Date.now() + S.tijdPerVraag * 1000;
+    state.start = Date.now(); state.deadline = state.start + S.tijdPerVraag * 1000;
     state.results = null;
     state.showScores = false;
     save();
@@ -936,7 +938,10 @@
       }
       case 'intro': return ask(1);
       case 'aftel': Geluid.stop('aftel'); return ask(state.aftelNaar || 1);   // verder tijdens het aftellen = aftellen overslaan
-      case 'question': return reveal();
+      case 'question':
+        // Dubbele tik op spatie: een vraag die net begonnen is gaat niet meteen weer dicht. De eerste 3 seconden gebeurt er niets.
+        if (state.start && Date.now() - state.start < 3000) return;
+        return reveal();
       case 'reveal':
         if (!topKlaar()) { state.top.open = 10; return save(); }     // verder tijdens het onthullen = meteen de hele lijst
         if (state.q < total()) return aftellen(state.q + 1);
@@ -1256,7 +1261,7 @@
     const n = list.length, kol = n > 10 ? 3 : n > 5 ? 2 : 1, rijen = Math.ceil(n / kol);
     return `<section class="scores eo er">
       <h1 class="eo-plek">🎆 De eindstand</h1>
-      <div class="er-lijst" style="grid-template-rows:repeat(${rijen}, auto);grid-template-columns:repeat(${kol}, 1fr)">
+      <div class="er-lijst k${kol}" style="grid-template-rows:repeat(${rijen}, auto);grid-template-columns:repeat(${kol}, minmax(0, 1fr))">
         ${list.map((p, i) => `<div class="score-row er-rij${i < 3 ? ' top' + (i + 1) : ''}" data-pid="${esc(p.id)}"><span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span>${avatarHTML(p)}<span class="nm">${esc(p.naam)}</span>${i < 3 && DRANK && ESLOK[i] ? `<span class="er-slok">🥂 ${ESLOK[i]}</span>` : ''}<span class="pts">${p.score}</span></div>`).join('')}
       </div>
     </section>`;
@@ -1298,7 +1303,7 @@
   // De beste spelers van deze vraag als rijtjes: plek, plaatje, naam, wat ze deden en hun punten.
   function besteRijen(max, wat) {
     const res = state.results || {};
-    return Object.keys(res).filter((p) => players[p] && res[p].plek).sort((a, b) => res[a].plek - res[b].plek).slice(0, max)
+    return Object.keys(res).filter((p) => players[p] && res[p].plek && res[p].pts > 0).sort((a, b) => res[a].plek - res[b].plek).slice(0, max)
       .map((p, i) => `<div class="sc-rij${res[p].plek === 1 && res[p].pts ? ' raak' : ''}" style="--n:${i}">
         <b>${res[p].plek}</b>${avatarHTML(players[p], 'sm')}<span class="sc-naam">${esc(players[p].naam)}${bdg(res[p])}${res[p].mc ? '<i class="mc-half" title="koos uit vier antwoorden">½</i>' : ''}</span>${wat(res[p])}<u>+${res[p].pts}${res[p].bonus ? ' ⭐' : ''}</u></div>`).join('');
   }
