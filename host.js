@@ -1030,7 +1030,7 @@
     for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
     const kol = Math.max(1, Math.ceil(Math.sqrt(n * 2.4))), rij = Math.max(1, Math.ceil(n / kol)), plek = {};
     ids.forEach((p, i) => { const r = Math.floor(i / kol), inRij = r === rij - 1 ? n - r * kol : kol, c = i - r * kol;
-      plek[p] = [(c + .5 + (rnd() - .5) * .3) / inRij * .9 + .05, (r + .5 + (rnd() - .5) * .25) / rij * .84 + .08]; });
+      plek[p] = [(c + .5 + (rnd() - .5) * .3) / inRij * .9 + .05, (r + .5 + (rnd() - .5) * .25) / rij * .56 + .34]; });     // onder de titel, over de hele breedte van het scherm
     return { ids, plek };
   }
   const zoekDuur = () => { const d = Geluid.duur('bonus-roffel') || 0; return Math.max(S.bonusZoekTijd || 8, d ? d - .25 : 0); };
@@ -1083,8 +1083,8 @@
       <p class="zl-uitleg">${uitleg}</p>
       <div class="zl-toneel">
         ${ids.map((p) => `<div class="zl-sp${win.includes(p) ? ' win' : ''}" style="left:${(plek[p][0] * 100).toFixed(2)}%;top:${(plek[p][1] * 100).toFixed(2)}%">${avatarHTML(players[p])}<span>${esc(players[p].naam)}</span></div>`).join('')}
-        <div class="zl-donker" style="transform:translate(${(x * 92).toFixed(2)}vw, ${(y * 58).toFixed(2)}vh)"></div>
-        <div class="zl-win">${win.length <= 3 ? win.map((p) => avatarHTML(players[p])).join('') : ''}
+        <div class="zl-donker" style="transform:translate(${(x * 100).toFixed(2)}vw, ${(y * 100).toFixed(2)}vh)"></div>
+        <div class="zl-win${win.length > 1 ? ' meer' : ''}"><div class="zl-avs">${win.length <= 4 ? win.map((p) => avatarHTML(players[p])).join('') : ''}</div>
           <span class="eo-naam">${win.map((p) => esc(players[p].naam)).join(win.length > 2 ? ', ' : ' & ')}</span>
           <span class="zl-wat">${wat(b)}</span><span class="eo-slok">+${BONUS[k]} punten${win.length > 1 ? ' elk' : ''}</span></div>
       </div>
@@ -1137,6 +1137,7 @@
       if (e < 0) {
         const D = zoekDuur(), rd = Geluid.duur('bonus-roffel') || 0, stap = e;
         state.eind = e; state.eindT = Date.now(); state.eindD = D; zoekPad = null; zoekAan = '';
+        Geluid.stop('eindstand'); Geluid.stop('bonus-tada'); stilte(D + 3.5); Geluid.muziek(gewenst());     // de muziek zwijgt, zodat roffel en tada te horen zijn
         if (rd) Geluid.cue('bonus-roffel', Math.max(0, D - (rd - .25)));    // de roffel eindigt precies als het licht stilstaat
         setTimeout(() => { if (state.phase === 'end' && state.eind === stap && Date.now() >= state.eindT + state.eindD * 1000 - 60) zoekKlaar(stap); }, D * 1000);
         return save();

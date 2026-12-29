@@ -28,7 +28,7 @@ window.Geluid = (function () {
   const lokaal = {}, els = {}, golven = {};
   const fxVol = () => (inst.fx && !inst.dempen ? Math.max(0, Math.min(1, inst.volFx * 0.75)) : 0);
   // Roepjes moeten boven de muziek uitkomen: die spelen op vol effectvolume, en de muziek zakt even weg (duik).
-  const elVol = (naam) => (/^(roep|geluid)-/.test(naam) ? (inst.fx && !inst.dempen ? Math.max(0, Math.min(1, inst.volFx * 1.25)) : 0) : fxVol());
+  const elVol = (naam) => (/^(roep|geluid|bonus)-/.test(naam) ? (inst.fx && !inst.dempen ? Math.max(0, Math.min(1, inst.volFx * 1.25)) : 0) : fxVol());
   let duikTot = 0, duikF = 1;
   function maakEl(naam, url) {
     if (els[naam]) { try { els[naam].pause(); } catch (e) { /* al weg */ } }
@@ -589,7 +589,7 @@ window.Geluid = (function () {
         clearTimeout(el.timer);
         const start = () => {
           el.wil = true; el.muted = false; el.volume = elVol(naam); el.lus = !!(o && o.lus);
-          if (/^roep-/.test(naam)) duikTot = Date.now() + (isFinite(el.duration) ? el.duration : 2) * 1000 + 150;
+          if (/^(roep|bonus)-/.test(naam)) duikTot = Date.now() + (isFinite(el.duration) ? el.duration : 2) * 1000 + 150;
           try { el.currentTime = Math.max(0, (o && o.vanaf) || 0); } catch (e) { /* begin dan bij het begin */ }
           const p = el.play();
           if (p && p.then) p.then(() => { el.vrij = true; el.fout = ''; }, (e) => { if (!e || e.name !== 'AbortError') el.fout = (e && e.name) || 'fout'; });
