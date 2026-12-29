@@ -1191,3 +1191,34 @@ body.proef { padding-bottom: 4.2rem; }
 
 /* Aftelklok met drie cijfers (Top 10: 120 seconden): kleinere cijfers, het rondje blijft even groot. */
 .timer.lang { font-size: 1.6em; width: 3.3em; height: 3.3em; border-width: .15em; }
+
+/* Rondepodium: wie deelt welke slokken uit, als kaartjes met de plaatjes van de ontvangers. */
+.pod-uit { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 1.2vh 1.2vw; margin-top: 2.2vh; animation: pod-wie .6s both; animation-delay: calc(5.4s + var(--t, 0s)); }
+.pu-kaart { background: var(--panel); border: .1em solid var(--line); border-radius: 1.2em; padding: .6em .9em .7em; display: grid; gap: .5em; }
+.pu-van { display: flex; align-items: center; justify-content: center; gap: .5em; font-size: .9em; color: var(--dim); }
+.pu-van b { color: var(--text); font-weight: 800; }
+.pu-van .av { font-size: .7em; }
+.pu-aan { display: flex; flex-wrap: wrap; justify-content: center; gap: .45em; }
+.pu-chip { display: flex; align-items: center; gap: .45em; background: var(--panel2); border-radius: 999px; padding: .25em .9em .25em .3em; font-weight: 800; font-size: 1.1em; white-space: nowrap; }
+.pu-chip .av { font-size: .8em; }
+.pu-chip i { font-style: normal; font-family: var(--font-display); color: var(--gold); font-size: 1.25em; }
+.pu-chip em { font-style: normal; color: #7be0a0; font-size: .8em; }
+.pu-wacht { color: var(--dim); font-size: 1.1em; font-weight: 700; }
+/* Telefoon: twee keer snel tikken (plus en min bij slokken uitdelen) zoomt de pagina niet meer in. */
+html, body, button, a, input, label { touch-action: manipulation; }
+/* Het podium iets lager zodra er slokken worden uitgedeeld, zodat de drie kaartjes naast elkaar onder het podium passen. */
+.scores.eind.proost .pod.p1 { --h: 23vh; }
+.scores.eind.proost .pod.p2 { --h: 17vh; }
+.scores.eind.proost .pod.p3 { --h: 12vh; }
+.pod-uit { flex-wrap: nowrap; width: min(96vw, 82em); margin-left: auto; margin-right: auto; margin-top: 1.6vh; }
+.pu-kaart { flex: 1 1 0; min-width: 0; max-width: 34em; align-content: start; padding: .5em .7em .6em; gap: .4em; }
+.pu-chip { font-size: 1em; padding: .2em .75em .2em .25em; }
+.pod-uit { width: 100%; max-width: 82em; margin-top: 1.2vh; box-sizing: border-box; }
+.pu-aan { gap: .35em; }
+
+/* Antwoordscherm: de snelste drie groot, zodat je het achter in de kamer nog kunt lezen. */
+.sc-lijst.smal.top3 { font-size: 1.45em; gap: 1vh; margin: .4vh 0; }
+.sc-lijst.smal.top3 .sc-rij { padding: .22em .9em .22em .55em; gap: .5em; }
+.sc-lijst.smal.top3 .sc-rij u { font-family: var(--font-display); font-size: 1.1em; min-width: 3.2em; }
+.sc-lijst.smal.top3 .sc-rij > b { font-family: var(--font-display); color: var(--gold); }
+.wz.rev .wz-fout span { font-size: .9em; }

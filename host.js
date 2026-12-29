@@ -1304,11 +1304,13 @@
     if (ronde) (state.pod || []).forEach((x) => { slok[x.id] = x.n; });
     else if (DRANK) list.slice(0, 3).forEach((p, i) => { if (ESLOK[i]) slok[p.id] = ESLOK[i]; });
     const uit = ronde ? state.uit || [] : [];
-    const proost = !ronde || !(state.pod || []).length ? '' : `<div class="pod-proost"><b>Proost</b>${uit.length
-      ? (state.pod || []).filter((x) => uit.some((u) => u.van === x.id)).map((x) => `<span><u>${nm(x.id)} →</u> ${uit.filter((u) => u.van === x.id)
-        .map((u) => `${nm(u.aan)} <i>${u.n}</i>${u.schild ? ' <em>🛡 schild, terug</em>' : ''}`).join(' · ')}</span>`).join('')
-      : '<span class="wacht">De top 3 deelt uit op de telefoon…</span>'}</div>`;
-    const rest = ronde ? list.slice(3) : [];      // de eindstand toont alleen het podium; plek 4 en lager stond al op het scherm ervoor
+    // Wie deelt wat uit: per winnaar een kaartje, met het plaatje van wie de slokken krijgt en het aantal groot erbij.
+    const av = (id) => (players[id] ? avatarHTML({ ...players[id], id }) : '');
+    const proost = !ronde || !(state.pod || []).length ? '' : `<div class="pod-uit">${uit.length
+      ? [1, 0, 2].map((i) => (state.pod || [])[i]).filter((x) => x && uit.some((u) => u.van === x.id)).map((x) => `<div class="pu-kaart"><div class="pu-van">${av(x.id)}<span><b>${nm(x.id)}</b> deelt uit</span></div>
+        <div class="pu-aan">${uit.filter((u) => u.van === x.id).map((u) => `<div class="pu-chip${u.schild ? ' schild' : ''}">${av(u.aan)}<span class="pu-naam">${nm(u.aan)}</span><i>🥂 ${u.n}</i>${u.schild ? '<em>🛡 terug</em>' : ''}</div>`).join('')}</div></div>`).join('')
+      : '<span class="pu-wacht">🥂 De top 3 deelt uit op de telefoon…</span>'}</div>`;
+    const rest = [];      // alleen het podium: plek 4 en lager noemen we niet meer
     return `<section class="scores eind${proost ? ' proost' : ''}" style="--t:-${t}s">
       <h1>${titel || '🎆 Eindstand'}</h1>${sub ? `<p class="pod-sub">${sub}</p>` : ''}
       <div class="podium">${plek(1)}${plek(0)}${plek(2)}</div>
@@ -1542,7 +1544,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     const w = state.w || {}, src = fotos[w.id], rev = state.phase === 'reveal';
     const res = state.results || {};
     const fout = Object.keys(res).filter((p) => !res[p].ok && players[p] && res[p].plek > 5);
-    const beste = rev ? besteRijen(5, (r) => `<em class="${r.ok ? '' : 'mis'}">${esc(r.tekst || '')}</em>`) : '';
+    const beste = rev ? besteRijen(3, () => '') : '';      // alleen de snelste drie, groot: achter in de kamer nog te lezen
     return `<section class="wz${rev ? ' rev' : ''}">
       <p class="kicker">${isG() ? 'Geluid' : isE() ? 'Emoji' : 'Foto'} ${state.q} van ${total()}${inzetHTML()}</p>
       <h1 class="rij-vraag">${esc(w.vraag || '')}</h1>
@@ -1550,7 +1552,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
         <div class="wz-foto${isEG() ? ' em' : ''}">${isEG() ? `${isG() ? `<canvas class="gl-golf" id="gl-golf"></canvas>${Geluid.heeft((WL()[state.q - 1] || {}).gid) ? `<p class="gl-tip">${rev ? 'S = nog een keer afspelen' : 'Het geluid herhaalt zich · S = opnieuw vanaf het begin'}</p>` : `<p class="gl-tip mis">Geluid niet geladen. Druk op D en kies ${esc((WL()[state.q - 1] || {}).gid || '')}.mp3</p>`}` : `<p class="em-groot">${esc(w.emoji || '')}</p>`}${w.cat ? `<p class="em-cat" id="em-cat"${rev || (state.deadline - Date.now()) / 1000 <= ECAT ? '' : ' hidden'}>💡 ${esc(w.cat)}</p>` : ''}` : src ? `<img id="wz-img" src="${src}" alt="" style="filter:blur(${wazigheid().toFixed(2)}vmin)">`
     : `<p class="hint">Foto niet geladen.<br>Druk op D en kies ${esc(w.id || '')}.jpg</p>`}</div>
         <div class="wz-zij">${rev ? `${isEG() && (fotos[(WL()[state.q - 1] || {}).foto] || (WL()[state.q - 1] || {}).beeld) ? `<img class="em-beeld" src="${esc(fotos[WL()[state.q - 1].foto] || WL()[state.q - 1].beeld)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<p class="wz-label">Het antwoord</p><p class="wz-antwoord">${esc(state.antwoord || '')}</p>
-          ${beste ? `<div class="sc-lijst smal">${beste}</div>` : ''}
+          ${beste ? `<div class="sc-lijst smal top3">${beste}</div>` : ''}
           ${fout.length ? `<p class="wz-label">Ook geprobeerd</p><div class="wz-fout">${fout.map((p) => `<span>${avatarHTML(players[p], 'sm')}<i>${esc(res[p].tekst)}</i></span>`).join('')}</div>` : ''}`
     : `<p class="wz-typ">⌨️ Typ je antwoord op je telefoon</p>
           <p class="wz-uitleg">Eén kans. Hoe eerder goed, hoe meer punten.</p>
@@ -1613,7 +1615,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
           <span class="wr-ic">${ic}</span><span class="wr-kop">${esc(kop)}</span><b>${esc(tekst)}</b><i class="wr-dicht">?</i></div>`).join('')}</div>`;
     const eig = Object.keys(res).filter((p) => res[p].eigen && players[p]);
     const fout = Object.keys(res).filter((p) => !res[p].ok && !res[p].eigen && players[p] && res[p].plek > 5);
-    const beste = rev ? besteRijen(5, (r) => `<em class="${r.ok ? '' : 'mis'}">${esc(r.tekst || '')}</em>`) : '';
+    const beste = rev ? besteRijen(3, () => '') : '';      // alleen de snelste drie, groot: achter in de kamer nog te lezen
     return `<section class="wz wr${rev ? ' rev' : ''}">
       <p class="kicker">Wrapped ${state.q} van ${total()}${inzetHTML()}</p>
       <h1 class="rij-vraag">Van wie is deze Wrapped?</h1>
@@ -1621,7 +1623,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
         ${kaart}
         <div class="wz-zij">${rev ? `<p class="wz-label">Deze Wrapped is van</p><p class="wz-antwoord">${esc(state.antwoord || '')}</p>
           ${eig.map((p) => `<p class="wr-eigen">${avatarHTML(players[p], 'sm')} ${res[p].mis} van ${res[p].van} wisten het niet: <b>+${res[p].pts}</b></p>`).join('')}
-          ${beste ? `<div class="sc-lijst smal">${beste}</div>` : ''}
+          ${beste ? `<div class="sc-lijst smal top3">${beste}</div>` : ''}
           ${fout.length ? `<p class="wz-label">Ook geprobeerd</p><div class="wz-fout">${fout.map((p) => `<span>${avatarHTML(players[p], 'sm')}<i>${esc(res[p].tekst)}</i></span>`).join('')}</div>` : ''}`
     : `<p class="wz-typ">⌨️ Typ de naam op je telefoon</p>
           <p class="wz-uitleg">Eén kans. Hoe eerder goed, hoe meer punten.</p>
@@ -1644,7 +1646,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     if (state.phase === 'rondeuit' && !state.showScores && state.stand) return standHTML();
     if (state.phase === 'rondeuit' && !state.showScores) {
       const R = rondeInfo(), lijst = rondeLijst().slice(0, 5);
-      return lijst.length ? podiumHTML(lijst, `🏅 Winnaars van ${esc(R.titel)}`, 'De top 5 van deze ronde', true)
+      return lijst.length ? podiumHTML(lijst, `🏅 Winnaars van ${esc(R.titel)}`, 'De top 3 van deze ronde', true)
         : '<section class="scores"><h1>🏅 Ronde klaar</h1><p class="hint">Nog geen spelers</p></section>';
     }
     if (state.phase === 'end') return scoreHTML('🎆 Eindstand');
