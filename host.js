@@ -525,7 +525,7 @@
     }
     bewaardeSets = state.sets || bewaardeSets || kiesRijen();
     const spel = Date.now();            // nieuw spelnummer: telefoons vergeten hun oude antwoord
-    Geluid.stop && ['aftel', 'scorebord', 'eindstand', 'klok', 'bonus-roffel', 'bonus-tada'].forEach((n) => Geluid.stop(n));
+    Geluid.stop && ['aftel', 'scorebord', 'eindstand', 'klok', 'bonus-roffel', 'bonus-tada'].concat(SPAN).forEach((n) => Geluid.stop(n));
     if (ronde === 'eind') { state = { phase: 'end', bonus: {}, eind: -5, eindT: Date.now(), spel, scores, ronde: TP.length ? 'top' : WR.length ? 'wrap' : SC.length ? 'schat' : WZ.length ? 'wazig' : null, wn: TP.length || WR.length || WZ.length, sets: TP.length || SC.length || WZ.length ? null : bewaardeSets }; return save(); }
     state = ronde === 'top' ? { phase: 'titel', ronde: 'top', spel, q: 0, wn: TP.length, scores }
       : ronde === 'wrap' ? { phase: 'titel', ronde: 'wrap', spel, q: 0, wn: WR.length, scores }
@@ -1068,7 +1068,12 @@
       plek[p] = [(c + .5 + (rnd() - .5) * .3) / inRij * .9 + .05, (r + .5 + (rnd() - .5) * .25) / rij * .56 + .34]; });     // onder de titel, over de hele breedte van het scherm
     return { ids, plek };
   }
-  const zoekDuur = () => { const d = Geluid.duur('bonus-roffel') || 0; return Math.max(S.bonusZoekTijd || 8, d ? d - .25 : 0); };
+  // Spanningsmuziek uit de eigen map: loopt vanaf het begin van het zoeken, wegvallen of groeien en stopt precies op de klap.
+  // Is er zo'n bestand geladen, dan vervangt het de losse roffel; de eindklap (bonus-klap) vervangt de tada.
+  const SPAN = ['bonus-finale', 'bonus-val', 'bonus-podium'];
+  const spanStop = () => { SPAN.forEach((n) => Geluid.stop(n)); Geluid.stop('bonus-roffel'); };
+  const klap = () => Geluid.cue(Geluid.heeft('bonus-klap') ? 'bonus-klap' : Geluid.heeft('bonus-tada') ? 'bonus-tada' : 'winnaar');
+  const zoekDuur = () => { const f = Geluid.duur('bonus-finale') || 0, d = Geluid.duur('bonus-roffel') || 0; return f > 3 ? f : Math.max(S.bonusZoekTijd || 8, d ? d - .25 : 0); };
   let zoekPad = null, zoekLoopt = false, zoekAan = '';
   // De route van een licht: een rij spelers, steeds langzamer, met op het eind wat getwijfel en dan de winnaar.
   // Bij een gedeelde prijs krijgt elke winnaar een eigen licht (hooguit drie), elk met een eigen route.
@@ -1104,8 +1109,8 @@
     const sleutel = state.spel + '|' + e;
     if (zoekAan === sleutel || state.phase !== 'end' || state.eind !== e) return;
     zoekAan = sleutel;
-    Geluid.stop('bonus-roffel');
-    Geluid.cue(Geluid.heeft('bonus-tada') ? 'bonus-tada' : 'winnaar');
+    spanStop();
+    klap();
     Vuurwerk.knal(7);
     setTimeout(() => log('bonus lichten aan · tada: ' + Geluid.status('bonus-tada')), 600);
     const el = $('.zl'); if (el) el.classList.add('aan');
@@ -1184,7 +1189,7 @@
       state.eindT = Date.now() - state.eindD * 1000; zoekKlaar(state.eind); return save();
     }
     if (state.eind >= 0 && state.eind < 2 && state.eindD && Date.now() < state.eindT + state.eindD * 1000) {             // spatie tijdens het wegvallen of groeien: meteen de uitkomst
-      state.eindT = Date.now() - state.eindD * 1000; Geluid.stop('bonus-roffel'); eindKnal(state.eind, true); return save();
+      state.eindT = Date.now() - state.eindD * 1000; spanStop(); eindKnal(state.eind, true); return save();
     }
     let e = (state.eind || 0) + 1;
     if (e === -4) { if (bonusKan()) { state.eind = -4; state.eindT = Date.now(); return save(); } e = 0; }      // geen bonusprijzen te vergeven: door naar de eindstand
@@ -1193,8 +1198,9 @@
       if (e < 0) {
         const D = zoekDuur(), rd = Geluid.duur('bonus-roffel') || 0, stap = e;
         state.eind = e; state.eindT = Date.now(); state.eindD = D; zoekPad = null; zoekAan = '';
-        Geluid.stop('eindstand'); Geluid.stop('bonus-tada'); stilte(D + 3.5); Geluid.muziek(gewenst());     // de muziek zwijgt, zodat roffel en tada te horen zijn
-        if (rd) Geluid.cue('bonus-roffel', Math.max(0, D - (rd - .25)));    // de roffel eindigt precies als het licht stilstaat
+        Geluid.stop('eindstand'); Geluid.stop('bonus-tada'); Geluid.stop('bonus-klap'); stilte(D + 3.5); Geluid.muziek(gewenst());     // de muziek zwijgt, zodat roffel en tada te horen zijn
+        if (Geluid.heeft('bonus-finale')) Geluid.cue('bonus-finale');       // de spanningsmuziek duurt precies zo lang als het zoeken
+        else if (rd) Geluid.cue('bonus-roffel', Math.max(0, D - (rd - .25)));    // de roffel eindigt precies als het licht stilstaat
         log('bonus begint · roffel: ' + Geluid.status('bonus-roffel') + ' · tada: ' + Geluid.status('bonus-tada'));
         setTimeout(() => log('bonus halverwege · roffel: ' + Geluid.status('bonus-roffel')), (D - 2) * 1000);
         setTimeout(() => { if (state.phase === 'end' && state.eind === stap && Date.now() >= state.eindT + state.eindD * 1000 - 60) zoekKlaar(stap); }, D * 1000);
@@ -1212,11 +1218,13 @@
     if (e >= 2) e = 4;
     state.eind = e; state.eindT = Date.now(); podiumStart = 0; eindGeknald = {};
     state.eindD = e === 0 ? valTijden(list).klaar : e === 1 ? GROEI[0] + 1.5 : 0;
-    Geluid.stop('bonus-roffel'); Geluid.stop('bonus-tada');
+    spanStop(); Geluid.stop('bonus-tada'); Geluid.stop('bonus-klap');
     if (e < 2) {
       const rd = Geluid.duur('bonus-roffel') || 0, piek = e === 0 ? state.eindD : GROEI[1], stap = e, t0 = state.eindT;      // de roffel eindigt op het spannendste moment
       stilte(state.eindD + 3); Geluid.muziek(gewenst());
-      if (rd) Geluid.cue('bonus-roffel', Math.max(0, piek - (rd - .25)));
+      const sp = e === 0 ? 'bonus-val' : 'bonus-podium';
+      if (Geluid.heeft(sp)) Geluid.cue(sp);
+      else if (rd) Geluid.cue('bonus-roffel', Math.max(0, piek - (rd - .25)));
       (e === 0 ? [state.eindD] : GROEI).forEach((s, i) => setTimeout(() => { if (state.phase === 'end' && state.eind === stap && state.eindT === t0) eindKnal(stap, false, i); }, s * 1000));
     } else Vuurwerk.knal(6);
     save();
@@ -1230,13 +1238,13 @@
     return { t, klaar: n ? nu + .3 : 1 };
   }
   // Het groeiende podium: na zoveel seconden stopt het blok van nummer 3, van nummer 2 en van de winnaar.
-  const GROEI = [3.5, 7.5, 9], GROEI_VH = 4.4;
+  const GROEI = [3.6, 7.2, 8.7], GROEI_VH = 4.4;      // op de tel van de spanningsmuziek (100 tellen per minuut): 6 en 12 tellen
   let eindGeknald = {};
   function eindKnal(stap, alles, i) {
     const doe = (k, f) => { if (!eindGeknald[stap + ':' + k]) { eindGeknald[stap + ':' + k] = 1; f(); } };
-    if (stap === 0) return doe(0, () => { Geluid.cue('goed'); Vuurwerk.knal(4); });
+    if (stap === 0) return doe(0, () => { spanStop(); Geluid.cue('goed'); Vuurwerk.knal(4); });
     if (!alles && i === 0) return doe(0, () => { Geluid.cue('goed'); Vuurwerk.knal(3); });
-    if (alles || i === 1) doe(1, () => { Geluid.stop('bonus-roffel'); Geluid.cue(Geluid.heeft('bonus-tada') ? 'bonus-tada' : 'winnaar'); Vuurwerk.knal(10); setTimeout(() => Vuurwerk.knal(8), 1400); });
+    if (alles || i === 1) doe(1, () => { spanStop(); klap(); Vuurwerk.knal(10); setTimeout(() => Vuurwerk.knal(8), 1400); });
   }
   function telHTML() {
     return `<section class="scores eo tel">
@@ -2345,7 +2353,9 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
   skiezer.type = 'file'; skiezer.accept = 'audio/*'; skiezer.hidden = true;
   document.body.appendChild(skiezer);
   const EIGEN = { scorebord: 'Geluid bij het scorebord', aftel: 'Eigen aftelgeluid (in plaats van het standaardgeluid)', eindstand: 'Geluid bij de eindstand', klok: 'Geluid bij de laatste 5 seconden van de klok in een vraag',
-    'bonus-roffel': 'Tromgeroffel bij een bonusprijs (bonus-roffel.mp3)', 'bonus-tada': 'Tada bij een bonusprijs (bonus-tada.mp3)' };
+    'bonus-roffel': 'Tromgeroffel bij een bonusprijs (bonus-roffel.mp3)', 'bonus-tada': 'Tada bij een bonusprijs (bonus-tada.mp3)',
+    'bonus-finale': 'Spanningsmuziek bij een bonusprijs, zolang het zoeklicht zoekt (bonus-finale.mp3)', 'bonus-val': 'Spanningsmuziek bij het wegvallen tot de laatste drie (bonus-val.mp3)',
+    'bonus-podium': 'Spanningsmuziek bij het groeiende podium (bonus-podium.mp3)', 'bonus-klap': 'Eindklap op de winnaar, in plaats van de tada (bonus-klap.mp3)' };
   const namen = {};
   opslag().then((d) => {
     Object.keys(EIGEN).forEach((naam) => {
@@ -2537,7 +2547,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     melding(Geluid.inst.dempen ? '🔇 Geluid uit' : '🔊 Geluid aan');
   }
   dknop.onclick = (e) => { e.currentTarget.blur(); dempen(); };
-  const CUE_NAMEN = { 'bonus-roffel': '🥁 Bonus-roffel', 'bonus-tada': '🎉 Bonus-tada', klok: 'Klok laatste 5 s', aftel: 'Aftelgeluid', scorebord: 'Scorebord', eindstand: 'Eindstand', ronde: 'Nieuwe ronde', sting: 'Ronde-start', vraag: 'Vraag verschijnt', goed: 'Goed', fout: 'Fout', score: 'Score',
+  const CUE_NAMEN = { 'bonus-roffel': '🥁 Bonus-roffel', 'bonus-tada': '🎉 Bonus-tada', 'bonus-finale': '🎻 Bonus-spanning', 'bonus-val': '🎻 Wegval-spanning', 'bonus-podium': '🎻 Podium-spanning', 'bonus-klap': '💥 Eindklap', klok: 'Klok laatste 5 s', aftel: 'Aftelgeluid', scorebord: 'Scorebord', eindstand: 'Eindstand', ronde: 'Nieuwe ronde', sting: 'Ronde-start', vraag: 'Vraag verschijnt', goed: 'Goed', fout: 'Fout', score: 'Score',
     tussenstand: 'Tussenstand', finale: 'Finale', winnaar: 'Winnaar', tel: 'Tel (gemaakt)', go: 'GO! (gemaakt)' };
   function geluidspaneel() {
     if ($('.modal')) return;
@@ -2559,7 +2569,7 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
         ${roepen.length ? '<button class="ghost" data-wisroep="1">Alle weghalen</button>' : ''}</div>
       <div class="g-test">${roepLijst().map((r, i) => `<button class="ghost" data-cue="${r}">${ROEPTOETS[i] ? '<b class="g-toets">' + ROEPTOETS[i].toUpperCase() + '</b> ' : ''}${esc(roepNaam(r))}</button>`).join('')}${roepen.filter(isStem).sort().map((r) => `<button class="ghost" data-cue="${r}">🎙 ${esc(roepNaam(r))}</button>`).join('')}</div>
       <p class="g-kop">Geluidstest</p>
-      <div class="g-test">${['scorebord', 'eindstand', 'klok', 'bonus-roffel', 'bonus-tada'].filter((c) => Geluid.gekozen(c)).concat(Geluid.cues).map((c) => `<button class="ghost" data-cue="${c}">${CUE_NAMEN[c] || c}</button>`).join('')}
+      <div class="g-test">${['scorebord', 'eindstand', 'klok', 'bonus-roffel', 'bonus-tada', 'bonus-finale', 'bonus-val', 'bonus-podium', 'bonus-klap'].filter((c) => Geluid.gekozen(c)).concat(Geluid.cues).map((c) => `<button class="ghost" data-cue="${c}">${CUE_NAMEN[c] || c}</button>`).join('')}
         <button class="ghost" data-track="quiz">Quizmuziek</button><button class="ghost" data-track="spanning">Laatste 10 seconden</button></div>
       <div class="modal-btns"><button class="primary" data-sluit>Sluiten</button></div></div>`;
     document.body.appendChild(d);
