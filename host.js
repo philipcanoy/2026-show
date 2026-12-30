@@ -1613,14 +1613,22 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
       `<i class="wr-dek${rev ? ' open' : ''}" data-stap="99" style="left:${x}%;top:${y}%;width:${b}%;height:${hh}%"></i>`).join('')}</div></div>`
       : `<div class="wr-kaart" id="wr-kaart">${regels.map(([ic, kop, tekst], i) => `<div class="wr-regel${i === 0 ? ' groot' : ''}${i < open ? ' open' : ''}" data-stap="${i}" style="--n:${i}">
           <span class="wr-ic">${ic}</span><span class="wr-kop">${esc(kop)}</span><b>${esc(tekst)}</b><i class="wr-dicht">?</i></div>`).join('')}</div>`;
-    // Rechts hetzelfde plaatje nog een keer, ingezoomd op de lijstjes en de minuten: dat is achter in de kamer wel te lezen.
-    // De vakjes liggen er net zo overheen en gaan tegelijk open.
+    // Tijdens de vraag: één liggende kaart over de hele breedte, opgebouwd uit twee uitsneden van hetzelfde plaatje.
+    // Links de foto van de topartiest met de achtergrond, rechts de lijstjes, de minuten en het genre, zo groot mogelijk.
+    // De vakjes liggen er net zo overheen en gaan in dezelfde volgorde open. Bij de uitslag komt het hele staande plaatje.
     let zoom = '';
     if (src && !rev) {
       const eigen = !!WRG[w.beeld], dek = (WRG[w.beeld] || WR_DEK).map((vakken) => vakken.map(([x, y, b, hh]) => [x, y > 50 && !eigen ? y + (WRDY[w.beeld] || 0) : y, b, hh]));
-      const y0 = dek[1][0][1] - 4.8, y1 = dek[0][0][1] + dek[0][0][3] + 1.6, hh = y1 - y0, ar = (9 * .92) / (16 * hh / 100);
-      zoom = `<p class="wz-label">Uitvergroot van het plaatje</p><div class="wr-zoom" style="aspect-ratio:${ar.toFixed(3)};width:min(100%, ${(ar * 50).toFixed(1)}vh)"><div class="wr-zoom-in" style="top:${(-y0 / hh * 100).toFixed(2)}%"><img src="${src}" alt="">${dek.map((vakken, i) => vakken.map(([x, y, b, k]) =>
-        `<i class="wr-dek${i < open ? ' open' : ''}" data-stap="${i}" style="left:${x}%;top:${y}%;width:${b}%;height:${k}%"></i>`).join('')).join('')}</div></div>`;
+      const deks = dek.map((vakken, i) => vakken.map(([x, y, b, k]) => `<i class="wr-dek${i < open ? ' open' : ''}" data-stap="${i}" style="left:${x}%;top:${y}%;width:${b}%;height:${k}%"></i>`).join('')).join('');
+      const lst = dek[dek.length - 1][0];      // het vak van het topgenre: dat kan twee regels hoog zijn
+      const y0 = dek[1][0][1] - 4.8, y1 = Math.max(dek[0][0][1] + dek[0][0][3] + 1.6, Math.min(92, lst[1] + lst[3] + .4));
+      const raam = (x, y, b, hh, kl) => { const ar = (9 * b) / (16 * hh); return [ar, `<div class="wr-raam ${kl}" style="aspect-ratio:${ar.toFixed(4)}"><div class="wr-raam-in" style="width:${(10000 / b).toFixed(2)}%;left:${(-x / b * 100).toFixed(2)}%;top:${(-y / hh * 100).toFixed(2)}%"><img src="${src}" alt="">${deks}</div></div>`]; };
+      // De andere soort kaart (vijf topnummers met hoesjes, tien vakjes): links plek 1 en 2, rechts plek 3 tot en met 5.
+      const rij = (r) => dek[(5 - r) * 2][0];
+      const [a1, foto] = dek.length === 10 ? raam(4, rij(1)[1], 92, rij(2)[1] + rij(2)[3] - rij(1)[1], 'tekst') : raam(10, 2, 80, 46, 'foto');
+      const [a2, tekst] = dek.length === 10 ? raam(4, rij(3)[1], 92, rij(5)[1] + rij(5)[3] - rij(3)[1], 'tekst') : raam(4, y0, 92, y1 - y0, 'tekst');
+      zoom = `${dek.length === 10 ? '<p class="wz-label">De vijf topnummers van deze persoon</p>' : ''}<div class="wr-breed" id="wr-kaart" style="height:min(58vh, ${(92 / (a1 + a2)).toFixed(2)}vw)">${foto}${tekst}</div>
+        <p class="wr-onder">⌨️ <b>Typ de naam op je telefoon</b> · Eén kans, hoe eerder hoe meer punten · Is hij van jou? Hou je gezicht in de plooi</p>`;
     }
     const eig = Object.keys(res).filter((p) => res[p].eigen && players[p]);
     const fout = Object.keys(res).filter((p) => !res[p].ok && !res[p].eigen && players[p] && res[p].plek > 5);
@@ -1628,13 +1636,14 @@ ${WINKEL ? `        <div class="ul-stap"><b>2</b><h2>🛒 De winkel</h2><p>Vanaf
     return `<section class="wz wr${rev ? ' rev' : ''}${zoom ? ' metzoom' : ''}">
       <p class="kicker">Wrapped ${state.q} van ${total()}${inzetHTML()}</p>
       <h1 class="rij-vraag">Van wie is deze Wrapped?</h1>
-      <div class="wz-midden">
-        ${kaart}
+      ${zoom ? `<div class="wr-breed-doos">${zoom}</div>` : ''}
+      <div class="wz-midden"${zoom ? ' hidden' : ''}>
+        ${zoom ? '' : kaart}
         <div class="wz-zij">${rev ? `<p class="wz-label">Deze Wrapped is van</p><p class="wz-antwoord">${esc(state.antwoord || '')}</p>
           ${eig.map((p) => `<p class="wr-eigen">${avatarHTML(players[p], 'sm')} ${res[p].mis} van ${res[p].van} wisten het niet: <b>+${res[p].pts}</b></p>`).join('')}
           ${beste ? `<div class="sc-lijst smal top3">${beste}</div>` : ''}
           ${fout.length ? `<p class="wz-label">Ook geprobeerd</p><div class="wz-fout">${fout.map((p) => `<span>${avatarHTML(players[p], 'sm')}<i>${esc(res[p].tekst)}</i></span>`).join('')}</div>` : ''}`
-    : `${zoom}<p class="wz-typ">⌨️ Typ de naam op je telefoon</p>
+    : `<p class="wz-typ">⌨️ Typ de naam op je telefoon</p>
           <p class="wz-uitleg">Eén kans. Hoe eerder goed, hoe meer punten.</p>
           <p class="wz-uitleg">Is hij van jou? Hou je gezicht in de plooi: jij krijgt punten voor iedereen die het niet raadt.</p>`}</div>
       </div>

@@ -1263,11 +1263,12 @@ html, body, button, a, input, label { touch-action: manipulation; }
 .vb-top .ufout { opacity: .5; }
 .vb-top .ufout span { text-decoration: line-through; text-decoration-color: var(--pink); }
 
-/* Wrapped: rechts het onderste deel van hetzelfde plaatje, uitvergroot. */
-.wr.metzoom .wz-midden { grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); }
-.wr.metzoom .wz-zij { justify-items: center; }
-.wr-zoom { position: relative; overflow: hidden; border-radius: 1.1em; background: #1e1e1e; box-shadow: 0 1vh 4vh rgba(0, 0, 0, .5); }
-.wr-zoom-in { position: absolute; left: -4.348%; width: 108.696%; aspect-ratio: 9 / 16; }
-.wr-zoom-in img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.wr.metzoom .wz-typ { font-size: 1.5em; margin-top: .6vh; }
-.wr.metzoom .wz-uitleg { font-size: .85em; margin: 0; }
+/* Wrapped tijdens de vraag: één liggende kaart uit twee uitsneden van het plaatje (foto links, gegevens rechts). */
+.wr.metzoom .wz-midden[hidden] { display: none; }
+.wr-breed-doos { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vh; }
+.wr-breed { display: flex; border-radius: 1.4em; overflow: hidden; background: #1e1e1e; box-shadow: 0 1vh 4vh rgba(0, 0, 0, .5); }
+.wr-raam { position: relative; overflow: hidden; height: 100%; flex: none; }
+.wr-raam-in { position: absolute; aspect-ratio: 9 / 16; }
+.wr-raam-in img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wr-onder { margin: 0; font-size: 1.05em; color: var(--dim); text-align: center; }
+.wr-onder b { color: #fff; font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: .02em; }
